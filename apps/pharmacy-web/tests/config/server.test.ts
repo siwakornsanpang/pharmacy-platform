@@ -4,6 +4,19 @@ import { getServerConfig } from '../../lib/config/server';
 
 vi.mock('server-only', () => ({}));
 
+test('Docker backend HTTP requires explicit development opt-in', () => {
+  const env = {
+    NODE_ENV: 'development', ALLOW_DOCKER_BACKEND_HTTP: 'true', BACKEND_API_URL: 'http://backend-api:8080',
+    PHARMACY_WEB_ORIGIN: 'http://localhost:3000', CONFERENCE_API_URL: 'https://conference.example.test',
+    PHARMACY_SESSION_SECRET: 'fake-pharmacy-session-secret-at-least-32-ch', ACADEMY_BRIDGE_KEY: 'fake-academy-secret',
+  };
+  assert.equal(getServerConfig(env).backendApiUrl, env.BACKEND_API_URL);
+  assert.throws(() => getServerConfig({ ...env, ALLOW_DOCKER_BACKEND_HTTP: 'false' }), /BACKEND_API_URL/);
+  assert.throws(() => getServerConfig({ ...env, NODE_ENV: 'production' }), /BACKEND_API_URL/);
+  assert.throws(() => getServerConfig({ ...env, BACKEND_API_URL: 'http://other:8080' }), /BACKEND_API_URL/);
+  assert.throws(() => getServerConfig({ ...env, CONFERENCE_API_URL: env.BACKEND_API_URL }), /CONFERENCE_API_URL/);
+});
+
   test(`pharmacy: missing_config_does_not_fallback_or_leak`, () => {
     assert.throws(() => getServerConfig({}), /BACKEND_API_URL/);
     assert.throws(() => getServerConfig({ BACKEND_API_URL: 'https://backend.example.test' }), /PHARMACY_WEB_ORIGIN/);

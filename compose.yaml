@@ -1,0 +1,101 @@
+name: pharmacy-platform
+
+x-app: &app
+  image: pharmacy-platform:local
+  pull_policy: never
+  init: true
+  networks: [pharmacy-network]
+
+x-web-env: &web-env
+  NODE_ENV: development
+  NEXT_TELEMETRY_DISABLED: '1'
+  BACKEND_API_URL: http://backend-api:8080
+  ALLOW_DOCKER_BACKEND_HTTP: 'true'
+
+services:
+  postgres:
+    image: postgres:17.11
+    command: [postgres, -c, timezone=UTC]
+    environment:
+      POSTGRES_DB: pharmacy_local
+      POSTGRES_USER: pharmacy_owner
+      POSTGRES_PASSWORD: ${PHARMACY_DB_OWNER_PASSWORD:?Set PHARMACY_DB_OWNER_PASSWORD in .env}
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, pharmacy_owner, -d, pharmacy_local]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - pharmacy-db-pg17:/var/lib/postgresql/data
+    networks: [pharmacy-network]
+
+  database-init:
+    <<: *app
+    command: [node, apps/backend-api/scripts/docker-migrate.cjs]
+    environment:
+      MIGRATION_DATABASE_URL: postgresql://pharmacy_owner:${PHARMACY_DB_OWNER_PASSWORD}@postgres:5432/pharmacy_local
+      PHARMACY_DB_APP_PASSWORD: ${PHARMACY_DB_APP_PASSWORD:?Set PHARMACY_DB_APP_PASSWORD in .env}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  backend-api:
+    <<: *app
+    build: .
+    environment:
+      NODE_ENV: development
+      PORT: '8080'
+      DATABASE_URL: postgresql://pharmacy_app:${PHARMACY_DB_APP_PASSWORD}@postgres:5432/pharmacy_local
+      CORS_ORIGINS: http://localhost:3000,http://localhost:3001
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      JWT_ISSUER: pharmacy-local
+      JWT_AUDIENCE: pharmacy-staff-local
+      ACADEMY_BRIDGE_KEY: ${ACADEMY_BRIDGE_KEY:?Set ACADEMY_BRIDGE_KEY in .env}
+      SUPABASE_URL: ${SUPABASE_URL:-https://storage.example.invalid}
+      SUPABASE_KEY: ${SUPABASE_KEY:-local-storage-disabled}
+      PUBLIC_UPLOAD_BASE_URL: ${PUBLIC_UPLOAD_BASE_URL:-https://uploads.example.invalid}
+    ports:
+      - '127.0.0.1:3002:8080'
+    depends_on:
+      database-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:8080/ready').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  pharmacy-web:
+    <<: *app
+    command: [npm, run, dev, --workspace, apps/pharmacy-web, --, --hostname, 0.0.0.0, --port, '3000', --webpack]
+    environment:
+      <<: *web-env
+      PHARMACY_WEB_ORIGIN: http://localhost:3000
+      CONFERENCE_API_URL: ${CONFERENCE_API_URL:-https://conference.example.invalid}
+      PHARMACY_SESSION_SECRET: ${PHARMACY_SESSION_SECRET:?Set PHARMACY_SESSION_SECRET in .env}
+      ACADEMY_BRIDGE_KEY: ${ACADEMY_BRIDGE_KEY:?Set ACADEMY_BRIDGE_KEY in .env}
+    ports:
+      - '127.0.0.1:3000:3000'
+    depends_on:
+      backend-api:
+        condition: service_healthy
+
+  backoffice:
+    <<: *app
+    command: [npm, run, dev, --workspace, apps/backoffice, --, --hostname, 0.0.0.0, --port, '3000']
+    environment:
+      <<: *web-env
+      BACKOFFICE_ORIGIN: http://localhost:3001
+    ports:
+      - '127.0.0.1:3001:3000'
+    depends_on:
+      backend-api:
+        condition: service_healthy
+
+networks:
+  pharmacy-network:
+    name: pharmacy-network
+    driver: bridge
+
+volumes:
+  pharmacy-db-pg17:

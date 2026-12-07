@@ -10,6 +10,8 @@ Defaults are `PORT=8080`, `UPLOAD_MAX_BYTES=104857600` (100 MiB), `UPLOAD_SNIFF_
 
 Both frontend server config modules are marked `server-only` and require `BACKEND_API_URL` plus their own `BACKOFFICE_ORIGIN` or `PHARMACY_WEB_ORIGIN`. These are absolute origins, without silent production or legacy-host fallback. Never expose credentials or these server transport values through `NEXT_PUBLIC_*`.
 
+Local Docker Compose sets `ALLOW_DOCKER_BACKEND_HTTP=true` in both frontends. In development this permits `http://backend-api:8080` as `BACKEND_API_URL` inside `pharmacy-network`.
+
 Backoffice staff UI bypass requires all of: `NODE_ENV=development`, loopback backend and Backoffice origins, `ALLOW_LOCAL_UI_BYPASS=true`, and `ISOLATED_LOCAL_MODE=true`. Otherwise requesting bypass fails closed. Preview/production cannot enable it. It is never a Pharmacy authorization exemption; pharmacy config rejects it.
 
 The Next JSON metadata body limit is `jsonMetadataMaxBytes=4000000` bytes. The metadata proxy enforces that limit while reading the body, including an absent or misleading Content-Length, returns 413 before an upstream call, and rejects multipart file bodies.

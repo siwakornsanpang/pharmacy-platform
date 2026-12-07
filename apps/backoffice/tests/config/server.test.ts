@@ -4,6 +4,15 @@ import { getServerConfig } from '../../src/lib/config/server';
 
 vi.mock('server-only', () => ({}));
 
+test('Docker backend HTTP requires explicit development opt-in', () => {
+  const env = { NODE_ENV: 'development', ALLOW_DOCKER_BACKEND_HTTP: 'true', BACKEND_API_URL: 'http://backend-api:8080', BACKOFFICE_ORIGIN: 'http://localhost:3001' };
+  assert.equal(getServerConfig(env).backendApiUrl, env.BACKEND_API_URL);
+  assert.throws(() => getServerConfig({ ...env, ALLOW_DOCKER_BACKEND_HTTP: 'false' }), /BACKEND_API_URL/);
+  assert.throws(() => getServerConfig({ ...env, NODE_ENV: 'production' }), /BACKEND_API_URL/);
+  assert.throws(() => getServerConfig({ ...env, BACKEND_API_URL: 'http://other:8080' }), /BACKEND_API_URL/);
+  assert.throws(() => getServerConfig({ ...env, ALLOW_LOCAL_UI_BYPASS: 'true', ISOLATED_LOCAL_MODE: 'true' }), /ALLOW_LOCAL_UI_BYPASS/);
+});
+
   test(`backoffice: missing_config_does_not_fallback_or_leak`, () => {
     assert.throws(() => getServerConfig({}), /BACKEND_API_URL/);
     assert.throws(() => getServerConfig({ BACKEND_API_URL: 'https://backend.example.test' }), /BACKOFFICE_ORIGIN/);
