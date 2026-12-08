@@ -1,13 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { Check } from "lucide-react";
-import {
-  EServiceModule,
-  EServiceStepId,
-  WIZARD_STEPS,
-  getWizardIndex,
-} from "./eServiceConfig";
+import type { EServiceModule, EServiceStepId } from "./eServiceConfig";
+import EServiceStepper from "./EServiceStepper";
 import styles from "./EServiceShell.module.css";
 
 type FooterAction = {
@@ -44,7 +39,6 @@ export default function EServiceShell({
     { label: "งานบริการ", href: "/service" },
     { label: module.shortTitle },
   ];
-  const wizardIndex = getWizardIndex(activeStep);
 
   return (
     <div className={styles.page}>
@@ -73,56 +67,7 @@ export default function EServiceShell({
       </header>
 
       <div className={styles.body}>
-        {showStepper && wizardIndex > 0 && (
-          <div className={styles.stepper} aria-label="ขั้นตอนคำขอ">
-            {WIZARD_STEPS.map((step, index) => {
-              const n = index + 1;
-              const done = wizardIndex > n;
-              const active = wizardIndex === n;
-              const href =
-                module.steps.find((s) => s.wizardIndex === n)?.hrefSuffix ||
-                `/service/e-service/${module.slug}/${step.id}`;
-              return (
-                <div key={step.id} className={styles.stepItem}>
-                  <Link href={href} className={styles.stepNode}>
-                    <span
-                      className={`${styles.stepCircle} ${
-                        done
-                          ? styles.stepCircleDone
-                          : active
-                            ? styles.stepCircleActive
-                            : ""
-                      }`}
-                    >
-                  {done ? (
-                        <Check size={16} strokeWidth={3} />
-                      ) : active ? (
-                        String(n)
-                      ) : (
-                        String(n).padStart(2, "0")
-                      )}
-                    </span>
-                    <span
-                      className={`${styles.stepLabel} ThaiFont ${
-                        active ? styles.stepLabelActive : ""
-                      }`}
-                    >
-                      {step.label}
-                    </span>
-                  </Link>
-                  {index < WIZARD_STEPS.length - 1 && (
-                    <div
-                      className={`${styles.stepLine} ${
-                        wizardIndex > n ? styles.stepLineDone : ""
-                      }`}
-                      aria-hidden
-                    />
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
+        {showStepper && <EServiceStepper steps={module.steps} activeStep={activeStep} />}
         {children}
       </div>
 

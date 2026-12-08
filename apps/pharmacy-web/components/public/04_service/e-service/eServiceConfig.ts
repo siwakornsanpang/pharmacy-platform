@@ -7,16 +7,15 @@ export type EServiceStepId =
   | "delivery"
   | "history";
 
-/** Main wizard steps shown in the 4-step Figma stepper */
-export type WizardStepId = "apply" | "payment" | "detail" | "delivery";
-
 export type EServiceStep = {
   id: EServiceStepId;
   code: string;
   label: string;
   hrefSuffix: string;
-  wizardIndex?: 1 | 2 | 3 | 4;
-};
+} & (
+  | { kind: "main" | "standalone" }
+  | { kind: "subpage"; parentStep: EServiceStepId }
+);
 
 export type EServiceModule = {
   slug: string;
@@ -37,28 +36,28 @@ function wizardSteps(slug: string): EServiceStep[] {
       code: "01",
       label: "ยื่นคำขอ",
       hrefSuffix: `/service/e-service/${slug}/apply`,
-      wizardIndex: 1,
+      kind: "main",
     },
     {
       id: "payment",
       code: "02",
       label: "ชำระเงิน",
       hrefSuffix: `/service/e-service/${slug}/payment`,
-      wizardIndex: 2,
+      kind: "main",
     },
     {
       id: "detail",
       code: "03",
       label: "จัดเตรียมเอกสาร",
       hrefSuffix: `/service/e-service/${slug}/detail`,
-      wizardIndex: 3,
+      kind: "main",
     },
     {
       id: "delivery",
       code: "04",
       label: "จัดส่งเอกสาร",
       hrefSuffix: `/service/e-service/${slug}/delivery`,
-      wizardIndex: 4,
+      kind: "main",
     },
   ];
 }
@@ -77,12 +76,15 @@ export const E_SERVICE_MODULES: EServiceModule[] = [
       ...wizardSteps("sap-33"),
       {
         id: "payment-status",
+        kind: "subpage",
+        parentStep: "payment",
         code: "S2-2",
         label: "สถานะชำระเงิน",
         hrefSuffix: `/service/e-service/sap-33/payment-status`,
       },
       {
         id: "history",
+        kind: "standalone",
         code: "S5",
         label: "ประวัติการยื่นคำขอ",
         hrefSuffix: `/service/e-service/sap-33/history`,
@@ -105,16 +107,20 @@ export const E_SERVICE_MODULES: EServiceModule[] = [
         code: "S1-M",
         label: "ยื่นคำขอ (Manual)",
         hrefSuffix: `/service/e-service/sap-22/apply-manual`,
-        wizardIndex: 1,
+        kind: "subpage",
+        parentStep: "apply",
       },
       {
         id: "payment-status",
+        kind: "subpage",
+        parentStep: "payment",
         code: "S2-2",
         label: "สถานะชำระเงิน",
         hrefSuffix: `/service/e-service/sap-22/payment-status`,
       },
       {
         id: "history",
+        kind: "standalone",
         code: "S5",
         label: "ประวัติการยื่นคำขอ",
         hrefSuffix: `/service/e-service/sap-22/history`,
@@ -123,24 +129,8 @@ export const E_SERVICE_MODULES: EServiceModule[] = [
   },
 ];
 
-export const WIZARD_STEPS: { id: WizardStepId; code: string; label: string }[] = [
-  { id: "apply", code: "01", label: "ยื่นคำขอ" },
-  { id: "payment", code: "02", label: "ชำระเงิน" },
-  { id: "detail", code: "03", label: "จัดเตรียมเอกสาร" },
-  { id: "delivery", code: "04", label: "จัดส่งเอกสาร" },
-];
-
 export function getEServiceModule(slug: string): EServiceModule | undefined {
   return E_SERVICE_MODULES.find((m) => m.slug === slug);
-}
-
-export function getWizardIndex(stepId?: EServiceStepId): number {
-  if (!stepId) return 0;
-  if (stepId === "apply" || stepId === "apply-manual") return 1;
-  if (stepId === "payment" || stepId === "payment-status") return 2;
-  if (stepId === "detail") return 3;
-  if (stepId === "delivery") return 4;
-  return 0;
 }
 
 export function resolveEServiceHref(

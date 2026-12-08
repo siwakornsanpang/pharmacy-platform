@@ -6,6 +6,7 @@ import { GET as getPharmacyMe } from "@/app/api/auth/pharmacy/me/route";
 import { POST as establishConferenceSession } from "@/app/api/conference/session/route";
 import { shouldReloadForStaleSession } from "@/lib/conference/session-recovery";
 import { createSession } from "@/lib/server/pharmacy-auth/session-store";
+import { middleware } from "@/middleware";
 
 const request = (path: string, sessionId?: string, conferenceCookies?: string) => {
   const cookie = [`pharmacy_session=${sessionId ?? ""}`, conferenceCookies ?? ""].filter(Boolean).join("; ");
@@ -22,6 +23,48 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
+});
+
+describe("E-Service sign-in", () => {
+  it.each([
+    ["/service/e-service", "/service/e-service"],
+    ["/service/e-service/sap-19", "/service/e-service/sap-19"],
+    ["/service/e-service/sap-22/apply?demo=scan", "/service/e-service/sap-22/apply?demo=scan"],
+    ["/04_service/e-service/sap-33/history", "/service/e-service/sap-33/history"],
+  ])("redirects %s to sign-in and preserves the public destination", (path, returnTo) => {
+    const response = middleware(request(path));
+    const location = new URL(response.headers.get("location")!);
+    expect(location.pathname).toBe("/login");
+    expect(location.searchParams.get("returnTo")).toBe(returnTo);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+  });
+
+  const identity = {
+    provider: "pharmacy-council", subject: "eservice-test", pharmacistLicense: "ภ999",
+    firstName: "ทดสอบ", lastName: "ระบบ", email: null, phone: null,
+  } as const;
+
+  it("allows a valid session and keeps the response private", () => {
+    const session = createSession(identity, 300);
+    const response = middleware(request("/service/e-service/sap-22/apply", session));
+    expect(response.headers.get("x-middleware-next")).toBe("1");
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(response.headers.get("set-cookie")).toBeNull();
+  });
+
+  it.each(["expired", "invalid"])("clears an %s cookie before sending the user to sign-in", (kind) => {
+    const token = kind === "expired" ? createSession(identity, -1) : "invalid-session";
+    const response = middleware(request("/service/e-service/sap-33/payment", token));
+    const location = new URL(response.headers.get("location")!);
+    expect(location.pathname).toBe("/login");
+    expect(location.searchParams.get("returnTo")).toBe("/service/e-service/sap-33/payment");
+    expect(response.headers.get("set-cookie")).toMatch(/pharmacy_session=;.*Expires=Thu, 01 Jan 1970/i);
+    expect(middleware(request(location.pathname + location.search)).headers.get("x-middleware-next")).toBe("1");
+  });
+
+  it.each(["/service", "/service/people-project", "/home"])("keeps %s open without a session", (path) => {
+    expect(middleware(request(path)).headers.get("x-middleware-next")).toBe("1");
+  });
 });
 
 describe("stale Pharmacy session recovery", () => {

@@ -1,11 +1,30 @@
 import { NextResponse, NextRequest } from 'next/server';
 import { safeReturnTo } from '@/lib/navigation/safe-return-to';
+import { PHARMACY_SESSION_COOKIE, readPharmacySession } from '@/lib/server/pharmacy-auth/session';
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   // This cookie is only a navigation hint. API routes still verify the opaque
   // server-side session before returning any member data.
-  const isLoggedIn = Boolean(request.cookies.get('pharmacy_session')?.value);
+  const isLoggedIn = Boolean(request.cookies.get(PHARMACY_SESSION_COOKIE)?.value);
+
+  // Match both the public URL and the underlying App Router path.
+  if (/^\/(?:service|04_service)\/e-service(?:\/|$)/.test(pathname)) {
+    const session = isLoggedIn ? readPharmacySession(request) : null;
+    if (session?.status === 'valid') {
+      const response = NextResponse.next();
+      response.headers.set('Cache-Control', 'private, no-store');
+      return response;
+    }
+
+    const publicPath = pathname.replace(/^\/04_service\//, '/service/');
+    const login = new URL('/login', request.url);
+    login.searchParams.set('returnTo', safeReturnTo(`${publicPath}${request.nextUrl.search}`));
+    const response = NextResponse.redirect(login);
+    response.headers.set('Cache-Control', 'private, no-store');
+    if (session?.status === 'stale') response.cookies.delete(PHARMACY_SESSION_COOKIE);
+    return response;
+  }
 
   // 1. Root redirect
   if (pathname === '/') {
@@ -44,6 +63,7 @@ export function middleware(request: NextRequest) {
 
 // Config to match all routes except static files
 export const config = {
+  runtime: 'nodejs',
   matcher: [
     /*
      * Match all request paths except for the ones starting with:

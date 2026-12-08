@@ -39,7 +39,6 @@ export default function HistoryPage({ module }: { module: EServiceModule }) {
       <EServiceShell
         module={module}
         activeStep="history"
-        showStepper={false}
         breadcrumbs={[
           { label: "หน้าแรก", href: "/home" },
           { label: "งานบริการ", href: "/service" },
