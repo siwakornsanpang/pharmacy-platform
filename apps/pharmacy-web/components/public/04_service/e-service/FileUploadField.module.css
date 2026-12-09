@@ -1,0 +1,198 @@
+/*
+ * ช่องแนบไฟล์ที่ทุกหน้า E-Service ใช้ร่วมกัน
+ * - ช่องทุกสถานะ (ว่าง / มีไฟล์ / ดึงจาก ThaiD) สูงเท่ากัน
+ * - ทุกช่องกว้างเท่ากับ 1 คอลัมน์ของกริด 2 คอลัมน์ในการ์ด แม้จะวางเดี่ยว ๆ
+ * - ช่องในแถวเดียวกันชิดล่างตรงกัน ถึงหัวข้อ/คำอธิบายจะยาวไม่เท่ากัน
+ * การ์ดที่มีช่องแนบไฟล์ต้องใส่ container-type: inline-size (ดู .panel ของแต่ละหน้า)
+ * เพื่อให้ .single วัดความกว้างจากการ์ด
+ */
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+/* ช่องเดี่ยว: กว้างเท่าคอลัมน์ของ .grid */
+.single {
+  width: calc((100cqi - 24px) / 2);
+  max-width: 100%;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.head {
+  display: grid;
+  gap: 4px;
+}
+
+.title {
+  display: block;
+  color: #101010;
+  font: var(--es-h5);
+}
+
+.required {
+  color: #bd1717;
+}
+
+.hint {
+  display: block;
+  color: #636363;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.slot {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100px;
+  margin-top: auto;
+  border-radius: 6px;
+}
+
+.drop {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 12px;
+  color: #686805;
+  background: #f2f1e4;
+  border: 1px dashed #a2a241;
+  font-size: 14px;
+  line-height: 20px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.drop:hover,
+.drop[data-over] {
+  background: #e9e7cf;
+}
+
+.drop:focus-within {
+  outline: 2px solid #686805;
+  outline-offset: 2px;
+}
+
+.drop input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.drop small {
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.file {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 16px;
+  background: #fff;
+  border: 1px solid #d9dfe5;
+}
+
+.fileName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.remove {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  color: #bd1717;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.remove:hover {
+  background: #fdeceb;
+}
+
+.verified {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  color: #9aa3ad;
+}
+
+.verified svg {
+  color: #3d9b35;
+}
+
+/* รูปถ่ายที่แสดงตัวอย่าง (มือถือ): สูงตามรูป */
+.preview {
+  display: none;
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: auto;
+}
+
+.preview img {
+  display: block;
+  width: 222px;
+  max-width: 100%;
+  height: 260px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.preview .remove {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: #fff;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 15%);
+}
+
+@media (max-width: 720px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .single {
+    width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  .slot {
+    height: 88px;
+  }
+
+  .desktopOnly {
+    display: none;
+  }
+
+  .preview {
+    display: block;
+  }
+
+  .title {
+    font: var(--es-h4);
+  }
+}

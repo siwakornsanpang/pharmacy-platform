@@ -1,10 +1,11 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState, type DragEvent } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { Download, Trash2, Upload, X } from "lucide-react";
+import { Download } from "lucide-react";
 import EServiceShell from "../../EServiceShell";
+import FileUploadField, { UploadGrid, UploadSingle } from "../../FileUploadField";
 import type { EServiceModule } from "../../eServiceConfig";
 import styles from "./Sap12.module.css";
 
@@ -31,19 +32,8 @@ let evidenceDraft: Record<string, File> = {};
 export default function LicenseEvidencePage({ module }: { module: EServiceModule }) {
   const router = useRouter();
   const [files, setFiles] = useState(() => evidenceDraft);
-  const [photoUrl, setPhotoUrl] = useState("");
   const [message, setMessage] = useState("");
   const photo = files.photo;
-
-  useEffect(() => {
-    if (!photo) return;
-    const url = URL.createObjectURL(photo);
-    const frame = requestAnimationFrame(() => setPhotoUrl(url));
-    return () => {
-      cancelAnimationFrame(frame);
-      URL.revokeObjectURL(url);
-    };
-  }, [photo]);
 
   function chooseFile(id: string, file?: File) {
     if (!file) return;
@@ -60,12 +50,6 @@ export default function LicenseEvidencePage({ module }: { module: EServiceModule
     const next = { ...files };
     delete next[id];
     setFiles(next);
-    if (id === "photo") setPhotoUrl("");
-  }
-
-  function drop(id: string, event: DragEvent<HTMLElement>) {
-    event.preventDefault();
-    chooseFile(id, event.dataTransfer.files[0]);
   }
 
   function next() {
@@ -77,14 +61,19 @@ export default function LicenseEvidencePage({ module }: { module: EServiceModule
     router.push("/service/e-service/sap-12/payment");
   }
 
-  function upload(id: string, label: string) {
+  function upload(id: string, label: string, required = false, extra?: ReactNode) {
     const image = id === "photo";
-    return <label className={styles.drop} onDragOver={(event) => event.preventDefault()} onDrop={(event) => drop(id, event)}>
-      <input type="file" aria-label={label} accept={image ? ".jpg,.jpeg,.png" : ".pdf"} onChange={(event) => chooseFile(id, event.target.files?.[0])} />
-      <Upload size={17} aria-hidden />
-      <span>ลากไฟล์มาวางที่นี่ หรือคลิกเพื่อเพิ่มไฟล์</span>
-      <small>Maximum : 10 MB ({image ? ".jpg, .png" : ".pdf"})</small>
-    </label>;
+    return <FileUploadField
+      label={label}
+      required={required}
+      extra={extra}
+      fileName={files[id]?.name}
+      previewFile={image ? files[id] : undefined}
+      accept={image ? ".jpg,.jpeg,.png" : ".pdf"}
+      acceptLabel={image ? ".jpg, .png" : ".pdf"}
+      onFile={(file) => chooseFile(id, file)}
+      onRemove={() => removeFile(id)}
+    />;
   }
 
   return (
@@ -106,28 +95,15 @@ export default function LicenseEvidencePage({ module }: { module: EServiceModule
             </div>
             <div><p>ตัวอย่าง</p><Image src="/images/public/service/sap12-photo-example.png" alt="ตัวอย่างรูปถ่ายติดใบอนุญาต" width={144} height={180} /></div>
           </div>
-          <p className={styles.uploadTitle}>อัปโหลดไฟล์รูปถ่าย</p>
-          {photo && photoUrl ? (
-            <div className={styles.photoPreview}>
-              <Image unoptimized src={photoUrl} alt="รูปถ่ายที่เลือก" width={222} height={260} />
-              <button type="button" aria-label="ลบรูปถ่าย" onClick={() => removeFile("photo")}><Trash2 size={18} /></button>
-            </div>
-          ) : upload("photo", "อัปโหลดไฟล์รูปถ่าย")}
+          <UploadSingle>{upload("photo", "อัปโหลดไฟล์รูปถ่าย", true)}</UploadSingle>
         </section>
         <section className={styles.panel}>
           <h2>แนบหลักฐาน</h2>
-          <div className={styles.two}>{documents.map(({ id, label, required }) => (
-            <div key={id}>
-              <p className={styles.uploadTitle}>{label}{required && <span className={styles.asterisk}>*</span>}</p>
-              {id === "medical" && <a className={styles.download} href="https://www.pharmacycouncil.org/download_file.php?file=E2A7555F7CABD6E31AEF45CB8CDA4999&amp;h=7654&amp;itemid=1180" target="_blank" rel="noopener noreferrer">
-                <Download size={14} aria-hidden /> ดาวน์โหลดแบบฟอร์มใบรับรองแพทย์
-              </a>}
-              {files[id] ? <div className={styles.file}>
-                <span>{files[id].name}</span>
-                <button type="button" aria-label={`ลบ${label}`} onClick={() => removeFile(id)}><X size={18} /></button>
-              </div> : upload(id, label)}
-            </div>
-          ))}</div>
+          <UploadGrid>{documents.map(({ id, label, required }) => (
+            <Fragment key={id}>{upload(id, label, required, id === "medical" && <a className={styles.download} href="https://www.pharmacycouncil.org/download_file.php?file=E2A7555F7CABD6E31AEF45CB8CDA4999&amp;h=7654&amp;itemid=1180" target="_blank" rel="noopener noreferrer">
+              <Download size={14} aria-hidden /> ดาวน์โหลดแบบฟอร์มใบรับรองแพทย์
+            </a>)}</Fragment>
+          ))}</UploadGrid>
         </section>
         {message && <p role="alert">{message}</p>}
       </div>

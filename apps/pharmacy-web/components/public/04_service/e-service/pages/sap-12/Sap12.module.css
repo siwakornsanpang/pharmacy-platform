@@ -5,6 +5,7 @@
 }
 
 .panel {
+  container-type: inline-size;
   padding: 24px;
   border-radius: 24px;
   background: #fff;
@@ -61,33 +62,7 @@
 .photoGuidance p { margin: 0 0 10px; font-weight: 500; }
 .photoGuidance ul { list-style: disc; margin: 0; padding-inline-start: 28px; }
 .photoGuidance img { display: block; object-fit: cover; }
-.photoPreview { width: fit-content; position: relative; }
-.photoPreview img { object-fit: cover; }
-.photoPreview button { position: absolute; top: 12px; right: 12px; background: white; }
-
-.drop {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 100px;
-  padding: 10px;
-  border: 1px dashed #a6a460;
-  border-radius: 4px;
-  background: #f2f1e5;
-  color: #686804;
-  text-align: center;
-  cursor: pointer;
-}
-
-.drop input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-.drop:focus-within { outline: 2px solid #686804; outline-offset: 2px; }
-.file { min-height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid #cdd4db; border-radius: 8px; padding: 10px 14px; }
-.file span { min-width: 0; overflow-wrap: anywhere; }
 .download { display: inline-flex; align-items: center; gap: 5px; color: #686804; margin-bottom: 8px; text-decoration: underline; }
-.file button, .photoPreview button { color: #c0392b; border-radius: 6px; padding: 6px; cursor: pointer; }
 
 @media (max-width: 720px) {
   .panel { padding: 18px; border-radius: 16px; }
@@ -108,8 +83,5 @@
   .heading .choices { display: grid; gap: 8px; font-size: 14px; }
   .photoGuidance { gap: 16px; margin-bottom: 16px; font-size: 16px; line-height: 24px; }
   .photoGuidance img { width: 130px; height: auto; }
-  .photoPreview img { width: 222px; height: 260px; max-width: 100%; }
-  .drop { min-height: 82px; font-size: 14px; line-height: 20px; gap: 2px; }
-  .file { min-height: 48px; padding: 6px 10px; }
   .consent small { line-height: 20px; }
 }

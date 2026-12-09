@@ -2,8 +2,9 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Fragment, useState } from "react";
 import EServiceShell from "../EServiceShell";
+import FileUploadField, { UploadGrid, UploadSingle } from "../FileUploadField";
 import { eServiceHref, type EServiceModule } from "../eServiceConfig";
 import styles from "./Sap22ApplyPage.module.css";
 
@@ -81,21 +82,6 @@ function MailingInstructions() {
   </div>;
 }
 
-function PhotoPreview({ file }: { file: File }) {
-  const [url, setUrl] = useState("");
-
-  useEffect(() => {
-    const objectUrl = URL.createObjectURL(file);
-    const frame = requestAnimationFrame(() => setUrl(objectUrl));
-    return () => {
-      cancelAnimationFrame(frame);
-      URL.revokeObjectURL(objectUrl);
-    };
-  }, [file]);
-
-  return url && <Image className={styles.photoPreview} unoptimized src={url} alt="รูปถ่ายที่เลือก" width={222} height={260} />;
-}
-
 export default function Sap22ApplyPage({ module }: { module: EServiceModule }) {
   const router = useRouter();
   const [application, setApplication] = useState(draft);
@@ -132,44 +118,19 @@ export default function Sap22ApplyPage({ module }: { module: EServiceModule }) {
 
   function uploadField(id: string, label: string, hint = "", required = false) {
     const photo = id === "photo";
-    const file = files[id];
-    const preview = photo && file && /\.(jpe?g|png)$/i.test(file.name);
-    const hintId = hint ? `sap22-${id}-hint` : undefined;
-    return <div className={styles.attachment}>
-      <div>
-        <span className={styles.attachmentTitle}>
-          {id === "policeReport" ? (
-            <>
-              <span className={styles.desktopLabel}>อัปโหลดหลักฐาน </span>
-              หนังสือแจ้งความต่อพนักงานสอบสวน
-            </>
-          ) : label}
-          {required && <span className={styles.required}>*</span>}
-        </span>
-        {hint && <span id={hintId} className={styles.attachmentHint}>{hint}</span>}
-      </div>
-      {file ? (
-        <div className={styles.file} data-preview={preview || undefined}>
-          {preview && <PhotoPreview file={file} />}
-          <span>{file.name}</span>
-          <button type="button" aria-label={`ลบไฟล์ ${label}`} onClick={() => removeFile(id)}>
-            <Image className={styles.fileClose} unoptimized src="/images/public/service/sap22-file-close.svg" alt="" width={24} height={24} />
-            {preview && <Image className={styles.mobilePhotoDelete} unoptimized src="/images/public/service/sap22-mobile-photo-delete.svg" alt="" width={18} height={20} />}
-          </button>
-        </div>
-      ) : (
-        <label className={styles.upload} onDragOver={(event) => event.preventDefault()} onDrop={(event) => {
-          event.preventDefault();
-          uploadFile(id, event.dataTransfer.files[0]);
-        }}>
-          <input type="file" aria-label={label} aria-describedby={hintId} aria-required={required || undefined} accept={photo ? ".jpg,.jpeg,.png,.pdf" : ".pdf"}
-            onChange={(event) => uploadFile(id, event.target.files?.[0])} />
-          <Image unoptimized src="/images/public/service/sap22-upload.svg" alt="" width={16} height={16} />
-          <span>ลากไฟล์มาวางที่นี่ หรือคลิกเพื่อเพิ่มไฟล์</span>
-          <small>Maximum : 10 MB ({photo ? ".jpg, .png, .pdf" : ".pdf"})</small>
-        </label>
-      )}
-    </div>;
+    return <FileUploadField
+      label={label}
+      title={id === "policeReport" ? <><span className={styles.desktopLabel}>อัปโหลดหลักฐาน </span>หนังสือแจ้งความต่อพนักงานสอบสวน</> : undefined}
+      hint={hint || undefined}
+      hintId={hint ? `sap22-${id}-hint` : undefined}
+      required={required}
+      fileName={files[id]?.name}
+      previewFile={photo ? files[id] : undefined}
+      accept={photo ? ".jpg,.jpeg,.png,.pdf" : ".pdf"}
+      acceptLabel={photo ? ".jpg, .png, .pdf" : ".pdf"}
+      onFile={(file) => uploadFile(id, file)}
+      onRemove={() => removeFile(id)}
+    />;
   }
 
   function goNext() {
@@ -282,7 +243,7 @@ export default function Sap22ApplyPage({ module }: { module: EServiceModule }) {
                     {reason === id && <div className={styles.licenseDetail}>
                       {id === "lost" ? (
                         <>
-                          <div className={styles.narrowUpload}>{uploadField("policeReport", "อัปโหลดหลักฐาน หนังสือแจ้งความต่อพนักงานสอบสวน", "", true)}</div>
+                          <UploadSingle>{uploadField("policeReport", "อัปโหลดหลักฐาน หนังสือแจ้งความต่อพนักงานสอบสวน", "", true)}</UploadSingle>
                           {!files.policeReport && <p className={styles.warning}>กรุณาอัปโหลดหลักฐาน หนังสือแจ้งความต่อพนักงานสอบสวน มิฉะนั้นจะไม่สามารถดำเนินการคำขอได้</p>}
                         </>
                       ) : (
@@ -314,14 +275,14 @@ export default function Sap22ApplyPage({ module }: { module: EServiceModule }) {
               <Image src="/images/public/service/sap12-photo-example.png" alt="ตัวอย่างรูปถ่ายติดใบอนุญาต" width={144} height={180} />
             </div>
           </div>
-          <div className={styles.photoUpload}>{uploadField("photo", "อัปโหลดไฟล์รูปถ่าย", "", replacement)}</div>
+          <UploadSingle>{uploadField("photo", "อัปโหลดไฟล์รูปถ่าย", "", replacement)}</UploadSingle>
         </section>}
 
         <section className={`${styles.panel} ${styles.evidence}`}>
           <h2>แนบหลักฐาน</h2>
-          <div className={styles.attachments}>
-            {documents.map(([id, label, hint, required]) => <div key={id}>{uploadField(id, label, hint, required)}</div>)}
-          </div>
+          <UploadGrid>
+            {documents.map(([id, label, hint, required]) => <Fragment key={id}>{uploadField(id, label, hint, required)}</Fragment>)}
+          </UploadGrid>
         </section>
         {message && <p role="status" className={styles.notice}>{message}</p>}
       </div>

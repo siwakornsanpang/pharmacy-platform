@@ -9,6 +9,7 @@
   display: grid;
   gap: 24px;
   min-width: 0;
+  container-type: inline-size;
   padding: 24px;
   background: #fff;
   border-radius: 24px;
@@ -186,7 +187,6 @@ select.field {
   color: #bd1717;
 }
 
-.attachments,
 .photoGuide {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -195,7 +195,6 @@ select.field {
 
 .evidence {
   gap: 32px;
-  padding: 32px;
 }
 
 .photoPanel {
@@ -212,9 +211,7 @@ select.field {
   font-weight: 500;
 }
 
-.mobilePhoto,
-.photoPreview,
-.mobilePhotoDelete {
+.mobilePhoto {
   display: none;
 }
 
@@ -226,87 +223,16 @@ select.field {
   object-fit: cover;
 }
 
-.attachment {
-  display: grid;
-  align-content: start;
-  gap: 8px;
-  min-width: 0;
-}
-
 .attachmentTitle {
   display: block;
   font-weight: 500;
 }
 
-.attachmentHint {
-  display: block;
-  color: #636363;
-  font-size: 14px;
-}
-
-.upload,
-.file {
-  display: flex;
-  align-items: center;
+.narrowUpload {
+  display: grid;
   gap: 8px;
-  max-width: 100%;
-  border-radius: 6px;
-}
-
-.upload {
-  position: relative;
-  flex-direction: column;
-  justify-content: center;
-  min-height: 98px;
-  padding: 12px 8px;
-  color: #686805;
-  background: #f2f1e4;
-  border: 1px dashed #a2a241;
-  border-radius: 4px;
-  font-size: 14px;
-  line-height: 22px;
-  text-align: center;
-  cursor: pointer;
-}
-
-.upload:focus-within {
-  outline: 2px solid #686805;
-  outline-offset: 2px;
-}
-
-.upload input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-}
-
-.upload small {
-  font-size: 12px;
-  line-height: 20px;
-}
-
-.narrowUpload,
-.photoUpload {
   width: 500px;
   max-width: 100%;
-}
-
-.file {
-  justify-content: space-between;
-  min-height: 48px;
-  padding: 8px 12px;
-  border: 1px solid #d9dfe5;
-}
-
-.file span {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.file button {
-  flex: none;
-  color: #bd1717;
 }
 
 .notice {
@@ -479,21 +405,11 @@ select.field {
     color: #ed1313;
   }
 
-  .warning,
-  .attachmentHint {
+  .warning {
     font: var(--es-body2);
     line-height: 18px;
   }
 
-  .attachmentHint {
-    margin-top: 8px;
-  }
-
-  .upload {
-    padding-block: 11px;
-  }
-
-  .attachments,
   .photoGuide {
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
@@ -515,49 +431,8 @@ select.field {
     box-shadow: none;
   }
 
-  .photoUpload { width: 100%; min-width: 0; }
-
-  .photoPreview {
-    display: block;
-    width: min(222px, 100%);
-    height: auto;
-    aspect-ratio: 222 / 260;
-    object-fit: cover;
-  }
-
-  .file[data-preview] {
-    position: relative;
-    width: fit-content;
-    padding: 0;
-    border: 0;
-  }
-
-  .file[data-preview] span {
-    display: none;
-  }
-
-  .file[data-preview] button {
-    position: absolute;
-    inset: 10px 10px auto auto;
-    display: grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-    padding: 4px;
-    background: #fff;
-    border: 1px solid #cfd6dc;
-    border-radius: 8px;
-  }
-
-  .file[data-preview] button .fileClose,
   .desktopLabel {
     display: none;
-  }
-
-  .mobilePhotoDelete {
-    display: block;
-    width: 18.458px;
-    height: 19.9997px;
   }
 
   .notice {

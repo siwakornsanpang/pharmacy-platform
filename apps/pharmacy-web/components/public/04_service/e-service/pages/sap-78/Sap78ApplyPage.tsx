@@ -1,10 +1,9 @@
 "use client";
 
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { CircleCheck } from "lucide-react";
 import EServiceShell from "../../EServiceShell";
+import FileUploadField, { UploadGrid } from "../../FileUploadField";
 import { type EServiceModule } from "../../eServiceConfig";
 import styles from "../Sap22ApplyPage.module.css";
 import local from "./Sap78.module.css";
@@ -56,29 +55,13 @@ export default function Sap78ApplyPage({ module }: { module: EServiceModule }) {
   }
 
   function uploadField(id: string, label: string, required: boolean) {
-    const file = files[id];
-    return <div className={styles.attachment}>
-      <div><span className={styles.attachmentTitle}>{label}{required && <span className={styles.required}>*</span>}</span></div>
-      {file ? (
-        <div className={styles.file}>
-          <span>{file.name}</span>
-          <button type="button" aria-label={`ลบไฟล์ ${label}`} onClick={() => removeFile(id)}>
-            <Image className={styles.fileClose} unoptimized src="/images/public/service/sap22-file-close.svg" alt="" width={24} height={24} />
-          </button>
-        </div>
-      ) : (
-        <label className={styles.upload} onDragOver={(event) => event.preventDefault()} onDrop={(event) => {
-          event.preventDefault();
-          uploadFile(id, event.dataTransfer.files[0]);
-        }}>
-          <input type="file" aria-label={label} aria-required={required || undefined} accept=".pdf"
-            onChange={(event) => uploadFile(id, event.target.files?.[0])} />
-          <Image unoptimized src="/images/public/service/sap22-upload.svg" alt="" width={16} height={16} />
-          <span>ลากไฟล์มาวางที่นี่ หรือคลิกเพื่อเพิ่มไฟล์</span>
-          <small>Maximum : 10 MB (.pdf)</small>
-        </label>
-      )}
-    </div>;
+    return <FileUploadField
+      label={label}
+      required={required}
+      fileName={files[id]?.name}
+      onFile={(file) => uploadFile(id, file)}
+      onRemove={() => removeFile(id)}
+    />;
   }
 
   function goNext() {
@@ -127,18 +110,12 @@ export default function Sap78ApplyPage({ module }: { module: EServiceModule }) {
 
         <section className={`${styles.panel} ${styles.evidence}`}>
           <h2>แนบหลักฐาน</h2>
-          <div className={local.evidence}>
+          <UploadGrid>
             {/* สำเนาบัตรประชาชนดึงจาก ThaiD อัตโนมัติ (Figma) */}
-            <div className={styles.attachment}>
-              <div><span className={styles.attachmentTitle}>สำเนาบัตรประจำตัวประชาชน<span className={styles.required}>*</span></span></div>
-              <div className={local.thaid}>
-                <span>สำเนาบัตรประชาชน.pdf</span>
-                <span className={local.thaidMark}><CircleCheck size={18} aria-hidden /> ThaiD</span>
-              </div>
-            </div>
+            <FileUploadField label="สำเนาบัตรประจำตัวประชาชน" required fileName="สำเนาบัตรประชาชน.pdf" verifiedBy="ThaiD" />
             {uploadField("license", "สำเนาใบอนุญาตเป็นผู้ประกอบวิชาชีพเภสัชกรรม", true)}
             {uploadField("evidence", "สำเนาหลักฐานประกอบเหตุผลการขอหยุดชั่วคราว (ถ้ามี)", false)}
-          </div>
+          </UploadGrid>
         </section>
         {message && <p role="status" className={styles.notice}>{message}</p>}
       </div>

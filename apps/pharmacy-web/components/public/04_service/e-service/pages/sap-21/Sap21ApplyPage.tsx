@@ -3,9 +3,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { CircleX, X } from "lucide-react";
 import EServiceShell from "../../EServiceShell";
+import FileUploadField, { UploadGrid, UploadSingle } from "../../FileUploadField";
 import { type EServiceModule } from "../../eServiceConfig";
 import shell from "../../EServiceShell.module.css";
 import styles from "../Sap22ApplyPage.module.css";
@@ -54,16 +55,6 @@ function MailingInstructions() {
   </div>;
 }
 
-function PhotoPreview({ file }: { file: File }) {
-  const [url, setUrl] = useState("");
-  useEffect(() => {
-    const objectUrl = URL.createObjectURL(file);
-    const frame = requestAnimationFrame(() => setUrl(objectUrl));
-    return () => { cancelAnimationFrame(frame); URL.revokeObjectURL(objectUrl); };
-  }, [file]);
-  return url && <Image className={styles.photoPreview} unoptimized src={url} alt="รูปถ่ายที่เลือก" width={222} height={260} />;
-}
-
 export default function Sap21ApplyPage({ module }: { module: EServiceModule }) {
   const router = useRouter();
   const [application, setApplication] = useState(draft);
@@ -93,31 +84,16 @@ export default function Sap21ApplyPage({ module }: { module: EServiceModule }) {
 
   function uploadField(id: string, label: string, required = false) {
     const photo = id === "photo";
-    const file = files[id];
-    return <div className={styles.attachment}>
-      <div><span className={styles.attachmentTitle}>{label}{required && <span className={styles.required}>*</span>}</span></div>
-      {file ? (
-        <div className={styles.file} data-preview={photo || undefined}>
-          {photo && <PhotoPreview file={file} />}
-          <span>{file.name}</span>
-          <button type="button" aria-label={`ลบไฟล์ ${label}`} onClick={() => removeFile(id)}>
-            <Image className={styles.fileClose} unoptimized src="/images/public/service/sap22-file-close.svg" alt="" width={24} height={24} />
-            {photo && <Image className={styles.mobilePhotoDelete} unoptimized src="/images/public/service/sap22-mobile-photo-delete.svg" alt="" width={18} height={20} />}
-          </button>
-        </div>
-      ) : (
-        <label className={styles.upload} onDragOver={(event) => event.preventDefault()} onDrop={(event) => {
-          event.preventDefault();
-          uploadFile(id, event.dataTransfer.files[0]);
-        }}>
-          <input type="file" aria-label={label} aria-required={required || undefined} accept={photo ? ".jpg,.jpeg,.png" : ".pdf"}
-            onChange={(event) => uploadFile(id, event.target.files?.[0])} />
-          <Image unoptimized src="/images/public/service/sap22-upload.svg" alt="" width={16} height={16} />
-          <span>ลากไฟล์มาวางที่นี่ หรือคลิกเพื่อเพิ่มไฟล์</span>
-          <small>Maximum : 10 MB ({photo ? ".jpg, .png" : ".pdf"})</small>
-        </label>
-      )}
-    </div>;
+    return <FileUploadField
+      label={label}
+      required={required}
+      fileName={files[id]?.name}
+      previewFile={photo ? files[id] : undefined}
+      accept={photo ? ".jpg,.jpeg,.png" : ".pdf"}
+      acceptLabel={photo ? ".jpg, .png" : ".pdf"}
+      onFile={(file) => uploadFile(id, file)}
+      onRemove={() => removeFile(id)}
+    />;
   }
 
   function goNext() {
@@ -171,7 +147,7 @@ export default function Sap21ApplyPage({ module }: { module: EServiceModule }) {
               {reason === id && <div className={styles.licenseDetail}>
                 {id === "lost" ? (
                   <>
-                    <div className={styles.narrowUpload}>{uploadField("policeReport", "หนังสือแจ้งความต่อพนักงานสอบสวน", true)}</div>
+                    <UploadSingle>{uploadField("policeReport", "หนังสือแจ้งความต่อพนักงานสอบสวน", true)}</UploadSingle>
                     {!files.policeReport && <p className={styles.warning}>กรุณาอัปโหลดหลักฐาน หนังสือแจ้งความต่อพนักงานสอบสวน มิฉะนั้นจะไม่สามารถดำเนินการคำขอได้</p>}
                   </>
                 ) : (
@@ -200,12 +176,12 @@ export default function Sap21ApplyPage({ module }: { module: EServiceModule }) {
               <Image src="/images/public/service/sap12-photo-example.png" alt="ตัวอย่างรูปถ่ายติดใบอนุญาต" width={144} height={180} />
             </div>
           </div>
-          <div className={styles.photoUpload}>{uploadField("photo", "อัปโหลดไฟล์รูปถ่าย", true)}</div>
+          <UploadSingle>{uploadField("photo", "อัปโหลดไฟล์รูปถ่าย", true)}</UploadSingle>
         </section>
 
         <section className={`${styles.panel} ${styles.evidence}`}>
           <h2>แนบหลักฐาน</h2>
-          <div className={styles.attachments}><div>{uploadField("identity", "สำเนาบัตรประชาชน", true)}</div></div>
+          <UploadGrid>{uploadField("identity", "สำเนาบัตรประชาชน", true)}</UploadGrid>
         </section>
         {message && <p role="status" className={styles.notice}>{message}</p>}
       </div>
