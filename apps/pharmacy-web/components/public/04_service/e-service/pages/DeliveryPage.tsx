@@ -1,16 +1,18 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, Copy, MapPin, Receipt, Wallet } from "lucide-react";
-import { EServiceModule } from "../eServiceConfig";
+import Link from "next/link";
+import { CheckCircle2, Copy, MapPin, Receipt, Truck, Wallet } from "lucide-react";
+import { eServiceHref, type EServiceModule } from "../eServiceConfig";
 import EServiceShell from "../EServiceShell";
 import {
   COUNCIL_ADDRESS,
   MOCK_COURSES,
   MOCK_SAVED_ADDRESSES,
+  SAP12_APPLICATION_ITEMS,
   paymentLines,
 } from "../mockData";
-import { loadSap33Selection } from "../selectionStorage";
+import { getEServicePaymentLines, loadSap33Selection } from "../selectionStorage";
 import { ToastBanner } from "../modals";
 import styles from "../EServiceShell.module.css";
 
@@ -18,15 +20,21 @@ import styles from "../EServiceShell.module.css";
 export default function DeliveryPage({
   module,
   state = "success",
+  replacement = false,
+  pickup = false,
 }: {
   module: EServiceModule;
   state?: "pickup" | "shipping" | "success";
+  replacement?: boolean;
+  pickup?: boolean;
 }) {
+  const isSap22 = module.slug === "sap-22";
+  const historyHref = eServiceHref(module.slug, "history", { replacement, pickup });
   const [toast, setToast] = useState<string | null>(null);
   const [orderItems, setOrderItems] = useState<string[]>(() =>
     module.slug === "sap-33"
       ? [module.title, ...MOCK_COURSES.slice(0, 4).map((c) => c.course)]
-      : [module.title]
+      : module.slug === "sap-12" ? SAP12_APPLICATION_ITEMS.map((row) => row.item) : [module.title]
   );
 
   useEffect(() => {
@@ -45,7 +53,10 @@ export default function DeliveryPage({
     return paymentLines(module.slug).reduce((sum, row) => sum + row.price, 0);
   }, [module.slug, orderItems.length]);
 
-  const shipToCouncil = state === "pickup" || state === "success";
+  const shipToCouncil = state === "pickup" || (isSap22 ? pickup : state === "success");
+  const sap22Lines = isSap22 ? getEServicePaymentLines(module.slug, [], replacement, shipToCouncil) : [];
+  const displayedItems = isSap22 ? sap22Lines.filter((row) => row.kind === "header").map((row) => row.item) : orderItems;
+  const displayedTotal = isSap22 ? sap22Lines.reduce((sum, row) => sum + row.price, 0) : payTotal;
   const addressName = shipToCouncil
     ? COUNCIL_ADDRESS.title
     : (MOCK_SAVED_ADDRESSES.find((a) => a.isDefault) ?? MOCK_SAVED_ADDRESSES[0]).name;
@@ -70,6 +81,8 @@ export default function DeliveryPage({
     <>
       <EServiceShell
         module={module}
+        replacement={replacement}
+        pickup={pickup}
         activeStep="delivery"
         requestNo={module.requestNo}
         breadcrumbs={[
@@ -77,28 +90,31 @@ export default function DeliveryPage({
           { label: "งานบริการ", href: "/service" },
           {
             label: "ประวัติการยื่นคำขอ",
-            href: `/service/e-service/${module.slug}/history`,
+            href: historyHref,
           },
           { label: `หมายเลขคำขอ ${module.requestNo}` },
         ]}
-        footerMeta={{ title: module.title }}
-        footerActions={[
+        footerMeta={module.slug === "pharmacist-id-card" ? undefined : { title: module.title }}
+        footerActions={module.slug === "pharmacist-id-card" ? undefined : [
           {
             label: "กลับไปหน้าประวัติ",
-            href: `/service/e-service/${module.slug}/history`,
+            href: historyHref,
             variant: "ghost",
           },
         ]}
       >
         <div className={`${styles.deliveryStatusBlock} ThaiFont`}>
           <div className={styles.deliveryStatusTitle}>
-            <CheckCircle2 size={22} color="#3d6b1f" />
+            {(module.slug !== "pharmacist-id-card") && state === "shipping"
+              ? <Truck size={22} color="#636363" /> : <CheckCircle2 size={22} color="#3d6b1f" />}
             {statusLabel}
           </div>
           {state !== "pickup" && (
             <>
               <div className={styles.emsRow}>
-                <span>หมายเลข EMS : 124-2-13245-1</span>
+                <span className={styles.desktopEmsLabel}>หมายเลข EMS : 124-2-13245-1</span>
+                <span className={styles.mobileEmsLabel}>หมายเลข EMS :</span>
+                <span className={styles.mobileEmsValue}>124-2-13245-1</span>
                 <button
                   type="button"
                   className={styles.linkBtn}
@@ -107,17 +123,15 @@ export default function DeliveryPage({
                       await navigator.clipboard.writeText("124-2-13245-1");
                       setToast("คัดลอกหมายเลข EMS แล้ว");
                     } catch {
-                      setToast("คัดลอกหมายเลข EMS แล้ว");
+                      setToast("คัดลอกหมายเลข EMS ไม่สำเร็จ");
                     }
                   }}
                 >
                   <Copy size={14} /> คัดลอก
                 </button>
               </div>
-              <button type="button" className={`${styles.btnGhost} ThaiFont`}>
-                ติดตามสถานะ
-              </button>
-            </>
+              <a href="https://track.thailandpost.co.th/" target="_blank" rel="noopener noreferrer" className={`${styles.btnOutline} ThaiFont`}>ติดตามสถานะ</a>
+             </>
           )}
           {state === "pickup" && (
             <p className={styles.muted} style={{ margin: "0.5rem 0 0" }}>
@@ -139,8 +153,8 @@ export default function DeliveryPage({
                 </tr>
               </thead>
               <tbody>
-                {orderItems.map((item) => (
-                  <tr key={item} className="ThaiFont">
+                {displayedItems.map((item, index) => (
+                  <tr key={`${item}-${index}`} className="ThaiFont">
                     <td>{item}</td>
                     <td style={{ textAlign: "center" }}>1</td>
                   </tr>
@@ -166,14 +180,18 @@ export default function DeliveryPage({
 
         <section className={styles.card}>
           <h2 className={`${styles.cardTitle} ThaiFont`}>
-            <Wallet size={18} color="#686804" /> ข้อมูลชำระเงิน
+            <Wallet size={18} color="#686804" /> <span className={styles.sap12DesktopOnly}>ข้อมูลชำระเงิน</span>
+            {module.slug !== "pharmacist-id-card" && <span className={styles.sap12MobileOnly}>ช่องทางการชำระเงิน</span>}
           </h2>
           <div className={`${styles.infoBox} ThaiFont`} style={{ marginTop: "0.75rem" }}>
-            <div>ยอดชำระเงิน : {payTotal.toLocaleString("th-TH")} บาท</div>
-            <div>ช่องทางชำระเงิน : QR Prompt Pay</div>
-            <div>เวลาชำระเงิน : 04-01-2026 16:00</div>
+            <div className={styles.paymentFact}><span>ยอดชำระเงิน : </span><span>{displayedTotal.toLocaleString("th-TH")} บาท</span></div>
+            <div className={styles.paymentFact}><span>ช่องทางชำระเงิน : </span><span>QR Prompt Pay</span></div>
+            <div className={styles.paymentFact}><span>เวลาชำระเงิน : </span><span>04-01-2026 16:00</span></div>
           </div>
         </section>
+        {module.slug === "pharmacist-id-card" && <Link href="/service/e-service/pharmacist-id-card/history" className={`${styles.btnOutline} ${styles.idCardHistory} ThaiFont`}>
+          กลับไปหน้าประวัติ
+        </Link>}
       </EServiceShell>
 
       {toast && <ToastBanner message={toast} onDone={() => setToast(null)} />}

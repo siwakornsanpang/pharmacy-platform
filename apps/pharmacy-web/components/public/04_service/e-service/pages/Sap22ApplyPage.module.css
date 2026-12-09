@@ -1,0 +1,563 @@
+.form {
+  display: grid;
+  gap: 32px;
+  color: #111;
+  font: var(--es-body1);
+}
+
+.panel {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+  padding: 24px;
+  background: #fff;
+  border-radius: 24px;
+  box-shadow: 0 4px 8px rgba(104, 104, 5, 0.16);
+}
+
+.panel h2 {
+  margin: 0;
+  font: var(--es-h3);
+}
+
+.panel p,
+.panel dl,
+.panel dd,
+.panel ul {
+  margin: 0;
+}
+
+.profile {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 21px;
+  padding: 16px;
+  background: #f9f9f9;
+  border-radius: 8px;
+}
+
+.profile > div {
+  display: grid;
+  gap: 8px;
+}
+
+.profile dt {
+  font: var(--es-h5);
+}
+
+.profile dd {
+  overflow-wrap: anywhere;
+}
+
+.formIntro {
+  display: grid;
+  gap: 8px;
+}
+
+.editHead,
+.editRow {
+  display: grid;
+  grid-template-columns: 200px repeat(2, minmax(0, 1fr));
+  gap: 32px;
+  align-items: center;
+  padding: 26px 16px;
+}
+
+.editHead {
+  padding-block: 12px;
+  color: #111;
+  background: #f2f1e4;
+  border-radius: 8px 8px 0 0;
+  font: var(--es-h5);
+}
+
+.editHead span:first-child {
+  padding-left: 52px;
+}
+
+.editRow:nth-child(odd) {
+  background: #f9f9f9;
+}
+
+.choice {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  width: fit-content;
+  cursor: pointer;
+}
+
+.choice input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 3px 0 0;
+  accent-color: #686805;
+}
+
+.editRow .choice {
+  gap: 24px;
+}
+
+.field {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 8px 12px;
+  color: #111;
+  background: #fff;
+  border: 1px solid #a4a7ae;
+  border-radius: 8px;
+  font: inherit;
+}
+
+.field::placeholder {
+  color: #899aaa;
+}
+
+.field:disabled {
+  border-color: #cfd6dc;
+  color: #757575;
+}
+
+.field:disabled::placeholder {
+  color: #abb7c2;
+}
+
+select.field {
+  appearance: none;
+  padding-right: 34px;
+  background: #fff url("/images/public/service/sap22-select-arrow.svg") right 14px center no-repeat;
+}
+
+.fieldLabel {
+  display: none;
+}
+
+.license,
+.reasons {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.reasons {
+  padding-left: 32px;
+}
+
+.reasons legend {
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+
+.licenseDetail {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0 30px;
+}
+
+.mail {
+  display: grid;
+  gap: 12px;
+}
+
+.mailingAddress {
+  padding: 16px;
+  background: #f9f9f9;
+  border-radius: 8px;
+}
+
+.mail ul,
+.photoGuide ul {
+  padding-left: 24px;
+  list-style: disc;
+}
+
+.required,
+.warning {
+  color: #bd1717;
+}
+
+.attachments,
+.photoGuide {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.evidence {
+  gap: 32px;
+  padding: 32px;
+}
+
+.photoPanel {
+  gap: 16px;
+}
+
+.photoGuide {
+  grid-template-columns: minmax(0, min(632px, 60%)) minmax(0, 1fr);
+  gap: 16px;
+}
+
+.photoGuide p {
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+
+.mobilePhoto,
+.photoPreview,
+.mobilePhotoDelete {
+  display: none;
+}
+
+.photoGuide img {
+  display: block;
+  width: 144.44px;
+  height: 180.56px;
+  margin-left: min(80px, 20%);
+  object-fit: cover;
+}
+
+.attachment {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.attachmentTitle {
+  display: block;
+  font-weight: 500;
+}
+
+.attachmentHint {
+  display: block;
+  color: #636363;
+  font-size: 14px;
+}
+
+.upload,
+.file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  border-radius: 6px;
+}
+
+.upload {
+  position: relative;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 98px;
+  padding: 12px 8px;
+  color: #686805;
+  background: #f2f1e4;
+  border: 1px dashed #a2a241;
+  border-radius: 4px;
+  font-size: 14px;
+  line-height: 22px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.upload:focus-within {
+  outline: 2px solid #686805;
+  outline-offset: 2px;
+}
+
+.upload input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.upload small {
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.narrowUpload,
+.photoUpload {
+  width: 500px;
+  max-width: 100%;
+}
+
+.file {
+  justify-content: space-between;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1px solid #d9dfe5;
+}
+
+.file span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.file button {
+  flex: none;
+  color: #bd1717;
+}
+
+.notice {
+  position: sticky;
+  bottom: 124px;
+  z-index: 1;
+  padding: 12px 16px;
+  color: #3d3d14;
+  background: #f0efe2;
+  border: 1px solid #d9d7ab;
+  border-radius: 8px;
+}
+
+@media (max-width: 640px) {
+  .form {
+    gap: 16px;
+  }
+
+  .panel {
+    gap: 16px;
+    padding: 16px;
+    border-radius: 16px;
+  }
+
+  .panel h2 {
+    line-height: 20px;
+  }
+
+  .editPanel {
+    box-shadow: 0 4px 8px rgb(0 0 0 / .16);
+  }
+
+  .profile {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    padding: 16px;
+  }
+
+  .profile dt {
+    font: var(--es-h4);
+  }
+
+  .formIntro {
+    gap: 16px;
+  }
+
+  .editHead {
+    display: none;
+  }
+
+  .editRow {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    min-height: 48px;
+    padding: 8px;
+    border-radius: 8px;
+  }
+
+  .editRow:nth-child(odd) {
+    background: transparent;
+  }
+
+  .editRow:nth-child(even) {
+    background: #f9f9f9;
+  }
+
+  .editRow .choice {
+    align-items: center;
+    gap: 14px;
+    min-height: 32px;
+    padding-inline: 6px;
+    font: var(--es-h4);
+  }
+
+  .choice input {
+    appearance: none;
+    margin: 0;
+    border: 2px solid #afb1b6;
+    background-color: #fff;
+  }
+
+  .choice input:focus-visible {
+    outline: 2px solid var(--es-olive);
+    outline-offset: 2px;
+  }
+
+  .choice input[type="checkbox"] {
+    border-radius: 4px;
+  }
+
+  .choice input[type="checkbox"]:checked {
+    appearance: auto;
+  }
+
+  .choice input[type="radio"] {
+    border-radius: 50%;
+  }
+
+  .choice input[type="radio"]:checked {
+    border: 0;
+    background: url("/images/public/service/id-card-radio.svg") center no-repeat;
+  }
+
+  .editRow:not([data-enabled="true"]) > label:not(.choice) {
+    display: none;
+  }
+
+  .fieldLabel {
+    display: block;
+    margin-bottom: 4px;
+    font: var(--es-body2);
+  }
+
+  .license {
+    gap: 0;
+  }
+
+  .license > div > .choice,
+  .reasons .choice {
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding-inline: 6px 16px;
+  }
+
+  .license > div > .choice {
+    min-height: 48px;
+    font: var(--es-h4);
+  }
+
+  .reasons {
+    gap: 8px;
+    padding-left: 0;
+  }
+
+  .reasons legend {
+    font: var(--es-h3);
+  }
+
+  .reasons .choice {
+    min-height: 36px;
+    padding-block: 4px;
+  }
+
+  .licenseDetail {
+    margin-left: min(36px, 13%);
+  }
+
+  .mail {
+    gap: 8px;
+  }
+
+  .mail strong,
+  .photoGuide p,
+  .attachmentTitle {
+    font: var(--es-h4);
+  }
+
+  .mailingAddress {
+    display: grid;
+    gap: 4px;
+  }
+
+  .mailingAddress br {
+    display: none;
+  }
+
+  .required,
+  .warning {
+    color: #ed1313;
+  }
+
+  .warning,
+  .attachmentHint {
+    font: var(--es-body2);
+    line-height: 18px;
+  }
+
+  .attachmentHint {
+    margin-top: 8px;
+  }
+
+  .upload {
+    padding-block: 11px;
+  }
+
+  .attachments,
+  .photoGuide {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .photoGuide img {
+    width: 130px;
+    height: 162px;
+    margin-inline: 0;
+  }
+
+  .mobilePhoto {
+    display: grid;
+  }
+
+  .photoPanel {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    box-shadow: none;
+  }
+
+  .photoUpload { width: 100%; min-width: 0; }
+
+  .photoPreview {
+    display: block;
+    width: min(222px, 100%);
+    height: auto;
+    aspect-ratio: 222 / 260;
+    object-fit: cover;
+  }
+
+  .file[data-preview] {
+    position: relative;
+    width: fit-content;
+    padding: 0;
+    border: 0;
+  }
+
+  .file[data-preview] span {
+    display: none;
+  }
+
+  .file[data-preview] button {
+    position: absolute;
+    inset: 10px 10px auto auto;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 4px;
+    background: #fff;
+    border: 1px solid #cfd6dc;
+    border-radius: 8px;
+  }
+
+  .file[data-preview] button .fileClose,
+  .desktopLabel {
+    display: none;
+  }
+
+  .mobilePhotoDelete {
+    display: block;
+    width: 18.458px;
+    height: 19.9997px;
+  }
+
+  .notice {
+    bottom: 106px;
+    font-size: 14px;
+  }
+}

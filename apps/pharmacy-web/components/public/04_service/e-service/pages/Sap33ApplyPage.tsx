@@ -1,163 +1,391 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { startTransition, useEffect, useLayoutEffect, useRef, useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Filter, Search } from "lucide-react";
-import { EServiceModule } from "../eServiceConfig";
+import DatePicker from "@/components/ui/DatePicker";
+import type { EServiceModule } from "../eServiceConfig";
 import EServiceShell from "../EServiceShell";
 import EsCheckbox from "../EsCheckbox";
 import { MOCK_COURSES } from "../mockData";
-import { saveSap33Selection } from "../selectionStorage";
-import { FilterModal } from "../modals";
-import styles from "../EServiceShell.module.css";
+import { loadSap33Selection, saveSap33Selection } from "../selectionStorage";
+import styles from "./Sap33ApplyPage.module.css";
 
-/** Figma S1 สภ33: เลือกหลักสูตร */
-export default function Sap33ApplyPage({ module }: { module: EServiceModule }) {
-  const router = useRouter();
-  const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState<string[]>([]);
-  const [showFilter, setShowFilter] = useState(false);
+const icons = "/images/public/service/sap33";
+const personalDetails = [
+  ["ชื่อภาษาไทย", "ภก. สมชาย รักชาติ"],
+  ["ชื่อภาษาอังกฤษ", "Mr. Somchai Rakchat"],
+  ["เลขประจำตัวสภ.", "ภ.1234"],
+  ["เลขบัตรประจำตัวประชาชน", "1 5021 31549 878"],
+];
+const searchLabel = "ค้นหาหลักสูตรหรือประกาศนียบัตร";
 
-  const rows = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return MOCK_COURSES;
-    return MOCK_COURSES.filter(
-      (r) =>
-        r.course.toLowerCase().includes(q) ||
-        r.branch.toLowerCase().includes(q)
-    );
-  }, [query]);
+type FilterOptions = {
+  start: string;
+  end: string;
+  course: string[];
+  branch: string[];
+};
+const options = {
+  course: [...new Set(MOCK_COURSES.map(({ course }) => course))],
+  branch: [...new Set(MOCK_COURSES.map(({ branch }) => branch))],
+};
+const defaultFilters: FilterOptions = { start: "", end: "", ...options };
 
-  const allVisibleSelected =
-    rows.length > 0 && rows.every((r) => selected.includes(r.id));
-  const someVisibleSelected = rows.some((r) => selected.includes(r.id));
-  const selectAllIndeterminate = someVisibleSelected && !allVisibleSelected;
+function RequestStatus({ requestNumber, mobile = false }: { requestNumber?: number; mobile?: boolean }) {
+  return (
+    <span className={requestNumber ? styles.repeated : styles.firstRequest}>
+      {requestNumber ? `คำขอครั้งที่ ${requestNumber}` : mobile ? "ยังไม่มีคำขอ" : "ยังไม่เคยขอ"}
+    </span>
+  );
+}
 
-  const toggle = (id: string) => {
-    setSelected((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-    );
+function CourseFilter({
+  initial,
+  onApply,
+  onClose,
+}: {
+  initial: FilterOptions;
+  onApply: (filters: FilterOptions) => void;
+  onClose: () => void;
+}) {
+  const [filters, setFilters] = useState(initial);
+  const [openField, setOpenField] = useState<"course" | "branch" | null>(null);
+  const [mobile] = useState(() => window.matchMedia?.("(max-width: 640px)").matches ?? false);
+  const panelRef = useRef<HTMLDialogElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    if (mobile && !panel?.open) panel?.showModal();
+    headingRef.current?.focus({ preventScroll: true });
+    if (!mobile) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = previousOverflow; };
+  }, [mobile]);
+
+  const dismiss = () => {
+    if (mobile) panelRef.current?.close();
+    onClose();
   };
 
-  const toggleAllVisible = () => {
-    if (allVisibleSelected) {
-      const visibleIds = new Set(rows.map((r) => r.id));
-      setSelected((prev) => prev.filter((id) => !visibleIds.has(id)));
-      return;
-    }
-    setSelected((prev) => {
-      const next = new Set(prev);
-      rows.forEach((r) => next.add(r.id));
-      return [...next];
-    });
-  };
-
-  const goNext = () => {
-    if (selected.length === 0) return;
-    const courses = MOCK_COURSES.filter((c) => selected.includes(c.id));
-    saveSap33Selection({
-      ids: selected,
-      courses,
-      feePerItem: 500,
-      total: courses.length * 500,
-    });
-    router.push(`/service/e-service/${module.slug}/payment`);
+  const handleEscape = () => {
+    if (openField) setOpenField(null);
+    else dismiss();
   };
 
   return (
     <>
-      <EServiceShell
-        module={module}
-        activeStep="apply"
-        requestNo={module.requestNo}
-        breadcrumbs={[
-          { label: "หน้าแรก", href: "/home" },
-          { label: "งานบริการ", href: "/service" },
-          { label: "ประกาศนียบัตร" },
-        ]}
-        footerMeta={{ title: module.title }}
-        footerActions={[
-          { label: "บันทึกแบบร่าง", variant: "ghost" },
-          {
-            label: "ต่อไป",
-            onClick: goNext,
-            variant: "primary",
-            disabled: selected.length === 0,
-          },
-        ]}
+      {!mobile && <div aria-hidden="true" className={styles.filterBackdrop} onClick={dismiss} />}
+      <dialog
+        ref={panelRef}
+        open={mobile ? undefined : true}
+        aria-labelledby="sap33-filter-title"
+        id="sap33-filter"
+        className={styles.filterPanel}
+        onCancel={(event) => {
+          if (event.defaultPrevented || event.target !== event.currentTarget) return;
+          event.preventDefault();
+          handleEscape();
+        }}
+        onClick={(event) => {
+          if (!mobile || event.target !== event.currentTarget) return;
+          const { left, top, right, bottom } = event.currentTarget.getBoundingClientRect();
+          if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) dismiss();
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== "Escape" || event.defaultPrevented) return;
+          if (event.target instanceof Element && event.target.closest("dialog") !== event.currentTarget) return;
+          event.preventDefault();
+          handleEscape();
+        }}
       >
-        <section className={styles.card}>
-          <div className={styles.cardHead}>
-            <h2 className={`${styles.cardTitle} ThaiFont`}>
-              เลือกหลักสูตรที่ต้องการขอประกาศนียบัตรฯ
-            </h2>
-            <div className={styles.cardTools}>
-              <label className={styles.searchBox}>
-                <Search size={16} strokeWidth={1.75} />
-                <input
-                  className="ThaiFont"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="ค้นหาหลักสูตรหรือประกาศนียบัตร"
-                />
-              </label>
+        <div>
+          <h3 ref={headingRef} id="sap33-filter-title" tabIndex={-1}>วันที่อบรม</h3>
+          <div className={styles.dateFields} onFocusCapture={() => setOpenField(null)}>
+            {(["start", "end"] as const).map((key) => {
+              const isStart = key === "start";
+              const label = isStart ? "ตั้งแต่วันที่" : "ถึงวันที่";
+              const id = `sap33-date-${key}`;
+              const onChange = (value: string) => setFilters((current) => ({ ...current, [key]: value }));
+              return (
+                <div key={key} className={styles.dateField}>
+                  <div className={styles.dateLabel}>
+                    <label htmlFor={id}>{label}</label>
+                    {filters[key] && (
+                      <button type="button" aria-label={`ล้าง${label}`} onClick={() => {
+                        onChange("");
+                        document.getElementById(id)?.focus();
+                      }}>ล้าง</button>
+                    )}
+                  </div>
+                  <DatePicker
+                    id={id}
+                    label={label}
+                    placeholder={isStart ? "01/01/2554" : "01/01/2569"}
+                    value={filters[key]}
+                    min={isStart ? undefined : filters.start || undefined}
+                    max={isStart ? filters.end || undefined : undefined}
+                    onChange={onChange}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {(["course", "branch"] as const).map((key) => {
+          const label = key === "course" ? "หลักสูตร" : "ประกาศนียบัตรสาขา";
+          const fieldOptions = options[key];
+          const selected = filters[key];
+          const all = selected.length === fieldOptions.length;
+          return (
+            <div key={key} className={styles.filterField}>
+              <span>{label}</span>
               <button
                 type="button"
-                className={styles.iconBtn}
-                aria-label="กรอง"
-                onClick={() => setShowFilter(true)}
+                className={styles.selectButton}
+                aria-label={`${label} ${all ? "ทั้งหมด" : `เลือก ${selected.length}`}`}
+                aria-controls={openField === key ? `sap33-${key}-options` : undefined}
+                aria-expanded={openField === key}
+                onClick={() => setOpenField(openField === key ? null : key)}
               >
-                <Filter size={16} strokeWidth={1.75} />
+                <span>{all ? "ทั้งหมด" : <>เลือก <b>{selected.length}</b></>}</span>
+                <Image unoptimized src={`${icons}-chevron.svg`} alt="" width={10.3333} height={5.66667} />
               </button>
-            </div>
-          </div>
-
-          <div className={styles.tableWrap}>
-            <table className={styles.table}>
-              <thead>
-                <tr className="ThaiFont">
-                  <th style={{ width: 52 }}>
-                    <EsCheckbox
-                      checked={allVisibleSelected}
-                      indeterminate={selectAllIndeterminate}
-                      onChange={toggleAllVisible}
-                      aria-label="เลือกทั้งหมด"
+              {openField === key && (
+                <div id={`sap33-${key}-options`} className={styles.options}>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={all}
+                      onChange={() => setFilters((current) => ({ ...current, [key]: all ? [] : fieldOptions }))}
                     />
-                  </th>
-                  <th>หลักสูตร</th>
-                  <th>ประกาศนียบัตรสาขา</th>
-                  <th>รุ่น</th>
-                  <th>วันที่อบรม</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.id} className="ThaiFont">
-                    <td>
-                      <EsCheckbox
-                        checked={selected.includes(row.id)}
-                        onChange={() => toggle(row.id)}
-                        aria-label={`เลือก ${row.course}`}
+                    ทั้งหมด
+                  </label>
+                  {fieldOptions.map((option) => (
+                    <label key={option}>
+                      <input
+                        type="checkbox"
+                        checked={selected.includes(option)}
+                        onChange={() => setFilters((current) => {
+                          const previous = current[key];
+                          const next = previous.includes(option)
+                            ? previous.filter((item) => item !== option)
+                            : [...previous, option];
+                          return { ...current, [key]: next };
+                        })}
                       />
-                    </td>
-                    <td className={styles.tableCourse}>{row.course}</td>
-                    <td>{row.branch}</td>
-                    <td>{row.batch}</td>
-                    <td>{row.date}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      </EServiceShell>
+                      {option === "-" ? "ไม่มีประกาศนียบัตรสาขา" : option}
+                    </label>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })}
 
-      {showFilter && (
-        <FilterModal
-          onClose={() => setShowFilter(false)}
-          onApply={() => setShowFilter(false)}
-        />
-      )}
+        <div className={styles.filterActions}>
+          <button type="button" className={styles.cancel} onClick={dismiss}>ยกเลิก</button>
+          <button type="button" className={styles.confirm} onClick={() => {
+            if (mobile) panelRef.current?.close();
+            onApply(filters);
+          }}>ยืนยัน</button>
+        </div>
+      </dialog>
     </>
+  );
+}
+
+export default function Sap33ApplyPage({ module }: { module: EServiceModule }) {
+  const router = useRouter();
+  const [query, setQuery] = useState("");
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [showFilter, setShowFilter] = useState(false);
+  const [filters, setFilters] = useState(defaultFilters);
+  const filterButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const saved = loadSap33Selection();
+    if (saved) startTransition(() => setSelected(saved.ids));
+  }, []);
+
+  const normalizedQuery = query.trim().toLocaleLowerCase("th");
+  const rows = MOCK_COURSES.filter((row) => {
+    return (!normalizedQuery || [row.course, row.branch].some(
+      (text) => text.toLocaleLowerCase("th").includes(normalizedQuery),
+    )) && (!filters.start || row.lastDate >= filters.start)
+      && (!filters.end || row.firstDate <= filters.end)
+      && filters.course.includes(row.course)
+      && filters.branch.includes(row.branch);
+  });
+  const suggestions = normalizedQuery ? [...new Set(rows.map((row) =>
+    row.course.toLocaleLowerCase("th").includes(normalizedQuery) ? row.course : row.branch,
+  ))] : [];
+  const allVisibleSelected = rows.length > 0 && rows.every((row) => selected.includes(row.id));
+
+  const toggle = (id: string) => {
+    setSelected((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
+  };
+
+  const toggleAllVisible = () => {
+    const visibleIds: string[] = rows.map((row) => row.id);
+    setSelected((current) => allVisibleSelected
+      ? current.filter((id) => !visibleIds.includes(id))
+      : [...new Set([...current, ...visibleIds])]);
+  };
+
+  const saveAndContinue = (step: "payment" | "history") => {
+    const chosen = MOCK_COURSES.filter((course) => selected.includes(course.id));
+    if (step === "payment" && !chosen.length) return;
+    saveSap33Selection({ ids: selected, courses: chosen, feePerItem: 500, total: chosen.length * 500 });
+    router.push(`/service/e-service/${module.slug}/${step}`);
+  };
+
+  const closeFilter = () => {
+    setShowFilter(false);
+    filterButton.current?.focus();
+  };
+
+  return (
+    <EServiceShell
+      module={module}
+      activeStep="apply"
+      requestNo={module.requestNo}
+      breadcrumbs={[
+        { label: "หน้าแรก", href: "/home" },
+        { label: "งานบริการ", href: "/service" },
+        { label: "ประกาศนียบัตร" },
+      ]}
+      footerMeta={{ title: module.title }}
+      footerActions={[
+        { label: "บันทึกแบบร่าง", variant: "outline", onClick: () => saveAndContinue("history") },
+        { label: "ต่อไป", variant: "primary", disabled: !selected.length, onClick: () => saveAndContinue("payment") },
+      ]}
+    >
+      <section className={`${styles.profile} ThaiFont`} aria-labelledby="sap33-personal-details">
+        <h2 id="sap33-personal-details">ข้อมูลส่วนตัว</h2>
+        <dl>
+          {personalDetails.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+        </dl>
+      </section>
+      <section className={`${styles.card} ThaiFont`} aria-labelledby="sap33-course-title">
+        <div className={styles.cardHead}>
+          <h2 id="sap33-course-title" className={styles.title}>
+            เลือกหลักสูตรที่ต้องการขอประกาศนียบัตรฯ{" "}
+            <span aria-live="polite">{selected.length > 0 ? `(เลือกแล้ว ${selected.length})` : ""}</span>
+          </h2>
+          <div className={styles.tools}>
+            <div
+              className={styles.search}
+              onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget)) setShowSuggestions(false);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Escape" || (event.key === "Enter" && event.target instanceof HTMLInputElement)) {
+                  setShowSuggestions(false);
+                }
+              }}
+            >
+              <input
+                id="sap33-course-query"
+                className="ThaiFont"
+                value={query}
+                aria-label={searchLabel}
+                placeholder={searchLabel}
+                onChange={(event) => {
+                  setQuery(event.target.value);
+                  setShowSuggestions(true);
+                }}
+                onFocus={() => setShowSuggestions(true)}
+              />
+              <label className={styles.searchIcon} htmlFor="sap33-course-query" aria-hidden="true">
+                <Image unoptimized src={`${icons}-search-circle.svg`} alt="" width={19.4768} height={19.477} />
+                <Image unoptimized src={`${icons}-search-handle.svg`} alt="" width={5.02405} height={5.01475} />
+              </label>
+              {showSuggestions && suggestions.length > 0 && (
+                <ul className={styles.suggestions} aria-label="ผลการค้นหา">
+                  {suggestions.map((suggestion) => (
+                    <li key={suggestion}>
+                      <button type="button" onClick={() => { setQuery(suggestion); setShowSuggestions(false); }}>
+                        {suggestion}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <button
+              ref={filterButton}
+              type="button"
+              className={styles.filterButton}
+              aria-label="กรอง"
+              aria-haspopup="dialog"
+              aria-expanded={showFilter}
+              aria-controls={showFilter ? "sap33-filter" : undefined}
+              onClick={() => setShowFilter(!showFilter)}
+            >
+              <Image unoptimized src={`${icons}-filter.svg`} alt="" width={24} height={24} />
+            </button>
+            {showFilter && <CourseFilter initial={filters} onClose={closeFilter} onApply={(value) => {
+              setFilters(value);
+              closeFilter();
+            }} />}
+          </div>
+        </div>
+
+        <table className={styles.table} aria-label="หลักสูตร">
+          <colgroup>
+            <col className={styles.checkboxCol} /><col className={styles.courseCol} />
+            <col className={styles.branchCol} /><col className={styles.batchCol} />
+            <col className={styles.dateCol} /><col />
+          </colgroup>
+          <thead>
+            <tr>
+              <th scope="col">
+                <EsCheckbox
+                  checked={allVisibleSelected}
+                  indeterminate={!allVisibleSelected && rows.some((row) => selected.includes(row.id))}
+                  onChange={toggleAllVisible}
+                  aria-label="เลือกทั้งหมด"
+                />
+              </th>
+              <th scope="col">หลักสูตร</th>
+              <th scope="col">ประกาศนียบัตรสาขา</th>
+              <th scope="col">รุ่น</th>
+              <th scope="col">วันที่อบรม</th>
+              <th scope="col">คำขอครั้งที่</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.id}>
+                <td><EsCheckbox checked={selected.includes(row.id)} onChange={() => toggle(row.id)} aria-label={`เลือก ${row.course} ${row.branch}`} /></td>
+                <td>{row.course}</td><td>{row.branch}</td><td>{row.batch}</td>
+                <td>{row.date.replace(" - ", " -\n")}</td><td><RequestStatus requestNumber={row.requestNumber} /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <ul className={styles.courseCards} aria-label="หลักสูตร">
+          {rows.map((row) => (
+            <li className={styles.courseCard} key={row.id}>
+              <div className={styles.cardSummary}>
+                <EsCheckbox checked={selected.includes(row.id)} onChange={() => toggle(row.id)} aria-label={`เลือก ${row.course} ${row.branch}`} />
+                <div>
+                  <h3>{row.course}</h3>
+                  <p>{row.branch}</p>
+                  <RequestStatus requestNumber={row.requestNumber} mobile />
+                </div>
+              </div>
+              <dl><div><dt>รุ่นที่</dt><dd>{row.batch}</dd></div><div><dt>วันที่อบรม</dt><dd>{row.date}</dd></div></dl>
+            </li>
+          ))}
+        </ul>
+        {rows.length === 0 && <p className={styles.empty} role="status">ไม่พบหลักสูตร</p>}
+      </section>
+    </EServiceShell>
   );
 }

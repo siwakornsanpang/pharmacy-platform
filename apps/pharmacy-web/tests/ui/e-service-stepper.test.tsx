@@ -50,3 +50,49 @@ it("uses the module's own order, labels and links, including a subpage's parent"
   expect(screen.getByRole("link", { name: "ขั้นที่ 3 จาก 3 จ่ายค่าบริการ", current: "step" }))
     .toHaveAttribute("href", "/custom/pay");
 });
+
+describe("sap-12 manual membership flow", () => {
+  const pages = ["apply", "evidence", "payment", "detail", "delivery"];
+
+  it.each(pages)("opens %s with five configured steps", async (step) => {
+    await openPage("sap-12", step);
+    const nav = within(screen.getByRole("navigation", stepperName));
+    const links = nav.getAllByRole("link");
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(
+      pages.map((path) => `/service/e-service/sap-12/${path}`),
+    );
+    expect(nav.getByRole("link", { current: "step" })).toBe(links[pages.indexOf(step)]);
+    expect(screen.queryByText(/ThaiD/i)).not.toBeInTheDocument();
+    if (step === "payment") expect(screen.getByText("5,250.00")).toBeInTheDocument();
+  });
+
+  it("shows the membership request in history without a stepper", async () => {
+    await openPage("sap-12", "history");
+    expect(screen.queryByRole("navigation", stepperName)).not.toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "คำขอขึ้นทะเบียนและขอรับใบอนุญาต" })).toBeInTheDocument();
+  });
+});
+
+describe("pharmacist ID-card request", () => {
+  const steps = ["apply", "payment", "detail", "delivery"];
+  const labels = ["ยื่นคำขอ", "ชำระเงิน", "ดำเนินการ", "จัดส่งเอกสาร"];
+
+  it.each(steps)("opens %s on the shared four-step flow", async (path) => {
+    await openPage("pharmacist-id-card", path);
+    const nav = within(screen.getByRole("navigation", stepperName));
+    expect(nav.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(
+      steps.map((step) => `/service/e-service/pharmacist-id-card/${step}`),
+    );
+    const index = steps.indexOf(path);
+    expect(nav.getByRole("link", { name: `ขั้นที่ ${index + 1} จาก 4 ${labels[index]}`, current: "step" })).toBeVisible();
+    if (path === "payment") expect(screen.getAllByText("300.00")).toHaveLength(2);
+  });
+
+  it("shows its own entry in history without a stepper", async () => {
+    await openPage("pharmacist-id-card", "history");
+    expect(screen.queryByRole("navigation", stepperName)).not.toBeInTheDocument();
+    const row = screen.getByRole("row", { name: /2569\/002.*คำขอบัตรประจำตัวผู้ประกอบวิชาชีพเภสัชกรรม/ });
+    expect(within(row).getByRole("link", { name: "2569/002" }))
+      .toHaveAttribute("href", "/service/e-service/pharmacist-id-card/detail");
+  });
+});

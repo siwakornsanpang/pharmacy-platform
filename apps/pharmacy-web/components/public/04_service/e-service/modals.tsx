@@ -245,54 +245,6 @@ export function FilterModal({
   );
 }
 
-export type Sb21Reason = "laminated" | "damaged" | "lost";
-
-export function Sb21Modal({
-  reason,
-  onClose,
-  onConfirm,
-}: {
-  reason: Sb21Reason;
-  onClose: () => void;
-  onConfirm: () => void;
-}) {
-  const title =
-    reason === "laminated"
-      ? "คำขอ สภ.21 — ใส่กรอบและเคลือบ"
-      : reason === "damaged"
-        ? "คำขอ สภ.21 — ใบอนุญาตชำรุด"
-        : "คำขอ สภ.21 — ใบอนุญาตสูญหาย";
-
-  return (
-    <Overlay onClose={onClose}>
-      <h2 className={`${styles.modalTitle} ThaiFont`} style={{ textAlign: "left", marginTop: 0 }}>
-        {title}
-      </h2>
-      <p className={`${styles.muted} ThaiFont`}>
-        ค่าธรรมเนียม 500 บาท จะถูกรวมในรายการชำระเงินของคำขอ สภ.22
-      </p>
-      <div className={styles.fieldGrid} style={{ marginTop: "1rem" }}>
-        <div className={`${styles.field} ${styles.fieldWide}`}>
-          <label className="ThaiFont">เหตุผล / รายละเอียดเพิ่มเติม</label>
-          <textarea className="ThaiFont" rows={3} placeholder="ระบุรายละเอียด" />
-        </div>
-        <div className={`${styles.field} ${styles.fieldWide}`}>
-          <label className="ThaiFont">แนบหลักฐาน (ถ้ามี)</label>
-          <div className={`${styles.uploadBox} ThaiFont`}>ลากไฟล์มาวาง หรือคลิกเพื่อเพิ่มไฟล์ (PDF สูงสุด 10 MB)</div>
-        </div>
-      </div>
-      <div className={styles.footerActions} style={{ marginTop: "1.25rem", justifyContent: "flex-end" }}>
-        <button type="button" className={`${styles.btnOutline} ThaiFont`} onClick={onClose}>
-          ยกเลิก
-        </button>
-        <button type="button" className={`${styles.btnPrimary} ThaiFont`} onClick={onConfirm}>
-          ยืนยันยื่น สภ.21
-        </button>
-      </div>
-    </Overlay>
-  );
-}
-
 export function ReceiptEditModal({
   mode = "pharmacist",
   pharmacist,
@@ -482,10 +434,12 @@ export function ToastBanner({
   message,
   tone = "success",
   onDone,
+  mobileFlow = false,
 }: {
   message: string;
   tone?: "success" | "warning" | "danger";
   onDone?: () => void;
+  mobileFlow?: boolean;
 }) {
   useEffect(() => {
     if (!onDone) return;
@@ -501,9 +455,9 @@ export function ToastBanner({
         : styles.badgeSuccess;
 
   return (
-    <div className={`${styles.toastFixed} ThaiFont ${cls}`}>
-      <CheckCircle2 size={16} />
-      {message}
+    <div className={`${styles.toastFixed} ${mobileFlow ? styles.flowToast : ""} ThaiFont ${cls}`}>
+      <span role="status"><CheckCircle2 size={16} aria-hidden="true" /> {message}</span>
+      {mobileFlow && onDone && <button type="button" onClick={onDone} aria-label="ปิดข้อความ"><X size={16} /></button>}
     </div>
   );
 }

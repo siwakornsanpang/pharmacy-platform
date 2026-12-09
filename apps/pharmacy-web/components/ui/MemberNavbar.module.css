@@ -8,6 +8,32 @@
     z-index: 50;
 }
 
+.sap12Crest, .sap12Controls { display: none; }
+
+@media (min-width: 641px) {
+    .navbar:is([data-service="sap-22"], [data-service="sap-33"]) {
+        font-family: "IBM Plex Sans Thai", sans-serif;
+    }
+    .navbar:is([data-service="sap-22"], [data-service="sap-33"]) .topBanner { min-height: 88px; }
+    .navbar:is([data-service="sap-22"], [data-service="sap-33"]) .brandTitle { font-size: 1rem; }
+}
+
+@media (max-width: 640px) {
+    .sap12 .topBanner { height: 52px; padding: 8px 16px; flex-direction: row; gap: 8px; }
+    .sap12 .brandArea { width: auto; flex-wrap: nowrap; justify-content: flex-start; gap: 8px; }
+    .sap12 .brandTitle { font: 600 11px/15px "IBM Plex Sans Thai", var(--font-kanit), sans-serif; text-align: left; white-space: nowrap; }
+    .sap12 .brandSubtitle { font: 400 10px/14px "IBM Plex Sans Thai", var(--font-kanit), sans-serif; white-space: nowrap; }
+    .sap12 :is(.lowerNav, .actionsArea, .logo, .navDivider, .systemName) { display: none; }
+    .sap12Crest { display: block; width: 24px; height: 36px; object-fit: cover; border-radius: 50%; }
+    .sap12Controls { display: flex; align-items: center; gap: 12px; }
+    .sap12Avatar { border-radius: 50%; border: 1px solid #fff; object-fit: cover; }
+    .sap12Menu { position: relative; }
+    .sap12Menu summary { cursor: pointer; display: grid; place-items: center; min-width: 28px; min-height: 36px; list-style: none; }
+    .sap12Menu summary::-webkit-details-marker { display: none; }
+    .sap12Menu > div { position: absolute; right: 0; top: 44px; min-width: 190px; padding: 8px; display: grid; gap: 2px; background: #fff; border-radius: 10px; box-shadow: 0 4px 14px #0002; color: #444400; }
+    .sap12Menu > div :is(a, button) { padding: 9px 10px; text-align: start; font-size: 15px; }
+}
+
 /* Top Banner — original green */
 .topBanner {
     background-color: #686805;

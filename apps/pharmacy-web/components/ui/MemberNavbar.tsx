@@ -40,7 +40,7 @@ function isLinkActive(pathname: string, href: string) {
     return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export default function MemberNavbar() {
+export default function MemberNavbar({ compact = false, mobileService }: { compact?: boolean; mobileService?: string }) {
     const pathname = usePathname();
     const { userName, userId, logout } = useAuth();
     const [openDropdown, setOpenDropdown] = useState<string | null>(null);
@@ -61,7 +61,7 @@ export default function MemberNavbar() {
     }, []);
 
     return (
-        <nav className={`${styles.navbar} ThaiFont`}>
+        <nav data-service={mobileService} className={`${styles.navbar} ${mobileService ? styles.sap12 : ""} ThaiFont`}>
             <div className={styles.topBanner}>
                 <div className={styles.brandArea}>
                     <Image
@@ -71,6 +71,7 @@ export default function MemberNavbar() {
                         height={40}
                         className={styles.logo}
                     />
+                    {mobileService && <Image unoptimized src="/images/public/service/id-card-crest.png" alt="" width={24} height={36} className={styles.sap12Crest} />}
                     <div>
                         <h1 className={styles.brandTitle}>สภาเภสัชกรรม</h1>
                         <p className={styles.brandSubtitle}>The Pharmacy Council of Thailand</p>
@@ -120,9 +121,24 @@ export default function MemberNavbar() {
                         </button>
                     </div>
                 </div>
+                {mobileService && <div className={styles.sap12Controls}>
+                    <Image src="/images/public/service/sap12-nav-avatar.png" width={36} height={36} alt="" className={styles.sap12Avatar} />
+                    <details key={pathname} className={styles.sap12Menu}>
+                        <summary aria-label="เมนูสมาชิก">
+                            <Image unoptimized src="/images/public/service/sap12-mobile-menu.svg" width={24} height={24} alt="" />
+                        </summary>
+                        <div>
+                            <Link href="/home">หน้าแรก</Link>
+                            <Link href="/profile">ข้อมูลของฉัน</Link>
+                            <Link href="/service">งานบริการ</Link>
+                            <Link href={`/service/e-service/${mobileService}/history`}>ประวัติการยื่นคำขอ</Link>
+                            <button type="button" onClick={logout}>ออกจากระบบ</button>
+                        </div>
+                    </details>
+                </div>}
             </div>
 
-            <div className={styles.lowerNav}>
+            {!compact && <div className={styles.lowerNav}>
                 <div className={styles.navContainer}>
                     {memberLinks.map((link) => {
                         const isActive = isLinkActive(pathname, link.href);
@@ -190,7 +206,7 @@ export default function MemberNavbar() {
                         );
                     })}
                 </div>
-            </div>
+            </div>}
         </nav>
     );
 }

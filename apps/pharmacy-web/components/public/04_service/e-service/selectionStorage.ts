@@ -1,4 +1,4 @@
-import { CourseRow, MOCK_COURSES } from "./mockData";
+import { CourseRow, MOCK_COURSES, paymentLines } from "./mockData";
 
 export const SAP33_SELECTED_COURSES_KEY = "eservice-sap-33-selected-courses";
 
@@ -66,4 +66,14 @@ export function buildSap33PaymentLines(
     lines.push({ item: "ค่าจัดส่ง", qty: 1, price: 50, kind: "shipping" });
   }
   return lines;
+}
+
+export function getEServicePaymentLines(slug: string, courses: CourseRow[], replacement: boolean, pickup: boolean): PaymentLine[] {
+  if (slug === "sap-33") return buildSap33PaymentLines(courses, { includeShipping: !pickup });
+
+  return paymentLines(slug, replacement).flatMap((row) => {
+    const kind = row.item === "ค่าธรรมเนียม" ? "fee" : row.item === "ค่าจัดส่ง" ? "shipping" : "header";
+    if (kind === "shipping" && pickup && slug === "sap-22") return [];
+    return [{ ...row, kind }];
+  });
 }

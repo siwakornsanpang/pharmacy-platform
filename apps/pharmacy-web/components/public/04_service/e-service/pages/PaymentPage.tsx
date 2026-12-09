@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
   Building2,
@@ -9,11 +10,11 @@ import {
   Hourglass,
   MapPin,
   Pencil,
-  QrCode,
   Receipt,
   UserRound,
 } from "lucide-react";
-import { EServiceModule } from "../eServiceConfig";
+import { eServiceHref, type EServiceModule } from "../eServiceConfig";
+import PromptPayCard from "../PromptPayCard";
 import EServiceShell from "../EServiceShell";
 import {
   COUNCIL_ADDRESS,
@@ -41,18 +42,22 @@ import styles from "../EServiceShell.module.css";
 type ShipMode = "council" | "mine";
 type PayPhase = "form" | "qr" | "checking" | "success";
 
-function formatMmSs(totalSec: number) {
-  const m = Math.floor(totalSec / 60);
-  const s = totalSec % 60;
-  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-}
+
 
 /**
  * Figma S2-1 → QR → loading → success → S3 detail
  */
-export default function PaymentPage({ module }: { module: EServiceModule }) {
+export default function PaymentPage({ module, replacement = false, pickup = false }: {
+  module: EServiceModule;
+  replacement?: boolean;
+  pickup?: boolean;
+}) {
   const router = useRouter();
-  const [shipMode, setShipMode] = useState<ShipMode>("council");
+  const isIdCard = module.slug === "pharmacist-id-card";
+  const isSap12 = module.slug === "sap-12";
+  const isSap22 = module.slug === "sap-22";
+  const mobileReceipt = isSap12 || isSap22 || module.slug === "sap-33";
+  const [shipMode, setShipMode] = useState<ShipMode>(isSap22 && !pickup ? "mine" : "council");
   const [receiptMode, setReceiptMode] = useState<"pharmacist" | "juristic">(
     "pharmacist"
   );
@@ -114,10 +119,14 @@ export default function PaymentPage({ module }: { module: EServiceModule }) {
   useEffect(() => {
     if (payPhase !== "success") return;
     const t = window.setTimeout(() => {
-      router.push(`/service/e-service/${module.slug}/detail`);
+      router.push(eServiceHref(module.slug, "detail", {
+        replacement,
+        pickup: isSap22 && shipMode === "council",
+        submitted: mobileReceipt,
+      }));
     }, 1600);
     return () => window.clearTimeout(t);
-  }, [payPhase, module.slug, router]);
+  }, [payPhase, module.slug, replacement, mobileReceipt, isSap22, shipMode, router]);
 
   const lines: PaymentLine[] = useMemo(() => {
     if (module.slug === "sap-33") {
@@ -135,7 +144,7 @@ export default function PaymentPage({ module }: { module: EServiceModule }) {
       }
       return base;
     }
-    const base = paymentLines(module.slug).map((row) => ({
+    const base = paymentLines(module.slug, replacement).map((row) => ({
       ...row,
       kind:
         row.item === "ค่าธรรมเนียม"
@@ -144,11 +153,11 @@ export default function PaymentPage({ module }: { module: EServiceModule }) {
             ? ("shipping" as const)
             : ("header" as const),
     }));
-    if (shipMode === "council") {
+    if (shipMode === "council" && module.slug !== "sap-12" && !isIdCard) {
       return base.filter((row) => row.kind !== "shipping");
     }
     return base;
-  }, [module.slug, sap33Lines, shipMode]);
+  }, [module.slug, sap33Lines, shipMode, isIdCard, replacement]);
 
   const total = lines.reduce((sum, row) => sum + row.price, 0);
   const courseCount = lines.filter((l) => l.kind === "course").length;
@@ -161,18 +170,20 @@ export default function PaymentPage({ module }: { module: EServiceModule }) {
     <>
       <EServiceShell
         module={module}
+        replacement={replacement}
+        pickup={isSap22 && shipMode === "council"}
         activeStep="payment"
         requestNo={module.requestNo}
         breadcrumbs={[
           { label: "หน้าแรก", href: "/home" },
           { label: "งานบริการ", href: "/service" },
-          { label: module.slug === "sap-33" ? "ประกาศนียบัตร" : module.formCode },
+          { label: isIdCard ? module.title : module.slug === "sap-33" ? "ประกาศนียบัตร" : module.formCode },
         ]}
         footerMeta={{ title: module.title }}
         footerActions={[
           {
             label: "บันทึกแบบร่าง",
-            variant: "ghost",
+            variant: isIdCard ? "outline" : "ghost",
             onClick: () => setToast("บันทึกแบบร่างสำเร็จ"),
             disabled: payPhase === "checking" || payPhase === "success",
           },
@@ -185,25 +196,7 @@ export default function PaymentPage({ module }: { module: EServiceModule }) {
         ]}
       >
         {payPhase !== "form" ? (
-          <section className={styles.promptPayCard}>
-            <div className={`${styles.promptPayHead} ThaiFont`}>
-              <span className={styles.promptPayHeadMark}>P</span>
-              Promptpay
-            </div>
-            <p className={`${styles.payCountdown} ThaiFont`}>
-              กรุณาชำระภายใน {formatMmSs(qrSeconds)}
-            </p>
-            <div className={styles.promptPayBody}>
-              <div className={styles.thaiQrBanner}>Thai QR Payment</div>
-              <div className={styles.promptPayLogoRow}>
-                <span className={styles.promptPayLogo}>PromptPay</span>
-              </div>
-              <div className={styles.qrBoxLarge}>
-                <QrCode size={180} strokeWidth={1.2} color="#0b1f4a" />
-              </div>
-              <p className={`${styles.qrOrgName} ThaiFont`}>สภาเภสัชกรรม</p>
-            </div>
-          </section>
+          <PromptPayCard seconds={qrSeconds} />
         ) : (
           <>
             <section className={styles.card}>
@@ -259,6 +252,7 @@ export default function PaymentPage({ module }: { module: EServiceModule }) {
                   </>
                 )}
               </div>
+              {(isIdCard || mobileReceipt) && <p className={`${styles.idCardWarning} ${mobileReceipt ? styles.sap12MobileOnly : ""}`}>ที่อยู่จัดส่งไม่สามารถเปลี่ยนแปลงภายหลังได้</p>}
             </section>
 
             <section className={styles.card}>
@@ -337,14 +331,17 @@ export default function PaymentPage({ module }: { module: EServiceModule }) {
               <h2 className={`${styles.cardTitle} ThaiFont`}>
                 <CreditCard size={18} color="#686804" /> ช่องทางการชำระเงิน
               </h2>
-              <div className={styles.choiceRow} style={{ marginTop: "0.75rem", marginBottom: 0 }}>
+              {(isIdCard || mobileReceipt) && <p className={`${styles.idCardPayMethod} ${mobileReceipt ? styles.sap12MobileOnly : ""}`}>
+                <Image src="/images/public/service/id-card-promptpay.png" alt="" width={32} height={32} /> QR Prompt pay
+              </p>}
+              {!isIdCard && <div className={`${styles.choiceRow} ${mobileReceipt ? styles.sap12DesktopOnly : ""}`} style={{ marginTop: "0.75rem", marginBottom: 0 }}>
                 <button
                   type="button"
                   className={`${styles.choice} ${styles.choiceActive} ThaiFont`}
                 >
                   <span className={styles.promptPayMark}>QR</span> QR Prompt pay
                 </button>
-              </div>
+              </div>}
             </section>
 
             <section className={styles.card}>
@@ -416,6 +413,7 @@ export default function PaymentPage({ module }: { module: EServiceModule }) {
                   </>
                 )}
               </div>
+              {(isIdCard || mobileReceipt) && <p className={`${styles.idCardWarning} ${mobileReceipt ? styles.sap12MobileOnly : ""}`}>ข้อมูลใบเสร็จรับเงินไม่สามารถเปลี่ยนภายหลังได้</p>}
             </section>
           </>
         )}

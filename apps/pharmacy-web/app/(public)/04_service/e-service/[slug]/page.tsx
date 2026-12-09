@@ -34,8 +34,8 @@ export default async function EServiceModulePage({ params }: Props) {
   if (!module) notFound();
 
   // สภ.33 / สภ.22 เข้าหน้ายื่นคำขอเลย ไม่ผ่าน hub เลือกหน้า
-  if (slug === "sap-33") {
-    redirect("/service/e-service/sap-33/apply");
+  if (slug === "pharmacist-id-card" || slug === "sap-12" || slug === "sap-33") {
+    redirect(`/service/e-service/${slug}/apply`);
   }
   if (slug === "sap-22") {
     redirect("/service/e-service/sap-22/apply");

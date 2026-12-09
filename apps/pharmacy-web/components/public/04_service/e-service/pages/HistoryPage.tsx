@@ -3,9 +3,9 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Filter, MoreHorizontal, Search } from "lucide-react";
-import { EServiceModule } from "../eServiceConfig";
+import { eServiceHref, type EServiceModule, type EServiceStepId } from "../eServiceConfig";
 import EServiceShell from "../EServiceShell";
-import { MOCK_HISTORY } from "../mockData";
+import { ID_CARD_HISTORY_ROW, MOCK_HISTORY, SAP12_HISTORY_ROW } from "../mockData";
 import { FilterModal } from "../modals";
 import styles from "../EServiceShell.module.css";
 
@@ -20,25 +20,41 @@ const toneClass = {
 /**
  * Figma S5: ประวัติ + search/filter + action menus + pagination
  */
-export default function HistoryPage({ module }: { module: EServiceModule }) {
+export default function HistoryPage({ module, replacement = false, pickup = false }: {
+  module: EServiceModule;
+  replacement?: boolean;
+  pickup?: boolean;
+}) {
+  const requestHref = (row: (typeof MOCK_HISTORY)[number], step: EServiceStepId) =>
+    eServiceHref(row.moduleSlug, step, row.moduleSlug === module.slug && row.requestNo === module.requestNo ? { replacement, pickup } : undefined);
+  const HistoryTitle = module.slug === "pharmacist-id-card" ? "h1" : "h2";
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [showFilter, setShowFilter] = useState(false);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
+  const isSap12 = module.slug === "sap-12";
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return MOCK_HISTORY.filter((row) => {
+    const history = module.slug === "pharmacist-id-card"
+      ? [SAP12_HISTORY_ROW, ID_CARD_HISTORY_ROW, ...MOCK_HISTORY]
+      : module.slug === "sap-12" ? [SAP12_HISTORY_ROW, ...MOCK_HISTORY] : MOCK_HISTORY;
+    return history.filter((row) => {
       if (q && !`${row.requestNo} ${row.form}`.toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [query]);
+  }, [query, module.slug]);
+  const pageCount = isSap12 ? Math.max(1, Math.ceil(rows.length / 6)) : 5;
+  const visibleRows = isSap12 ? rows.slice((page - 1) * 6, page * 6) : rows;
 
   return (
     <>
       <EServiceShell
         module={module}
+        replacement={replacement}
+        pickup={pickup}
         activeStep="history"
+        showTitle={module.slug !== "pharmacist-id-card"}
         breadcrumbs={[
           { label: "หน้าแรก", href: "/home" },
           { label: "งานบริการ", href: "/service" },
@@ -46,7 +62,7 @@ export default function HistoryPage({ module }: { module: EServiceModule }) {
         ]}
       >
         <div className={styles.historyTop}>
-          <h2 className={`${styles.historyTitle} ThaiFont`}>ประวัติการยื่นคำขอ</h2>
+          <HistoryTitle className={`${styles.historyTitle} ThaiFont`}>ประวัติการยื่นคำขอ</HistoryTitle>
           <Link
             href={`/service/e-service/${module.slug}/apply`}
             className={`${styles.btnPrimary} ThaiFont`}
@@ -57,7 +73,7 @@ export default function HistoryPage({ module }: { module: EServiceModule }) {
 
         <section className={styles.card}>
           <div className={styles.cardHead}>
-            <p className={`${styles.muted} ThaiFont`}>พบจำนวน 23 รายการ</p>
+            <p className={`${styles.muted} ThaiFont`}>พบจำนวน {isSap12 ? rows.length : 23} รายการ</p>
             <div className={styles.cardTools}>
               <label className={styles.searchBox}>
                 <Search size={16} />
@@ -95,13 +111,14 @@ export default function HistoryPage({ module }: { module: EServiceModule }) {
                 </tr>
               </thead>
               <tbody>
-                {rows.map((row) => (
+                {visibleRows.map((row) => (
                   <tr key={row.id} className="ThaiFont">
                     <td>
                       <Link
-                        href={`/service/e-service/${row.moduleSlug}/detail`}
+                        href={requestHref(row, "detail")}
                         className={styles.linkBtn}
                       >
+                        {isSap12 && <span className={styles.mobileRequestNo}>หมายเลขคำขอ </span>}
                         {row.requestNo}
                       </Link>
                     </td>
@@ -110,7 +127,7 @@ export default function HistoryPage({ module }: { module: EServiceModule }) {
                     <td>
                       {row.paymentTone === "action" ? (
                         <Link
-                          href={`/service/e-service/${row.moduleSlug}/payment`}
+                          href={requestHref(row, "payment")}
                           className={`${styles.badge} ${styles.badgeAction}`}
                         >
                           {row.paymentStatus}
@@ -143,7 +160,7 @@ export default function HistoryPage({ module }: { module: EServiceModule }) {
                             <button
                               type="button"
                               onClick={() => {
-                                window.location.href = `/service/e-service/${row.moduleSlug}/detail`;
+                                window.location.href = requestHref(row, "detail");
                               }}
                             >
                               ดูรายละเอียด
@@ -152,7 +169,7 @@ export default function HistoryPage({ module }: { module: EServiceModule }) {
                               <button
                                 type="button"
                                 onClick={() => {
-                                  window.location.href = `/service/e-service/${row.moduleSlug}/payment`;
+                                  window.location.href = requestHref(row, "payment");
                                 }}
                               >
                                 ชำระเงิน
@@ -175,17 +192,18 @@ export default function HistoryPage({ module }: { module: EServiceModule }) {
             <button type="button" className={styles.pageBtn} disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
               ก่อนหน้า
             </button>
-            {[1, 2, 3, 4, 5].map((n) => (
+            {Array.from({ length: pageCount }, (_, index) => index + 1).map((n) => (
               <button
                 key={n}
                 type="button"
                 className={`${styles.pageBtn} ${page === n ? styles.pageBtnActive : ""}`}
+                aria-current={page === n ? "page" : undefined}
                 onClick={() => setPage(n)}
               >
                 {n}
               </button>
             ))}
-            <button type="button" className={styles.pageBtn} onClick={() => setPage((p) => Math.min(5, p + 1))}>
+            <button type="button" className={styles.pageBtn} disabled={isSap12 && page >= pageCount} onClick={() => setPage((p) => Math.min(pageCount, p + 1))}>
               ถัดไป ›
             </button>
           </div>

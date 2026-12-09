@@ -1,0 +1,115 @@
+.form {
+  display: grid;
+  gap: 28px;
+  padding-bottom: 24px;
+}
+
+.panel {
+  padding: 24px;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 13%);
+}
+
+.panel h2 {
+  margin: 0 0 20px;
+  font: var(--es-h3);
+  line-height: 28px;
+  font-weight: 500;
+}
+
+.three, .two {
+  display: grid;
+  gap: 20px 24px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.wide { grid-column: span 2; }
+
+.form label > span:first-child, .form legend, .uploadTitle {
+  display: block;
+  margin-bottom: 6px;
+  font: var(--es-h5);
+}
+
+.form input:not([type="radio"], [type="checkbox"], [type="file"]), .form select {
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  padding: 0 14px;
+  border: 1px solid #c9cdd0;
+  border-radius: 8px;
+  background: white;
+}
+
+.form input::placeholder, .emptyWork { color: #718499; }
+.form input[readonly] { background: #f3f2ec; }
+.form input[type="checkbox"], .form input[type="radio"] { accent-color: #686804; }
+.asterisk { color: #c0392b; }
+.form fieldset { min-width: 0; padding: 0; margin: 0; border: 0; }
+.heading, .choices { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; }
+.heading { justify-content: space-between; align-items: baseline; margin-bottom: 20px; }
+.heading h2 { margin: 0; }
+.choices label { display: inline-flex; align-items: center; gap: 8px; }
+.emptyWork { margin: 42px 0; text-align: center; }
+.consent { display: flex; align-items: flex-start; gap: 10px; }
+.consent input { margin-top: 5px; }
+.consent small { display: block; margin-top: 4px; }
+
+.photoGuidance { display: grid; grid-template-columns: 7fr 5fr; gap: 24px; margin-bottom: 18px; }
+.photoGuidance p { margin: 0 0 10px; font-weight: 500; }
+.photoGuidance ul { list-style: disc; margin: 0; padding-inline-start: 28px; }
+.photoGuidance img { display: block; object-fit: cover; }
+.photoPreview { width: fit-content; position: relative; }
+.photoPreview img { object-fit: cover; }
+.photoPreview button { position: absolute; top: 12px; right: 12px; background: white; }
+
+.drop {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 100px;
+  padding: 10px;
+  border: 1px dashed #a6a460;
+  border-radius: 4px;
+  background: #f2f1e5;
+  color: #686804;
+  text-align: center;
+  cursor: pointer;
+}
+
+.drop input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.drop:focus-within { outline: 2px solid #686804; outline-offset: 2px; }
+.file { min-height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid #cdd4db; border-radius: 8px; padding: 10px 14px; }
+.file span { min-width: 0; overflow-wrap: anywhere; }
+.download { display: inline-flex; align-items: center; gap: 5px; color: #686804; margin-bottom: 8px; text-decoration: underline; }
+.file button, .photoPreview button { color: #c0392b; border-radius: 6px; padding: 6px; cursor: pointer; }
+
+@media (max-width: 720px) {
+  .panel { padding: 18px; border-radius: 16px; }
+  .three, .two, .photoGuidance { grid-template-columns: minmax(0, 1fr); }
+  .wide { grid-column: auto; }
+}
+
+@media (max-width: 640px) {
+  .form { gap: 16px; padding-bottom: 0; }
+  .panel { padding: 16px; }
+  .panel h2 { font: var(--es-h3); margin-bottom: 24px; }
+  .three, .two { gap: 16px; }
+  .form label > span:first-child, .form legend, .uploadTitle { font: var(--es-h4); margin-bottom: 8px; }
+  .form input:not([type="radio"], [type="checkbox"], [type="file"]), .form select { height: 40px; padding: 6px 12px; font-size: 16px; }
+  .form input::placeholder { color: #8798a9; }
+  .heading { display: grid; gap: 12px; margin-bottom: 16px; }
+  .heading h2 { margin: 0; }
+  .heading .choices { display: grid; gap: 8px; font-size: 14px; }
+  .photoGuidance { gap: 16px; margin-bottom: 16px; font-size: 16px; line-height: 24px; }
+  .photoGuidance img { width: 130px; height: auto; }
+  .photoPreview img { width: 222px; height: 260px; max-width: 100%; }
+  .drop { min-height: 82px; font-size: 14px; line-height: 20px; gap: 2px; }
+  .file { min-height: 48px; padding: 6px 10px; }
+  .consent small { line-height: 20px; }
+}

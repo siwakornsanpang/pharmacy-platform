@@ -1,6 +1,7 @@
 export type EServiceStepId =
   | "apply"
   | "apply-manual"
+  | "evidence"
   | "payment"
   | "payment-status"
   | "detail"
@@ -27,6 +28,7 @@ export type EServiceModule = {
   feeLabel: string;
   requestNo: string;
   steps: EServiceStep[];
+  compactMobile?: boolean;
 };
 
 function wizardSteps(slug: string): EServiceStep[] {
@@ -48,7 +50,7 @@ function wizardSteps(slug: string): EServiceStep[] {
     {
       id: "detail",
       code: "03",
-      label: "จัดเตรียมเอกสาร",
+      label: "ดำเนินการ",
       hrefSuffix: `/service/e-service/${slug}/detail`,
       kind: "main",
     },
@@ -64,7 +66,48 @@ function wizardSteps(slug: string): EServiceStep[] {
 
 export const E_SERVICE_MODULES: EServiceModule[] = [
   {
+    slug: "pharmacist-id-card",
+    compactMobile: true,
+    formCode: "ขอบัตรประจำตัว",
+    title: "คำขอบัตรประจำตัวผู้ประกอบวิชาชีพเภสัชกรรม",
+    shortTitle: "คำขอบัตรประจำตัวผู้ประกอบวิชาชีพเภสัชกรรม",
+    description: "ยื่นคำขอทำบัตรประจำตัวผู้ประกอบวิชาชีพเภสัชกรรม",
+    serviceApiNames: ["คำขอบัตรประจำตัวผู้ประกอบวิชาชีพเภสัชกรรม"],
+    feeLabel: "",
+    requestNo: "2569/002",
+    steps: [
+      ...wizardSteps("pharmacist-id-card"),
+      {
+        id: "history",
+        kind: "standalone",
+        code: "S5",
+        label: "ประวัติการยื่นคำขอ",
+        hrefSuffix: "/service/e-service/pharmacist-id-card/history",
+      },
+    ],
+  },
+  {
+    slug: "sap-12",
+    compactMobile: true,
+    formCode: "สภ.12",
+    title: "คำขอขึ้นทะเบียนและขอรับใบอนุญาต",
+    shortTitle: "คำขอสมาชิก",
+    description: "สมัครสมาชิกสภาเภสัชกรรมและยื่นหลักฐานขึ้นทะเบียน สภ.17",
+    serviceApiNames: ["คำขอสมาชิก", "สภ.12"],
+    feeLabel: "",
+    requestNo: "2569/001",
+    steps: [
+      { id: "apply", code: "01", label: "ยืนยันข้อมูล", hrefSuffix: "/service/e-service/sap-12/apply", kind: "main" },
+      { id: "evidence", code: "02", label: "แนบหลักฐาน", hrefSuffix: "/service/e-service/sap-12/evidence", kind: "main" },
+      { id: "payment", code: "03", label: "ชำระเงิน", hrefSuffix: "/service/e-service/sap-12/payment", kind: "main" },
+      { id: "detail", code: "04", label: "ดำเนินการ", hrefSuffix: "/service/e-service/sap-12/detail", kind: "main" },
+      { id: "delivery", code: "05", label: "จัดส่งเอกสาร", hrefSuffix: "/service/e-service/sap-12/delivery", kind: "main" },
+      { id: "history", code: "S6", label: "ประวัติการยื่นคำขอ", hrefSuffix: "/service/e-service/sap-12/history", kind: "standalone" },
+    ],
+  },
+  {
     slug: "sap-33",
+    compactMobile: true,
     formCode: "สภ.33",
     title: "สภ.33 คำขอประกาศนียบัตรวิชาชีพ",
     shortTitle: "ประกาศนียบัตร",
@@ -93,6 +136,7 @@ export const E_SERVICE_MODULES: EServiceModule[] = [
   },
   {
     slug: "sap-22",
+    compactMobile: true,
     formCode: "สภ.22",
     title: "สภ.22 คำขอเปลี่ยนชื่อตัว ชื่อสกุล เพิ่มยศ หรือเพิ่มอภิไธย",
     shortTitle: "เปลี่ยนชื่อ / ยศ / อภิไธย",
@@ -131,6 +175,25 @@ export const E_SERVICE_MODULES: EServiceModule[] = [
 
 export function getEServiceModule(slug: string): EServiceModule | undefined {
   return E_SERVICE_MODULES.find((m) => m.slug === slug);
+}
+
+export function eServiceHref(
+  slug: string,
+  step: EServiceStepId,
+  { replacement = false, state, submitted = false, pickup = false }: {
+    replacement?: boolean;
+    state?: string;
+    submitted?: boolean;
+    pickup?: boolean;
+  } = {},
+) {
+  const query = new URLSearchParams();
+  if (replacement && step !== "apply" && step !== "apply-manual") query.set("replacement", "1");
+  if (state) query.set("state", state);
+  if (submitted) query.set("submitted", "1");
+  if (pickup && step !== "apply" && step !== "apply-manual") query.set("pickup", "1");
+  const suffix = query.size ? `?${query.toString()}` : "";
+  return `/service/e-service/${slug}/${step}${suffix}`;
 }
 
 export function resolveEServiceHref(

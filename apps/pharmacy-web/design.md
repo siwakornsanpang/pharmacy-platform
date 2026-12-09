@@ -58,7 +58,7 @@ apps/pharmacy-web/
 │     ├─ sap-79/                               + ApplyPage, ReviewPage, ResultPage
 │     ├─ sap-80/                               + ApplyPage
 │     ├─ Sap33ApplyPage.tsx                       เลือกหลักสูตร
-│     └─ Sap22ApplyPage.tsx                       ThaiD / Manual / สภ.22+21
+│     └─ Sap22ApplyPage.tsx                       กรอกเอง / สภ.22+21
 └─ tests/ui/
    ├─ route-preservation.test.tsx                 fixture และพฤติกรรมเดิม
    ├─ e-service-stepper.test.tsx                  เปิดหน้า สภ.22/33 และตรวจวงปัจจุบัน
@@ -142,6 +142,22 @@ sap-22
 
 ใช้ลำดับใน DOM ตามลำดับขั้น พร้อมชื่อที่อ่านได้ เช่น “ขั้นที่ 2 จาก 4 ชำระเงิน” ให้ผู้ใช้เห็นชื่อขั้นปัจจุบันแม้ป้ายภาษาไทยยาว ใช้ข้อความและเครื่องหมายรูปทรงประกอบสี ซ่อนเส้นตกแต่งจาก screen reader ลิงก์ที่กดได้ต้องเข้าถึงด้วย Tab และมี focus ชัดเจน ปุ่มท้ายหน้ารองรับแป้นพิมพ์และสะท้อนสถานะ disabled จริง บนจอแคบตรวจว่าป้ายไม่ทับกัน ปุ่มยังแตะได้ และ footer ไม่บัง field สุดท้าย ทดสอบทั้ง 3, 4 และ 5 ขั้นกับ CSS เดิมของแอป
 
+### Text Styles กลางสำหรับทุกหน้าและทุกขั้นของ E-Service
+
+ทุกบริการใช้ฟอนต์ **IBM Plex Sans Thai** ตารางนี้ระบุชื่อ Text Style ตาม Figma พร้อมขนาดและน้ำหนักสำหรับแต่ละขนาดหน้าจอ [ไฟล์ออกแบบ E-Service](https://www.figma.com/design/tkDyYTq8mfDHGPXoEZP1SJ/?node-id=0-1)
+
+| บทบาท | Text Style เดสก์ท็อป | ขนาด / น้ำหนัก | Text Style มือถือ | ขนาด / น้ำหนัก |
+|---|---|---|---|---|
+| H1 | `Desktop - H1` | 32 px / Bold (700) | ไม่มีใน Figma | — |
+| H2 | `Desktop - H2` | 24 px / SemiBold (600) | `Mobile-H2` | 20 px / SemiBold (600) |
+| H3 | `Desktop - H3` | 20 px / Medium (500) | `Mobile-H3` | 18 px / Medium (500) |
+| H4 | `Desktop - H4` | 18 px / Medium (500) | `Mobile-H4` | 16 px / Medium (500) |
+| H5 | `Desktop - H5` | 16 px / SemiBold (600) | `Mobile-H5` | 14 px / Medium (500) |
+| Body 1 | `Desktop - body1` | 18 px / Regular (400) | `Mobile-body1` | 16 px / Regular (400) |
+| Body 2 | `Desktop - body2` | 16 px / Regular (400) | `mobile - body 2` | 14 px / Regular (400) |
+
+เมื่อเลเยอร์ผูกกับ Text Style ให้ใช้สไตล์ตามเฟรมของขนาดหน้าจอนั้น หากเลเยอร์ไม่ได้ผูกสไตล์ ให้เทียบกับข้อความที่ทำหน้าที่เดียวกันในแบบ ใช้สไตล์เดียวกันกับองค์ประกอบที่ใช้ซ้ำ เช่น ชื่อขั้นใน Stepper เพื่อให้ขนาดและน้ำหนักสม่ำเสมอเมื่อเปลี่ยนขั้น
+
 ## 5. หน้าที่ต้องรองรับตาม Wireframe
 
 ชุดอ้างอิงประกอบด้วย 15 กลุ่ม เรียงจากบนลงล่าง นับหน้าขนาดเต็มจาก Frame, Instance หรือ Component ใต้ Section ที่กว้างอย่างน้อย 1,440 px และสูงอย่างน้อย 500 px ได้ 176 รายการ รวมสถานะหรือขนาดที่แยกเฟรมไว้ นอกจากนี้มีอีก 90 รายการใต้ Section เช่น โมดัล ใบเสร็จ และชิ้นส่วน UI จำนวนนี้ใช้ตรวจแบบ ไม่ได้กำหนดจำนวน route หรือจำนวนหน้าที่เสร็จแล้ว [เปิดหน้า Wireframe](https://www.figma.com/design/tkDyYTq8mfDHGPXoEZP1SJ/?node-id=0-1)
@@ -162,7 +178,7 @@ sap-22
 | [สภ.79](https://www.figma.com/design/tkDyYTq8mfDHGPXoEZP1SJ/?node-id=381-53207) | 5 | ยื่น ตรวจสอบ ผลอนุมัติ/ไม่อนุมัติพร้อมเหตุผล ประวัติ Section ชำระเงินไม่มีเฟรมเต็ม |
 | [สภ.80](https://www.figma.com/design/tkDyYTq8mfDHGPXoEZP1SJ/?node-id=383-54518) | 7 | เลือกรอบ/กิจกรรม ดาวน์โหลดแบบและแนบหลักฐาน ชำระเงิน ตรวจสอบ ผลดำเนินการ ประวัติ ชื่อเฟรมปลายทางบางตัวใช้คำว่าจัดส่ง ให้ดูเนื้อหาจริง |
 | [สภ.33](https://www.figma.com/design/tkDyYTq8mfDHGPXoEZP1SJ/?node-id=130-2857) | 28 | เลือกหลักสูตร ชำระเงิน ที่อยู่ ใบเสร็จ QR/สถานะ รายละเอียด จัดส่ง ประวัติ รวมชุดจอ 16.9 |
-| [สภ.22](https://www.figma.com/design/tkDyYTq8mfDHGPXoEZP1SJ/?node-id=177-18321) | 35 | ชื่อ/ยศสองภาษา ThaiD, Manual, กรณี สภ.22+21 ชำระเงิน ผลชำระรวม QR หมดเวลา รายละเอียด จัดส่ง และชุดจอ 16.9 |
+| [สภ.22](https://www.figma.com/design/tkDyYTq8mfDHGPXoEZP1SJ/?node-id=177-18321) | 35 | กรอกชื่อ/ยศสองภาษาด้วยตนเอง, กรณี สภ.22+21 ชำระเงิน ผลชำระรวม QR หมดเวลา รายละเอียด จัดส่ง และชุดจอ 16.9 |
 
 ## 6. ข้อมูลที่หน้ากลางใช้ร่วมกัน
 

@@ -15,38 +15,51 @@ export type HistoryRow = {
   paymentTone: "danger" | "success" | "warning" | "neutral" | "action";
   processStatus: string;
   processTone: "danger" | "success" | "warning" | "neutral";
-  moduleSlug: "sap-33" | "sap-22";
+  moduleSlug: "sap-33" | "sap-22" | "sap-12" | "pharmacist-id-card";
 };
 
-export const MOCK_COURSES: CourseRow[] = [
+export const MOCK_COURSES: (CourseRow & {
+  firstDate: string;
+  lastDate: string;
+  requestNumber?: number;
+})[] = [
   {
     id: "c1",
     course:
-      "การอบรมระยะสั้นสำหรับผู้ประกอบวิชาชีพเภสัชกรรมด้าน Digital Health & AI Level 4",
-    branch: "Digital Health & AI Level 4",
+      "หลักสูตรการฝึกระยะสั้น ผู้ประกอบวิชาชีพเภสัชกรรม ผู้ปฏิบัติงานด้านสุขภาพดิจิทัลและปัญญาประดิษฐ์ ระดับ 4",
+    branch: "สุขภาพดิจิทัลและปัญญาประดิษฐ์ ระดับ 4",
     batch: "11",
     date: "27 มี.ค 2569 - 28 มี.ค 2569",
+    firstDate: "2026-03-27",
+    lastDate: "2026-03-28",
   },
   {
     id: "c2",
-    course: "ประกาศนียบัตรการบริบาลทางเภสัชกรรมชุมชน",
+    course: "หนังสือรับรอง ในการประกอบวิชาชีพเภสัชกรรมในร้านยา",
     branch: "-",
     batch: "-",
     date: "29 มี.ค 2569",
+    firstDate: "2026-03-29",
+    lastDate: "2026-03-29",
   },
   {
     id: "c3",
-    course: "ประกาศนียบัตรวิชาชีพ",
-    branch: "กัญชาทางการแพทย์พื้นฐานสำหรับเภสัชกร",
+    course: "หลักสูตรประกาศนียบัตร",
+    branch: "หลักสูตรการใช้กัญชาทางการแพทย์พื้นฐานสำหรับเภสัชกร",
     batch: "101",
     date: "30 มี.ค 2569",
+    firstDate: "2026-03-30",
+    lastDate: "2026-03-30",
   },
   {
     id: "c4",
-    course: "ประกาศนียบัตรวิชาชีพ",
-    branch: "การสร้างเสริมภูมิคุ้มกันโรคโดยเภสัชกร",
+    course: "หลักสูตรประกาศนียบัตร",
+    branch: "หลักสูตรการสร้างเสริมภูมิคุ้มกันโรคโดยเภสัชกร",
     batch: "-",
     date: "31 มี.ค 2569",
+    firstDate: "2026-03-31",
+    lastDate: "2026-03-31",
+    requestNumber: 2,
   },
 ];
 
@@ -324,7 +337,48 @@ export const MOCK_JURISTIC_RECEIPT: JuristicReceiptInfo = {
   ...DEFAULT_RECEIPT_ADDRESS,
 };
 
-export function paymentLines(moduleSlug: string) {
+export const SAP12_APPLICATION_ITEMS = [
+  { item: "สภ.12 คำขอสมัครเป็นสมาชิกสภาเภสัชกรรม", qty: 1, price: 200 },
+  { item: "สภ.17 คำขอขึ้นทะเบียนใบอนุญาตผู้ประกอบวิชาชีพ", qty: 1, price: 5000 },
+];
+
+export const SAP12_HISTORY_ROW: HistoryRow = {
+  id: "sap12-wireframe",
+  requestNo: "2569/001",
+  date: "27 มีนาคม 2569 01:00",
+  form: "คำขอขึ้นทะเบียนและขอรับใบอนุญาต",
+  paymentStatus: "ชำระเงินแล้ว",
+  paymentTone: "success",
+  processStatus: "จัดส่งสำเร็จ",
+  processTone: "success",
+  moduleSlug: "sap-12",
+};
+
+export const ID_CARD_FORM = "คำขอบัตรประจำตัวผู้ประกอบวิชาชีพเภสัชกรรม";
+
+export const ID_CARD_HISTORY_ROW: HistoryRow = {
+  ...SAP12_HISTORY_ROW,
+  id: "pharmacist-id-card-wireframe",
+  requestNo: "2569/002",
+  form: ID_CARD_FORM,
+  moduleSlug: "pharmacist-id-card",
+};
+
+export function paymentLines(moduleSlug: string, replacement = false) {
+  if (moduleSlug === "pharmacist-id-card") {
+    return [
+      { item: ID_CARD_FORM, qty: 1, price: 300 },
+      { item: "ค่าธรรมเนียม", qty: 1, price: 0 },
+      { item: "ค่าจัดส่ง", qty: 1, price: 0 },
+    ];
+  }
+  if (moduleSlug === "sap-12") {
+    return [
+      ...SAP12_APPLICATION_ITEMS,
+      { item: "ค่าธรรมเนียม", qty: 1, price: 0 },
+      { item: "ค่าจัดส่ง", qty: 1, price: 50 },
+    ];
+  }
   if (moduleSlug === "sap-33") {
     return [
       { item: "สภ.33 คำขอประกาศนียบัตรวิชาชีพ", qty: 4, price: 2000 },
@@ -338,6 +392,7 @@ export function paymentLines(moduleSlug: string) {
       qty: 1,
       price: 500,
     },
+    ...(replacement ? [{ item: "สภ.21 คำขอใบแทนใบอนุญาตเป็นผู้ประกอบวิชาชีพเภสัชกรรม", qty: 1, price: 200 }] : []),
     { item: "ค่าธรรมเนียม", qty: 1, price: 20 },
     { item: "ค่าจัดส่ง", qty: 1, price: 50 },
   ];

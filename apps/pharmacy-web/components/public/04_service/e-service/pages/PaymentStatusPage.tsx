@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Hourglass, XCircle } from "lucide-react";
-import { EServiceModule } from "../eServiceConfig";
+import { eServiceHref, type EServiceModule } from "../eServiceConfig";
+import PromptPayCard from "../PromptPayCard";
 import EServiceShell from "../EServiceShell";
 import styles from "../EServiceShell.module.css";
 
@@ -16,11 +17,16 @@ type StatusKind = "loading" | "success" | "fail-card" | "fail-timeout";
 export default function PaymentStatusPage({
   module,
   initialStatus = "loading",
+  replacement = false,
+  pickup = false,
 }: {
   module: EServiceModule;
   initialStatus?: StatusKind;
+  replacement?: boolean;
+  pickup?: boolean;
 }) {
   const router = useRouter();
+  const paymentHref = eServiceHref(module.slug, "payment", { replacement, pickup });
   const [status, setStatus] = useState<StatusKind>(initialStatus);
 
   useEffect(() => {
@@ -32,15 +38,17 @@ export default function PaymentStatusPage({
   useEffect(() => {
     if (status !== "success") return;
     const t = setTimeout(() => {
-      router.push(`/service/e-service/${module.slug}/detail`);
+      router.push(eServiceHref(module.slug, "detail", { replacement, pickup, submitted: true }));
     }, 1600);
     return () => clearTimeout(t);
-  }, [status, module.slug, router]);
+  }, [status, module.slug, replacement, pickup, router]);
 
   return (
     <>
       <EServiceShell
         module={module}
+        replacement={replacement}
+        pickup={pickup}
         activeStep="payment-status"
         requestNo={module.requestNo}
         breadcrumbs={[
@@ -52,65 +60,60 @@ export default function PaymentStatusPage({
         footerActions={[
           {
             label: "กลับไปชำระเงิน",
-            href: `/service/e-service/${module.slug}/payment`,
+            href: paymentHref,
             variant: "ghost",
           },
         ]}
       >
-        <div className={`${styles.variantBar} ThaiFont`}>
-          <span className={styles.muted}>ตัวอย่างตาม Figma S2-2:</span>
-          <button type="button" className={`${styles.choice} ${status === "loading" ? styles.choiceActive : ""}`} onClick={() => setStatus("loading")}>ตรวจสอบชำระเงิน</button>
-          <button type="button" className={`${styles.choice} ${status === "success" ? styles.choiceActive : ""}`} onClick={() => setStatus("success")}>สำเร็จ</button>
-          <button type="button" className={`${styles.choice} ${status === "fail-card" ? styles.choiceActive : ""}`} onClick={() => setStatus("fail-card")}>ไม่พบบัตรเครดิต</button>
-          <button type="button" className={`${styles.choice} ${status === "fail-timeout" ? styles.choiceActive : ""}`} onClick={() => setStatus("fail-timeout")}>QR หมดเวลา</button>
-        </div>
-
-        <section className={styles.card}>
-          <div className={`${styles.statusHero} ThaiFont`}>
-            {status === "loading" && (
-              <>
-                <Hourglass size={48} color="#c47a12" />
-                <h2>กำลังตรวจสอบการชำระเงิน</h2>
-                <p className={styles.muted}>กรุณารอสักครู่</p>
-              </>
-            )}
-            {status === "success" && (
-              <>
-                <CheckCircle2 size={48} color="#3d6b1f" />
-                <h2>ชำระเงินเรียบร้อย</h2>
-                <p className={styles.muted}>ระบบจะนำท่านเข้าสู่หน้าสถานะโดยอัตโนมัติ</p>
-              </>
-            )}
-            {status === "fail-card" && (
-              <>
-                <XCircle size={48} color="#c0392b" />
-                <h2>ชำระเงินไม่สำเร็จ</h2>
-                <p className={styles.muted}>ไม่พบบัตรเครดิต กรุณาลองใหม่อีกครั้ง</p>
-                <button
-                  type="button"
-                  className={`${styles.btnPrimary} ThaiFont`}
-                  style={{ marginTop: "1rem" }}
-                  onClick={() => router.push(`/service/e-service/${module.slug}/payment`)}
-                >
-                  กลับไปชำระเงิน
-                </button>
-              </>
-            )}
-            {status === "fail-timeout" && (
-              <>
-                <XCircle size={48} color="#c0392b" />
-                <h2>ชำระเงินไม่สำเร็จ</h2>
-                <p className={styles.muted}>QR PromptPay หมดเวลา กรุณาสร้างรายการใหม่</p>
-                <button
-                  type="button"
-                  className={`${styles.btnPrimary} ThaiFont`}
-                  style={{ marginTop: "1rem" }}
-                  onClick={() => router.push(`/service/e-service/${module.slug}/payment`)}
-                >
-                  สร้าง QR ใหม่
-                </button>
-              </>
-            )}
+        <div className={styles.statusQr}><PromptPayCard seconds={899} /></div>
+        <section className={styles.statusCard} data-status={status}>
+          <div className={styles.card}>
+            <div className={`${styles.statusHero} ThaiFont`}>
+              {status === "loading" && (
+                <>
+                  <Hourglass size={48} color="#c47a12" />
+                  <h2>กำลังตรวจสอบการชำระเงิน</h2>
+                  <p className={styles.muted}>กรุณารอสักครู่</p>
+                </>
+              )}
+              {status === "success" && (
+                <>
+                  <CheckCircle2 size={48} color="#3d6b1f" />
+                  <h2>ชำระเงินเรียบร้อย</h2>
+                  <p className={styles.muted}>ระบบจะนำท่านเข้าสู่หน้าสถานะโดยอัตโนมัติ</p>
+                </>
+              )}
+              {status === "fail-card" && (
+                <>
+                  <XCircle size={48} color="#c0392b" />
+                  <h2>ไม่สามารถทำรายการได้</h2>
+                  <p className={styles.muted}>ข้อมูลบัตรไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง</p>
+                  <button
+                    type="button"
+                    className={`${styles.btnPrimary} ThaiFont`}
+                    style={{ marginTop: "1rem" }}
+                    onClick={() => router.push(paymentHref)}
+                  >
+                    กลับไปชำระเงิน
+                  </button>
+                </>
+              )}
+              {status === "fail-timeout" && (
+                <>
+                  <XCircle size={48} color="#c0392b" />
+                  <h2>ชำระเงินไม่สำเร็จ</h2>
+                  <p className={styles.muted}>QR PromptPay หมดเวลา กรุณาสร้างรายการใหม่</p>
+                  <button
+                    type="button"
+                    className={`${styles.btnPrimary} ThaiFont`}
+                    style={{ marginTop: "1rem" }}
+                    onClick={() => router.push(paymentHref)}
+                  >
+                    สร้าง QR ใหม่
+                  </button>
+                </>
+              )}
+            </div>
           </div>
         </section>
       </EServiceShell>

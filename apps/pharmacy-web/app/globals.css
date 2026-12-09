@@ -53,6 +53,11 @@ body {
   font-family: var(--font-kanit), sans-serif;
 }
 
+@media (max-width: 640px) {
+  main:has([data-service="sap-12"]) { padding-bottom: 0; }
+  main:has([data-service="sap-12"]) ~ footer { display: none; }
+}
+
 /* Hide scrollbar for nav buttons row */
 .no-scrollbar::-webkit-scrollbar {
   display: none;

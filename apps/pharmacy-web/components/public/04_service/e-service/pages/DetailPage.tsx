@@ -1,16 +1,19 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { Hourglass, MapPin, Pencil, Receipt, Wallet, XCircle } from "lucide-react";
-import { EServiceModule } from "../eServiceConfig";
+import { eServiceHref, type EServiceModule } from "../eServiceConfig";
 import EServiceShell from "../EServiceShell";
 import {
+  COUNCIL_ADDRESS,
   MOCK_COURSES,
   MOCK_SAVED_ADDRESSES,
+  SAP12_APPLICATION_ITEMS,
   USER_ADDRESS,
   paymentLines,
 } from "../mockData";
-import { loadSap33Selection } from "../selectionStorage";
+import { getEServicePaymentLines, loadSap33Selection } from "../selectionStorage";
 import { AddressEditModal, ToastBanner } from "../modals";
 import styles from "../EServiceShell.module.css";
 
@@ -22,20 +25,30 @@ type DetailState = "preparing" | "edit-saved" | "edit-cancel" | "rejected" | "re
 export default function DetailPage({
   module,
   initialState = "preparing",
+  showSubmissionNotice = false,
+  replacement = false,
+  pickup = false,
 }: {
   module: EServiceModule;
   initialState?: DetailState;
+  showSubmissionNotice?: boolean;
+  replacement?: boolean;
+  pickup?: boolean;
 }) {
+  const isSap22 = module.slug === "sap-22";
+  const historyHref = eServiceHref(module.slug, "history", { replacement, pickup });
   const [state, setState] = useState<DetailState>(initialState);
   const [editing, setEditing] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
-  const [addressName, setAddressName] = useState(USER_ADDRESS.name);
-  const [addressPhone, setAddressPhone] = useState(USER_ADDRESS.phone);
-  const [addressLines, setAddressLines] = useState(USER_ADDRESS.lines);
+  const [submissionNotice, setSubmissionNotice] = useState(showSubmissionNotice);
+  const [addressName, setAddressName] = useState(pickup ? COUNCIL_ADDRESS.title : USER_ADDRESS.name);
+  const [addressPhone, setAddressPhone] = useState(pickup ? COUNCIL_ADDRESS.phone : USER_ADDRESS.phone);
+  const [addressLines, setAddressLines] = useState(pickup ? COUNCIL_ADDRESS.lines : USER_ADDRESS.lines);
+  const sap22Lines = isSap22 ? getEServicePaymentLines(module.slug, [], replacement, pickup) : [];
   const [orderItems, setOrderItems] = useState<string[]>(() =>
     module.slug === "sap-33"
       ? [module.title, ...MOCK_COURSES.slice(0, 4).map((c) => c.course)]
-      : [module.title]
+      : module.slug === "sap-12" ? SAP12_APPLICATION_ITEMS.map((row) => row.item) : [module.title]
   );
 
   useEffect(() => {
@@ -59,6 +72,8 @@ export default function DetailPage({
     }
     return paymentLines(module.slug).reduce((sum, row) => sum + row.price, 0);
   }, [module.slug, orderItems.length]);
+  const displayedTotal = isSap22 ? sap22Lines.reduce((sum, row) => sum + row.price, 0) : payTotal;
+  const displayedItems = isSap22 ? sap22Lines.filter((row) => row.kind === "header").map((row) => row.item) : orderItems;
 
   const statusBanner =
     state === "rejected" || state === "refund" ? (
@@ -69,7 +84,7 @@ export default function DetailPage({
     ) : (
       <div className={`${styles.statusBanner} ThaiFont`}>
         <Hourglass size={18} color="#c47a12" />
-        กำลังจัดเตรียมเอกสาร ใช้เวลาดำเนินการ 2-3 วัน
+        กำลังดำเนินการ ใช้เวลาดำเนินการ 2-3 วัน
       </div>
     );
 
@@ -77,28 +92,33 @@ export default function DetailPage({
     <>
       <EServiceShell
         module={module}
+        replacement={replacement}
+        pickup={pickup}
         activeStep="detail"
         requestNo={module.requestNo}
         breadcrumbs={[
           { label: "หน้าแรก", href: "/home" },
           { label: "งานบริการ", href: "/service" },
-          { label: "ประวัติการยื่นคำขอ", href: `/service/e-service/${module.slug}/history` },
+          { label: "ประวัติการยื่นคำขอ", href: historyHref },
           { label: `หมายเลขคำขอ ${module.requestNo}` },
         ]}
-        footerMeta={{ title: module.title }}
-        footerActions={[
+        footerMeta={module.slug === "pharmacist-id-card" ? undefined : { title: module.title }}
+        footerActions={module.slug === "pharmacist-id-card" ? undefined : [
           {
             label: "กลับไปหน้าประวัติ",
-            href: `/service/e-service/${module.slug}/history`,
+            href: historyHref,
             variant: "ghost",
           },
           {
-            label: "ตัวอย่างหน้า สถานะจัดส่ง",
-            href: `/service/e-service/${module.slug}/delivery?state=success`,
+            label: isSap22 ? "ดูสถานะจัดส่ง" : "ตัวอย่างหน้า สถานะจัดส่ง",
+            href: eServiceHref(module.slug, "delivery", { replacement, pickup, state: isSap22 ? undefined : "success" }),
             variant: "outline",
           },
         ]}
       >
+        {submissionNotice && <div className={isSap22 ? undefined : styles.sap12MobileOnly}>
+          <ToastBanner mobileFlow message="ยื่นคำขอสำเร็จ · รอดำเนินการภายใน 2-3 วัน" onDone={() => setSubmissionNotice(false)} />
+        </div>}
         {statusBanner}
 
         {(state === "rejected" || state === "refund") && (
@@ -122,8 +142,8 @@ export default function DetailPage({
                 </tr>
               </thead>
               <tbody>
-                {orderItems.map((item) => (
-                  <tr key={item} className="ThaiFont">
+                {displayedItems.map((item, index) => (
+                  <tr key={`${item}-${index}`} className="ThaiFont">
                     <td>{item}</td>
                     <td style={{ textAlign: "center" }}>1</td>
                   </tr>
@@ -138,13 +158,13 @@ export default function DetailPage({
             <h2 className={`${styles.cardTitle} ThaiFont`}>
               <MapPin size={18} color="#686804" /> ที่อยู่จัดส่ง
             </h2>
-            <button
+            {module.slug !== "pharmacist-id-card" && !pickup && <button
               type="button"
               className={`${styles.linkBtn} ThaiFont`}
               onClick={() => setEditing(true)}
             >
               <Pencil size={14} /> เปลี่ยนที่อยู่
-            </button>
+            </button>}
           </div>
           <div className={`${styles.infoBox} ThaiFont`}>
             <strong>
@@ -158,17 +178,19 @@ export default function DetailPage({
 
         <section className={styles.card}>
           <h2 className={`${styles.cardTitle} ThaiFont`}>
-            <Wallet size={18} color="#686804" /> ข้อมูลชำระเงิน
+            <Wallet size={18} color="#686804" /> <span className={styles.sap12DesktopOnly}>ข้อมูลชำระเงิน</span>
+            {module.slug !== "pharmacist-id-card" && <span className={styles.sap12MobileOnly}>ช่องทางการชำระเงิน</span>}
           </h2>
           <div className={`${styles.infoBox} ThaiFont`}>
-            <div>
-              ยอดชำระเงิน : {payTotal.toLocaleString("th-TH")} บาท
-            </div>
-            <div>ช่องทางชำระเงิน : QR Prompt Pay</div>
-            <div>เวลาชำระเงิน : 04-01-2026 16:00</div>
+            <div className={styles.paymentFact}><span>ยอดชำระเงิน : </span><span>{displayedTotal.toLocaleString("th-TH")} บาท</span></div>
+            <div className={styles.paymentFact}><span>ช่องทางชำระเงิน : </span><span>QR Prompt Pay</span></div>
+            <div className={styles.paymentFact}><span>เวลาชำระเงิน : </span><span>04-01-2026 16:00</span></div>
             {state === "refund" && <div>สถานะคืนเงิน : กำลังคืนเงิน</div>}
           </div>
         </section>
+        {module.slug === "pharmacist-id-card" && <Link href="/service/e-service/pharmacist-id-card/history" className={`${styles.btnOutline} ${styles.idCardHistory} ThaiFont`}>
+          กลับไปหน้าประวัติ
+        </Link>}
       </EServiceShell>
 
       {editing && (

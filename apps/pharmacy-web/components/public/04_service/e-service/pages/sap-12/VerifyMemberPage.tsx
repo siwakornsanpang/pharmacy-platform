@@ -1,0 +1,158 @@
+"use client";
+
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import EServiceShell from "../../EServiceShell";
+import type { EServiceModule } from "../../eServiceConfig";
+import styles from "./Sap12.module.css";
+
+type Draft = { fields: Record<string, string>; working: boolean; addressSource: string };
+const draftKey = "eservice:sap-12:member-draft";
+const initialDraft: Draft = { fields: {}, working: true, addressSource: "other" };
+const addressFields = [
+  ["number", "เลขที่"], ["building", "หมู่บ้าน/อาคาร"], ["village", "หมู่ที่"],
+  ["lane", "ตรอก/ซอย"], ["road", "ถนน"], ["subdistrict", "ตำบล/แขวง"],
+  ["district", "อำเภอ/เขต"], ["province", "จังหวัด"], ["postal", "รหัสไปรษณีย์"],
+] as const;
+
+function loadDraft(): Draft {
+  if (typeof window === "undefined") return initialDraft;
+  try {
+    const value = sessionStorage.getItem(draftKey);
+    return value ? JSON.parse(value) as Draft : initialDraft;
+  } catch {
+    return initialDraft;
+  }
+}
+
+export default function VerifyMemberPage({ module }: { module: EServiceModule }) {
+  const [draft, setDraft] = useState(initialDraft);
+  const [message, setMessage] = useState("");
+  const router = useRouter();
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setDraft(loadDraft()));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  function setField(name: string, value: string) {
+    setDraft((current) => ({ ...current, fields: { ...current.fields, [name]: value } }));
+  }
+
+  function saveDraft() {
+    try {
+      sessionStorage.setItem(draftKey, JSON.stringify(draft));
+      setMessage("บันทึกแบบร่างแล้ว");
+    } catch {
+      setMessage("ไม่สามารถบันทึกแบบร่างได้");
+    }
+  }
+
+  function next(event: FormEvent) {
+    event.preventDefault();
+    saveDraft();
+    router.push("/service/e-service/sap-12/evidence");
+  }
+
+  function field(name: string, label: string, options: { required?: boolean; type?: string; wide?: boolean; source?: string } = {}) {
+    return (
+      <label key={name} className={options.wide ? styles.wide : undefined}>
+        <span>{label}{options.required && <span className={styles.asterisk}>*</span>}</span>
+        <input
+          type={options.type ?? "text"}
+          value={draft.fields[options.source ?? name] ?? ""}
+          placeholder={options.type === "date" ? undefined : `กรุณาระบุ${label}`}
+          onChange={(event) => setField(name, event.target.value)}
+          required={options.required}
+          readOnly={Boolean(options.source)}
+          inputMode={name.endsWith(".postal") ? "numeric" : undefined}
+        />
+      </label>
+    );
+  }
+
+  function address(prefix: string, required: boolean, source?: string) {
+    return addressFields.map(([name, label]) => field(`${prefix}.${name}`, label, {
+      required: required && !source && !["building", "village", "lane"].includes(name),
+      source: source ? `${source}.${name}` : undefined,
+    }));
+  }
+
+  return (
+    <EServiceShell
+      module={module}
+      activeStep="apply"
+      requestNo={module.requestNo}
+      footerMeta={{ title: module.title }}
+      footerActions={[
+        { label: "บันทึกแบบร่าง", variant: "outline", onClick: saveDraft },
+        { label: "ต่อไป", variant: "primary", onClick: () => form.current?.requestSubmit() },
+      ]}
+    >
+      <form className={styles.form} onSubmit={next} ref={form}>
+        <section className={styles.panel}>
+          <h2>ข้อมูลสมาชิก</h2>
+          <div className={styles.three}>
+            <label><span>คำนำหน้าภาษาไทย</span><select value={draft.fields.prefix ?? ""} onChange={(e) => setField("prefix", e.target.value)} required>
+              <option value="">กรุณาเลือก</option><option>ภก.</option><option>ภญ.</option><option>นาย</option><option>นาง</option><option>นางสาว</option>
+            </select></label>
+            {field("firstName", "ชื่อภาษาไทย", { required: true })}
+            {field("lastName", "นามสกุลภาษาไทย", { required: true })}
+            <fieldset>
+              <legend>คำนำหน้าภาษาอังกฤษ<span className={styles.asterisk}>*</span></legend>
+              <div className={styles.choices}>{["Mr.", "Miss", "Mrs."].map((name) => (
+                <label key={name}><input type="radio" name="prefixEn" required checked={draft.fields.prefixEn === name} onChange={() => setField("prefixEn", name)} />{name}</label>
+              ))}</div>
+            </fieldset>
+            {field("firstNameEn", "ชื่อภาษาอังกฤษ", { required: true })}
+            {field("lastNameEn", "นามสกุลภาษาอังกฤษ", { required: true })}
+            {field("nationalId", "เลขประจำตัวประชาชน", { required: !draft.fields.passport })}
+            {field("passport", "เลขพาสปอร์ต", { required: !draft.fields.nationalId })}
+            {field("birthDate", "วัน/เดือน/ปีเกิด (พ.ศ.)", { type: "date", required: true })}
+            {field("nationality", "สัญชาติ")}
+            {field("ethnicity", "เชื้อชาติ")}
+            {field("religion", "ศาสนา")}
+            {field("university", "สำเร็จการศึกษาจากสถาบันศึกษา", { wide: true, required: true })}
+            {field("graduationDate", "วัน/เดือน/ปีจบ (พ.ศ.)", { type: "date", required: true })}
+          </div>
+        </section>
+        <section className={styles.panel}>
+          <h2>ที่อยู่ตามบัตรประชาชน</h2>
+          <div className={styles.three}>{address("registered", draft.addressSource === "registered")}</div>
+        </section>
+        <section className={styles.panel}>
+          <div className={styles.heading}>
+            <h2>สถานที่ปฏิบัติงานปัจจุบัน</h2>
+            <fieldset aria-label="สถานะการทำงาน" className={styles.choices}>
+              <label><input type="radio" name="working" checked={draft.working} onChange={() => setDraft({ ...draft, working: true })} />ปฏิบัติงาน</label>
+              <label><input type="radio" name="working" checked={!draft.working} onChange={() => setDraft({ ...draft, working: false, addressSource: draft.addressSource === "work" ? "other" : draft.addressSource })} />ไม่ได้ปฏิบัติงาน</label>
+            </fieldset>
+          </div>
+          {draft.working ? <div className={styles.three}>
+            {field("workplace", "ชื่อหน่วยงาน", { wide: true })}
+            {field("workPhone", "เบอร์โทรศัพท์", { type: "tel" })}
+            {address("work", true)}
+          </div> : <p className={styles.emptyWork}>สามารถเพิ่มรายละเอียดสถานที่ทำงานภายหลังได้</p>}
+        </section>
+        <section className={styles.panel}>
+          <div className={styles.heading}>
+            <h2>ที่อยู่ปัจจุบัน / ที่อยู่ที่ติดต่อได้</h2>
+            <fieldset aria-label="เลือกที่อยู่ติดต่อ" className={styles.choices}>
+              {[["other", "อื่น ๆ"], ["registered", "ใช้ที่อยู่บัตรประชาชน"], ["work", "ใช้ที่อยู่ที่ปฏิบัติงานปัจจุบัน"]].map(([key, text]) => (
+                <label key={key}><input type="radio" name="addressSource" disabled={key === "work" && !draft.working} checked={draft.addressSource === key} onChange={() => setDraft({ ...draft, addressSource: key })} />{text}</label>
+              ))}
+            </fieldset>
+          </div>
+          <div className={styles.three}>{address("contact", true, draft.addressSource === "other" ? undefined : draft.addressSource)}</div>
+        </section>
+        <label className={styles.consent}>
+          <input type="checkbox" required checked={draft.fields.consent === "yes"} onChange={(event) => setField("consent", event.target.checked ? "yes" : "")} />
+          <span>ขอสมัครเป็นสมาชิกสภาเภสัช<span className={styles.asterisk}>*</span>
+            <small>ข้าพเจ้าขอรับรองว่าข้าพเจ้ามีคุณสมบัติครบถ้วนตามมาตรา 12 แห่งพระราชบัญญัติวิชาชีพเภสัชกรรม พ.ศ. 2537 และได้แนบหลักฐานตามข้อบังคับสภาเภสัชกรรม ว่าด้วยการสมัครสมาชิกสภาเภสัชกรรม</small>
+          </span>
+        </label>
+        {message && <p role="status">{message}</p>}
+      </form>
+    </EServiceShell>
+  );
+}
