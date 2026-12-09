@@ -172,9 +172,11 @@ export default function DeliveryPage({
             <MapPin size={18} color="#686804" /> ที่อยู่จัดส่ง
           </h2>
           <div className={`${styles.infoBox} ThaiFont`} style={{ marginTop: "0.75rem" }}>
-            <strong>
-              {addressName} | {addressPhone}
-            </strong>
+            <div className={styles.shipInfoName}>
+              <strong>{addressName}</strong>
+              <span className={styles.savedCardSep} />
+              <span>{addressPhone}</span>
+            </div>
             {addressLines.map((line) => (
               <div key={line}>{line}</div>
             ))}

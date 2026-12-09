@@ -4,12 +4,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { CircleX } from "lucide-react";
+import { CircleX, X } from "lucide-react";
 import EServiceShell from "../../EServiceShell";
 import { type EServiceModule } from "../../eServiceConfig";
-import { Overlay } from "../../modals";
 import shell from "../../EServiceShell.module.css";
 import styles from "../Sap22ApplyPage.module.css";
+import local from "./Sap21.module.css";
 
 // สภ.21 ใบแทนใบอนุญาต (Figma 366:27836 / S1 589:55297)
 const profile = [
@@ -160,7 +160,7 @@ export default function Sap21ApplyPage({ module }: { module: EServiceModule }) {
         </section>
 
         <section className={styles.panel}>
-          <h2 id="sap21-reason">สาเหตุ</h2>
+          <h2 id="sap21-reason">สาเหตุ<span className={`${styles.required} ${local.mobileOnly}`}>*</span></h2>
           <fieldset className={styles.reasons} aria-labelledby="sap21-reason">
             {reasons.map(([id, label]) => <div key={id}>
               <label className={styles.choice}>
@@ -210,14 +210,20 @@ export default function Sap21ApplyPage({ module }: { module: EServiceModule }) {
         {message && <p role="status" className={styles.notice}>{message}</p>}
       </div>
 
-      {nameDialog && <Overlay maxWidth={450} onClose={() => setNameDialog(false)}>
-        <div style={{ textAlign: "center" }}>
-          <CircleX size={46} color="#c0392b" aria-hidden style={{ margin: "8px auto 12px" }} />
-          <h2 className={`${shell.modalTitle} ThaiFont`}>ไม่สามารถแก้ไขข้อมูลส่วนตัวได้</h2>
-          <p className="ThaiFont" style={{ margin: "0 0 18px" }}>หากต้องการแก้ไข กรุณายื่น สภ.22 คำขอเปลี่ยนชื่อตัว ชื่อสกุล เพิ่มยศ หรือเพิ่มอภิไธย ให้เรียบร้อยก่อน</p>
-          <Link className={`${shell.btnPrimary} ThaiFont`} style={{ width: "100%" }} href="/service/e-service/sap-22/apply">ยื่นคำขอสภ.22</Link>
+      {/* desktop: กล่องกลางจอมีปุ่มปิด / mobile: bottom sheet มี ยกเลิก + ยื่นคำขอสภ.22 (Figma 654:50824) */}
+      {nameDialog && <div className={local.overlay} role="dialog" aria-modal="true" aria-labelledby="sap21-name-dialog"
+        onClick={(event) => { if (event.target === event.currentTarget) setNameDialog(false); }}>
+        <div className={`${local.sheet} ThaiFont`}>
+          <button type="button" className={local.close} aria-label="ปิด" onClick={() => setNameDialog(false)}><X size={22} /></button>
+          <CircleX size={46} color="#ed1313" strokeWidth={1.5} aria-hidden />
+          <h2 id="sap21-name-dialog">ไม่สามารถแก้ไขข้อมูลส่วนตัวได้</h2>
+          <p>หากต้องแก้ไข กรุณายื่น สภ.22 คำขอเปลี่ยนชื่อตัว ชื่อสกุล เพิ่มยศ หรือเพิ่มอภิไธย ให้เรียบร้อยก่อน</p>
+          <div className={local.sheetActions}>
+            <button type="button" className={`${shell.btnOutline} ${local.cancel}`} onClick={() => setNameDialog(false)}>ยกเลิก</button>
+            <Link className={shell.btnPrimary} href="/service/e-service/sap-22/apply">ยื่นคำขอสภ.22</Link>
+          </div>
         </div>
-      </Overlay>}
+      </div>}
     </EServiceShell>
   );
 }

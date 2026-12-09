@@ -1695,6 +1695,9 @@
   .page[data-mobile-request] .mobileBack,
   .page[data-mobile-request] .infoBox { font: var(--es-body1); }
   .page[data-mobile-request] .footerMeta strong { font: var(--es-h4); }
+  /* Figma mobile: ชื่อคำขอท้ายหน้าเป็นบรรทัดเดียวแล้วตัดด้วย … */
+  .page[data-mobile-request] .footerMeta { min-width: 0; }
+  .page[data-mobile-request] .footerMeta strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .page[data-mobile-request] .footerInner { gap: 17px; }
   .page[data-mobile-request] .sap12MobileOnly { display: revert; }
   .page[data-mobile-request] .idCardPayMethod.sap12MobileOnly { display: flex; }
@@ -1770,7 +1773,7 @@
   .page[data-mobile-request] .statusHero p { font: var(--es-body1); }
 }
 
-.payWithIcon { display: inline-flex; align-items: center; gap: 8px; }
+.payWithIcon { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 
 /* ผลพิจารณาในขั้นดำเนินการ (อนุญาต / ไม่อนุญาต) — สภ.78 */
 .decision { display: grid; justify-items: center; gap: 12px; margin: 0 0 24px; text-align: center; }
@@ -1786,4 +1789,16 @@
   .decisionNote > div { display: contents; }
   .decisionNote > div > strong { grid-column: 2; grid-row: 1; }
   .decisionNote > div > p { grid-column: 1 / -1; grid-row: 3; margin-top: 8px; }
+}
+
+/* Toast สองบรรทัด (Figma Light Toast) */
+.toastDetail { align-items: flex-start !important; }
+.toastDetail > span { display: grid; gap: 2px; }
+.toastDetail strong { font-weight: 600; }
+.toastDetail small { font-size: 14px; line-height: 20px; color: #3f4a3c; }
+@media (max-width: 640px) {
+  .payWithIcon img { width: 20px; height: 20px; }
+  .page .paymentFact:has(.payWithIcon) { flex-wrap: nowrap; }
+  /* Figma: จำนวนชิดบนของชื่อรายการที่ขึ้นหลายบรรทัด */
+  .page[data-mobile-request]:not([data-step="history"]) .table td { vertical-align: top; }
 }

@@ -32,7 +32,13 @@
 @media (max-width: 640px) {
   .receiptCard { padding: 16px; }
   .receiptChoices { gap: 12px; }
-  .receiptChoice { flex: 1 1 0; width: auto; height: 48px; padding: 10px 12px; font-size: 16px; }
-  .receiptBox { flex-direction: column; font-size: 16px; line-height: 24px; }
+  /* Figma mobile: ปุ่มบรรทัดเดียว ไอคอน 16px */
+  .receiptChoice { flex: 1 1 0; min-width: 0; width: auto; height: 40px; padding: 8px; gap: 6px; font-size: 16px; line-height: 24px; white-space: nowrap; }
+  .receiptChoice svg { width: 16px; height: 16px; flex: none; }
+  .receiptBox { flex-direction: column; gap: 8px; font-size: 16px; line-height: 24px; }
+  .receiptName { flex-wrap: nowrap; gap: 8px; }
+  .receiptName > * { white-space: nowrap; }
+  .receiptEdit { align-self: flex-end; gap: 6px; }
+  .receiptEdit svg { width: 20px; height: 20px; }
   .receiptWarning { font-size: 14px; line-height: 20px; }
 }

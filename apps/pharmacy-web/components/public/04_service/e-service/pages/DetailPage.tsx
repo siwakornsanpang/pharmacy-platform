@@ -133,7 +133,7 @@ export default function DetailPage({
         ]}
       >
         {submissionNotice && <div className={isSap22 ? undefined : styles.sap12MobileOnly}>
-          <ToastBanner mobileFlow message="ยื่นคำขอสำเร็จ · รอดำเนินการภายใน 2-3 วัน" onDone={() => setSubmissionNotice(false)} />
+          <ToastBanner mobileFlow message="ยื่นคำขอสำเร็จ" detail="รอดำเนินการภายใน 2-3 วัน" onDone={() => setSubmissionNotice(false)} />
         </div>}
         {statusBanner}
 
@@ -194,9 +194,11 @@ export default function DetailPage({
             </button>}
           </div>
           <div className={`${styles.infoBox} ThaiFont`}>
-            <strong>
-              {addressName} | {addressPhone}
-            </strong>
+            <div className={styles.shipInfoName}>
+              <strong>{addressName}</strong>
+              <span className={styles.savedCardSep} />
+              <span>{addressPhone}</span>
+            </div>
             {addressLines.map((line) => (
               <div key={line}>{line}</div>
             ))}

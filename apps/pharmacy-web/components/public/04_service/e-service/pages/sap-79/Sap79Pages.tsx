@@ -118,7 +118,7 @@ export function Sap79ReviewPage({ module, showSubmissionNotice = false }: { modu
   const [notice, setNotice] = useState(showSubmissionNotice);
   return (
     <EServiceShell module={module} activeStep="detail" requestNo={module.requestNo} breadcrumbs={requestCrumbs(module)}>
-      {notice && <ToastBanner mobileFlow message="ยื่นคำขอสำเร็จ · รอดำเนินการภายใน 2-3 วัน" onDone={() => setNotice(false)} />}
+      {notice && <ToastBanner mobileFlow message="ยื่นคำขอสำเร็จ" detail="รอดำเนินการภายใน 2-3 วัน" onDone={() => setNotice(false)} />}
       <div className={`${shell.statusBanner} ThaiFont`}>
         <Hourglass size={18} color="#c47a12" /> กำลังดำเนินการ ใช้เวลาดำเนินการ 2-3 วัน
       </div>

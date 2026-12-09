@@ -150,8 +150,9 @@ export default function PaymentPage({ module, replacement = false, pickup = fals
             ? ("shipping" as const)
             : ("header" as const),
     }));
-    // สภ.78: คำขอไม่มีค่าใช้จ่าย ถ้าตัดค่าจัดส่งยอดจะเป็น 0 บาท Figma S2 จึงคงค่าจัดส่ง 50 บาทไว้
-    if (shipMode === "council" && module.slug !== "sap-12" && module.slug !== "sap-78" && !isIdCard) {
+    // สภ.78 / สภ.21: Figma S2 คงค่าจัดส่ง 50 บาทแม้เลือกรับเองที่สภา (สภ.78 ไม่งั้นยอดเป็น 0 บาท)
+    // และหน้าดำเนินการ/จัดส่งคิดยอดรวมค่าจัดส่งเสมอ ยอดจึงตรงกันทุกหน้า
+    if (shipMode === "council" && module.slug !== "sap-12" && module.slug !== "sap-78" && module.slug !== "sap-21" && !isIdCard) {
       return base.filter((row) => row.kind !== "shipping");
     }
     return base;
@@ -222,9 +223,12 @@ export default function PaymentPage({ module, replacement = false, pickup = fals
               <div className={`${styles.infoBox} ThaiFont`}>
                 {shipMode === "council" ? (
                   <>
-                    <strong>
-                      {COUNCIL_ADDRESS.title} | {COUNCIL_ADDRESS.phone}
-                    </strong>
+                    {/* Figma: ชื่อ | เส้นคั่น | เบอร์โทร (ตัวปกติ) แบบเดียวกับที่อยู่ของฉัน */}
+                    <div className={styles.shipInfoName}>
+                      <strong>{COUNCIL_ADDRESS.title}</strong>
+                      <span className={styles.savedCardSep} />
+                      <span>{COUNCIL_ADDRESS.phone}</span>
+                    </div>
                     {COUNCIL_ADDRESS.lines.map((line) => (
                       <div key={line}>{line}</div>
                     ))}

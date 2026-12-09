@@ -437,8 +437,11 @@ export function ToastBanner({
   tone = "success",
   onDone,
   mobileFlow = false,
+  detail,
 }: {
   message: string;
+  /** บรรทัดที่สองใต้หัวข้อ (Figma Light Toast: "ยื่นคำขอสำเร็จ" / "รอดำเนินการภายใน 2-3 วัน") */
+  detail?: string;
   tone?: "success" | "warning" | "danger";
   onDone?: () => void;
   mobileFlow?: boolean;
@@ -458,7 +461,14 @@ export function ToastBanner({
 
   return (
     <div className={`${styles.toastFixed} ${mobileFlow ? styles.flowToast : ""} ThaiFont ${cls}`}>
-      <span role="status"><CheckCircle2 size={16} aria-hidden="true" /> {message}</span>
+      {detail ? (
+        <span role="status" className={styles.toastDetail}>
+          <CheckCircle2 size={20} aria-hidden="true" />
+          <span><strong>{message}</strong><small>{detail}</small></span>
+        </span>
+      ) : (
+        <span role="status"><CheckCircle2 size={16} aria-hidden="true" /> {message}</span>
+      )}
       {mobileFlow && onDone && <button type="button" onClick={onDone} aria-label="ปิดข้อความ"><X size={16} /></button>}
     </div>
   );

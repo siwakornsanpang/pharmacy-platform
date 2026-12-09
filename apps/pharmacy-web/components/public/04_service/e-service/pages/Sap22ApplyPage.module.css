@@ -138,6 +138,8 @@ select.field {
 .license,
 .reasons {
   display: grid;
+  /* คอลัมน์ต้องหดได้ ไม่งั้นช่องอัปโหลด 500px ดันจอมือถือล้น */
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   min-width: 0;
   margin: 0;
@@ -156,6 +158,8 @@ select.field {
 
 .licenseDetail {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: 8px;
   margin: 8px 0 0 30px;
 }

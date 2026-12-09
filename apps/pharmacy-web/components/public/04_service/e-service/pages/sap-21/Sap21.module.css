@@ -1,0 +1,29 @@
+.mobileOnly { display: none; }
+
+/* ป๊อปอัป "ไม่สามารถแก้ไขข้อมูลส่วนตัวได้" */
+.overlay {
+  position: fixed; inset: 0; z-index: 1000;
+  display: grid; place-items: center; padding: 14px;
+  background: rgb(20 20 10 / 45%);
+}
+.sheet {
+  position: relative; display: grid; justify-items: center; gap: 12px;
+  width: min(450px, 100%); max-height: calc(100dvh - 28px); overflow: auto;
+  padding: 40px 24px 24px; border-radius: 16px; background: #fff; text-align: center; color: #101010;
+}
+.sheet h2 { margin: 0; font-size: 18px; font-weight: 600; line-height: 28px; }
+.sheet p { margin: 0 0 8px; line-height: 24px; }
+.close { position: absolute; top: 14px; right: 14px; padding: 4px; border: 0; background: none; color: #565e68; cursor: pointer; }
+.sheetActions { display: flex; gap: 12px; width: 100%; }
+.sheetActions > * { flex: 1 1 0; min-height: 48px; }
+.cancel { display: none; }
+
+@media (max-width: 640px) {
+  .mobileOnly { display: inline; }
+  .overlay { place-items: end stretch; padding: 0; }
+  .sheet { width: 100%; padding: 24px 16px calc(16px + env(safe-area-inset-bottom)); border-radius: 16px 16px 0 0; }
+  .sheet h2 { font-size: 16px; line-height: 24px; }
+  .close { display: none; }
+  .cancel { display: inline-flex; }
+  .sheetActions > * { min-height: 40px; }
+}
