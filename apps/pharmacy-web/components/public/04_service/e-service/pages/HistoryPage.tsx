@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Filter, MoreHorizontal, Search } from "lucide-react";
 import { eServiceHref, type EServiceModule, type EServiceStepId } from "../eServiceConfig";
@@ -41,7 +41,16 @@ export default function HistoryPage({ module, replacement = false, pickup = fals
       return true;
     });
   }, [query]);
-  const pageSize = isSap12 ? 6 : 10;
+  const [compactHistory, setCompactHistory] = useState(false);
+  useEffect(() => {
+    if (!isSap12 || !window.matchMedia) return;
+    const media = window.matchMedia("(max-width: 640px)");
+    const update = () => setCompactHistory(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, [isSap12]);
+  const pageSize = compactHistory ? 6 : 10;
   const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
   const currentPage = Math.min(page, pageCount);
   const visibleRows = rows.slice((currentPage - 1) * pageSize, currentPage * pageSize);

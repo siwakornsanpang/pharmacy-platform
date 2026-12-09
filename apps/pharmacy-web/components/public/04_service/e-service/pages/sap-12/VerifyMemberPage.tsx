@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { useAuth } from "@/context/AuthContext";
 import EServiceShell from "../../EServiceShell";
 import type { EServiceModule } from "../../eServiceConfig";
 import styles from "./Sap12.module.css";
@@ -29,6 +30,11 @@ export default function VerifyMemberPage({ module }: { module: EServiceModule })
   const [draft, setDraft] = useState(initialDraft);
   const [message, setMessage] = useState("");
   const router = useRouter();
+  const { userName } = useAuth();
+  const memberName = /^(ภก\.|ภญ\.)\s+(\S+)\s+(.+)$/.exec(userName);
+  const memberFields: Record<string, string | undefined> = {
+    prefix: memberName?.[1], firstName: memberName?.[2], lastName: memberName?.[3],
+  };
   const form = useRef<HTMLFormElement>(null);
   useEffect(() => {
     const frame = requestAnimationFrame(() => setDraft(loadDraft()));
@@ -54,19 +60,21 @@ export default function VerifyMemberPage({ module }: { module: EServiceModule })
     router.push("/service/e-service/sap-12/evidence");
   }
 
-  function field(name: string, label: string, options: { required?: boolean; type?: string; wide?: boolean; source?: string } = {}) {
+  function field(name: string, label: string, options: { required?: boolean; type?: string; wide?: boolean; source?: string; suggestions?: string[] } = {}) {
     return (
       <label key={name} className={options.wide ? styles.wide : undefined}>
         <span>{label}{options.required && <span className={styles.asterisk}>*</span>}</span>
         <input
           type={options.type ?? "text"}
-          value={draft.fields[options.source ?? name] ?? ""}
-          placeholder={options.type === "date" ? undefined : `กรุณาระบุ${label}`}
+          value={memberFields[name] ?? draft.fields[options.source ?? name] ?? ""}
+          list={options.suggestions ? `sap12-${name}` : undefined}
+          placeholder={options.type === "date" ? undefined : options.suggestions ? "กรุณาเลือก" : `กรุณาระบุ${label}`}
           onChange={(event) => setField(name, event.target.value)}
           required={options.required}
-          readOnly={Boolean(options.source)}
+          readOnly={Boolean(options.source || memberFields[name])}
           inputMode={name.endsWith(".postal") ? "numeric" : undefined}
         />
+        {options.suggestions && <datalist id={`sap12-${name}`}>{options.suggestions.map((item) => <option key={item} value={item} />)}</datalist>}
       </label>
     );
   }
@@ -93,7 +101,7 @@ export default function VerifyMemberPage({ module }: { module: EServiceModule })
         <section className={styles.panel}>
           <h2>ข้อมูลสมาชิก</h2>
           <div className={styles.three}>
-            <label><span>คำนำหน้าภาษาไทย</span><select value={draft.fields.prefix ?? ""} onChange={(e) => setField("prefix", e.target.value)} required>
+            <label><span>คำนำหน้าภาษาไทย</span><select disabled={Boolean(memberFields.prefix)} value={memberFields.prefix ?? draft.fields.prefix ?? ""} onChange={(e) => setField("prefix", e.target.value)} required>
               <option value="">กรุณาเลือก</option><option>ภก.</option><option>ภญ.</option><option>นาย</option><option>นาง</option><option>นางสาว</option>
             </select></label>
             {field("firstName", "ชื่อภาษาไทย", { required: true })}
@@ -109,9 +117,9 @@ export default function VerifyMemberPage({ module }: { module: EServiceModule })
             {field("nationalId", "เลขประจำตัวประชาชน", { required: !draft.fields.passport })}
             {field("passport", "เลขพาสปอร์ต", { required: !draft.fields.nationalId })}
             {field("birthDate", "วัน/เดือน/ปีเกิด (พ.ศ.)", { type: "date", required: true })}
-            {field("nationality", "สัญชาติ")}
-            {field("ethnicity", "เชื้อชาติ")}
-            {field("religion", "ศาสนา")}
+            {field("nationality", "สัญชาติ", { suggestions: ["ไทย"] })}
+            {field("ethnicity", "เชื้อชาติ", { suggestions: ["ไทย"] })}
+            {field("religion", "ศาสนา", { suggestions: ["พุทธ", "คริสต์", "อิสลาม", "ฮินดู", "ซิกข์", "ไม่นับถือศาสนา"] })}
             {field("university", "สำเร็จการศึกษาจากสถาบันศึกษา", { wide: true, required: true })}
             {field("graduationDate", "วัน/เดือน/ปีจบ (พ.ศ.)", { type: "date", required: true })}
           </div>

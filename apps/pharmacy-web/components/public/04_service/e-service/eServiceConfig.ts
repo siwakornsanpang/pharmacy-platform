@@ -161,12 +161,11 @@ export const E_SERVICE_MODULES: EServiceModule[] = [
     serviceApiNames: ["สภ.46", "คำขอกำหนดและรับรองหน่วยกิต"],
     feeLabel: "200 บาทต่อคำขอ",
     requestNo: "2569/009",
-    // ไม่มีการจัดส่งเอกสาร: ขั้น 3-4 เป็นดำเนินการ / ผลการดำเนินการ (Figma note 408:29778)
     steps: [
       { id: "apply", code: "01", label: "ยื่นคำขอ", hrefSuffix: "/service/e-service/sap-46/apply", kind: "main" },
       { id: "payment", code: "02", label: "ชำระเงิน", hrefSuffix: "/service/e-service/sap-46/payment", kind: "main" },
-      { id: "detail", code: "03", label: "ดำเนินการ", hrefSuffix: "/service/e-service/sap-46/detail", kind: "main" },
-      { id: "result", code: "04", label: "ผลการดำเนินการ", hrefSuffix: "/service/e-service/sap-46/result", kind: "main" },
+      { id: "detail", code: "03", label: "ตรวจสอบข้อมูล", hrefSuffix: "/service/e-service/sap-46/detail", kind: "main" },
+      { id: "result", code: "04", label: "ผลพิจารณา", hrefSuffix: "/service/e-service/sap-46/result", kind: "main" },
       { id: "history", code: "S5", label: "ประวัติการยื่นคำขอ", hrefSuffix: "/service/e-service/sap-46/history", kind: "standalone" },
     ],
   },

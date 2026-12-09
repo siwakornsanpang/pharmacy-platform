@@ -3,8 +3,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { CircleX, Upload, X } from "lucide-react";
+import { useEffect, useState, type CSSProperties } from "react";
+import { CircleX, Upload } from "lucide-react";
+import PhotoCropEditor from "../../PhotoCropEditor";
+import RequestDialog from "../../RequestDialog";
 import EServiceShell from "../../EServiceShell";
 import type { EServiceModule } from "../../eServiceConfig";
 import { ToastBanner } from "../../modals";
@@ -18,92 +20,37 @@ const draftKey = "eservice:pharmacist-id-card:draft";
 const reasons = ["บัตรชำรุด", "บัตรสูญหาย", "บัตรหมดอายุ"];
 const address = "เลขที่ 123/12 หมู่บ้าน/อาคาร หมู่บ้านแมวป่า ตรอก/ซอย 7 ถนน มิตรภาพ ตำบล ปากช่อง อำเภอ ปากช่อง จังหวัด นครราชสีมา 30130";
 
-function RequestDialog({ title, onClose, className, children }: {
-  title: string;
-  onClose: () => void;
-  className?: string;
-  children: ReactNode;
-}) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const element = dialog.current;
-    element?.showModal();
-    return () => element?.close();
-  }, []);
-
-  return <dialog ref={dialog} aria-label={title} className={`${styles.dialog} ${className ?? ""}`}
-    onCancel={(event) => { event.preventDefault(); onClose(); }}>
-    <button type="button" className={styles.close} aria-label="ปิด" onClick={onClose}><X size={24} /></button>
-    {children}
-  </dialog>;
-}
-
 function PhotoDialog({ portrait, onClose, onSave }: { portrait: string; onClose: () => void; onSave: (image: string) => void }) {
   const [source, setSource] = useState<"system" | "upload">(portrait === systemPortrait ? "system" : "upload");
-  const [uploaded, setUploaded] = useState(portrait === systemPortrait ? "" : portrait);
-  const [zoom, setZoom] = useState(1);
+  const [uploaded, setUploaded] = useState<File | string>(portrait === systemPortrait ? "" : portrait);
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const preview = useRef<HTMLImageElement>(null);
 
-  async function loadFile(file?: File) {
-    if (!file || busy) return;
+  function loadFile(file?: File) {
+    if (!file) return;
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 10 * 1024 * 1024) {
       setError("กรุณาเลือกรูป JPG, PNG หรือ WebP ขนาดไม่เกิน 10 MB");
       return;
     }
     setError("");
-    setBusy(true);
-    const url = URL.createObjectURL(file);
-    try {
-      const image = new window.Image();
-      image.src = url;
-      await image.decode();
-      const ratio = Math.min(1, 1600 / Math.max(image.naturalWidth, image.naturalHeight));
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.round(image.naturalWidth * ratio);
-      canvas.height = Math.round(image.naturalHeight * ratio);
-      const context = canvas.getContext("2d");
-      if (!context) throw new Error("Canvas unavailable");
-      context.drawImage(image, 0, 0, canvas.width, canvas.height);
-      setUploaded(canvas.toDataURL("image/jpeg", .9));
-      setZoom(1);
-    } catch {
-      setError("ไม่สามารถเปิดรูปภาพนี้ได้ กรุณาเลือกไฟล์ใหม่");
-    } finally {
-      URL.revokeObjectURL(url);
-      setBusy(false);
-    }
+    setUploaded(file);
   }
 
-  function save() {
-    if (source === "system") return onSave(systemPortrait);
-    const image = preview.current;
-    if (!image?.naturalWidth) {
-      setError("กรุณารอให้รูปภาพแสดงก่อนบันทึก");
-      return;
-    }
-    const canvas = document.createElement("canvas");
-    canvas.width = 320;
-    canvas.height = 376;
-    const context = canvas.getContext("2d");
-    if (!context) {
-      setError("ไม่สามารถบันทึกรูปภาพได้");
-      return;
-    }
-    const scale = Math.max(canvas.width / image.naturalWidth, canvas.height / image.naturalHeight) * zoom;
-    const width = image.naturalWidth * scale;
-    const height = image.naturalHeight * scale;
-    context.drawImage(image, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
-    onSave(canvas.toDataURL("image/jpeg", .88));
+  async function savePortrait(file: File) {
+    const reader = new FileReader();
+    const dataUrl = await new Promise<string>((resolve, reject) => {
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(file);
+    });
+    onSave(dataUrl);
   }
 
   function fileInput(label: string) {
-    return <input type="file" aria-label={label} accept="image/jpeg,image/png,image/webp" disabled={busy}
+    return <input type="file" aria-label={label} accept="image/jpeg,image/png,image/webp"
       onChange={(event) => {
         const file = event.currentTarget.files?.[0];
         event.currentTarget.value = "";
-        void loadFile(file);
+        loadFile(file);
       }} />;
   }
 
@@ -113,29 +60,12 @@ function PhotoDialog({ portrait, onClose, onSave }: { portrait: string; onClose:
       <label><input type="radio" name="photoSource" checked={source === "system"} onChange={() => setSource("system")} /> ใช้รูปในระบบ</label>
       <label><input type="radio" name="photoSource" checked={source === "upload"} onChange={() => setSource("upload")} /> อัปโหลดรูปภาพใหม่</label>
     </fieldset>
-    <p className={styles.photoHint}>กรุณาปรับรูปให้พอดีกับกรอบ</p>
+    {(source === "system" || !uploaded) && <p className={styles.photoHint}>กรุณาปรับรูปให้พอดีกับกรอบ</p>}
     {source === "system" ? <div className={styles.systemPhoto}>
       <Image unoptimized src={systemPortrait} alt="รูปในระบบ" width={230} height={270} />
-    </div> : uploaded ? <div className={styles.editor}>
-      <div className={styles.crop}>
-        <div className={styles.cropImage}>
-          {/* The decoded browser image is reused when exporting the selected crop. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img ref={preview} src={uploaded} alt="ตัวอย่างรูปภาพใหม่" style={{ transform: `scale(${zoom})` }} />
-        </div>
-        <div className={styles.cropGuide} aria-hidden>
-          <span /><span /><span /><span />
-        </div>
-      </div>
-      <label className={styles.changePhoto}><Upload size={16} /> เปลี่ยนรูป{fileInput("เปลี่ยนรูป")}</label>
-      <label className={styles.zoom}>
-        <span>Zoom Out</span>
-        <input aria-label="ปรับขนาดรูปภาพ" type="range" min="1" max="2.5" step=".05" value={zoom} onChange={(event) => setZoom(Number(event.target.value))} />
-        <span>Zoom In</span>
-      </label>
-    </div> : <label className={styles.drop} onDragOver={(event) => event.preventDefault()} onDrop={(event) => {
+    </div> : uploaded ? <PhotoCropEditor initialFile={uploaded} allowWebp onSave={savePortrait} /> : <label className={styles.drop} onDragOver={(event) => event.preventDefault()} onDrop={(event) => {
       event.preventDefault();
-      void loadFile(event.dataTransfer.files[0]);
+      loadFile(event.dataTransfer.files[0]);
     }}>
       {fileInput("เลือกไฟล์รูปภาพ")}
       <Upload size={18} aria-hidden />
@@ -143,7 +73,7 @@ function PhotoDialog({ portrait, onClose, onSave }: { portrait: string; onClose:
       <small>Maximum : 10 MB (.jpg, .png, .webp)</small>
     </label>}
     {source === "upload" && error && <p className={styles.error} role="alert">{error}</p>}
-    <button type="button" className={`${shell.btnPrimary} ${styles.dialogAction}`} onClick={save} disabled={busy || (source === "upload" && !uploaded)}>บันทึก</button>
+    {(source === "system" || !uploaded) && <button type="button" className={`${shell.btnPrimary} ${styles.dialogAction}`} onClick={() => onSave(systemPortrait)} disabled={source !== "system"}>บันทึก</button>}
   </RequestDialog>;
 }
 

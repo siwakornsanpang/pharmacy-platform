@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, startTransition, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Building2,
@@ -36,6 +36,7 @@ import {
   ToastBanner,
 } from "../modals";
 import styles from "../EServiceShell.module.css";
+import summary from "./RequestSummary.module.css";
 
 type ShipMode = "council" | "mine";
 type PayPhase = "form" | "qr" | "checking" | "success";
@@ -53,7 +54,10 @@ export default function PaymentPage({ module, replacement = false, pickup = fals
   const router = useRouter();
   const isIdCard = module.slug === "pharmacist-id-card";
   const isSap12 = module.slug === "sap-12";
+  const isSap21 = module.slug === "sap-21";
   const isSap22 = module.slug === "sap-22";
+  const isSap78 = module.slug === "sap-78";
+  const isSap28 = module.slug === "sap-28";
   const courseFlow = getCourseFlow(module.slug);
   const mobileReceipt = isSap12 || isSap22 || !!courseFlow;
   const [shipMode, setShipMode] = useState<ShipMode>(isSap22 && !pickup ? "mine" : "council");
@@ -74,6 +78,7 @@ export default function PaymentPage({ module, replacement = false, pickup = fals
   const [pharmacistReceipt, setPharmacistReceipt] = useState(MOCK_PHARMACIST_RECEIPT);
   const [juristicReceipt, setJuristicReceipt] = useState(MOCK_JURISTIC_RECEIPT);
   const [sap33Lines, setSap33Lines] = useState<PaymentLine[] | null>(null);
+  const shipToCouncil = (isSap21 || isSap22 || isSap28 || isSap78) && shipMode === "council";
 
   const selectedAddress =
     addresses.find((a) => a.id === selectedAddressId) ?? addresses[0];
@@ -82,19 +87,14 @@ export default function PaymentPage({ module, replacement = false, pickup = fals
   useEffect(() => {
     if (!getCourseFlow(module.slug)) return;
     const selection = loadSap33Selection(module.slug);
-    if (selection?.courses?.length) {
-      setSap33Lines(
-        buildSap33PaymentLines(selection.courses, { includeShipping: true, slug: module.slug, title: module.title })
-      );
-    } else {
-      setSap33Lines(null);
-    }
+    startTransition(() => setSap33Lines(selection?.courses?.length
+      ? buildSap33PaymentLines(selection.courses, { includeShipping: true, slug: module.slug, title: module.title })
+      : null));
   }, [module.slug, module.title]);
 
   /** QR แสดง 5 วิ แล้วเข้า loading */
   useEffect(() => {
     if (payPhase !== "qr") return;
-    setQrSeconds(14 * 60 + 59);
     const tick = window.setInterval(() => {
       setQrSeconds((s) => (s > 0 ? s - 1 : 0));
     }, 1000);
@@ -118,18 +118,19 @@ export default function PaymentPage({ module, replacement = false, pickup = fals
     const t = window.setTimeout(() => {
       router.push(eServiceHref(module.slug, "detail", {
         replacement,
-        pickup: isSap22 && shipMode === "council",
-        submitted: mobileReceipt,
+        pickup: shipToCouncil,
+        submitted: mobileReceipt || isSap21 || isSap78,
       }));
     }, 1600);
     return () => window.clearTimeout(t);
-  }, [payPhase, module.slug, replacement, mobileReceipt, isSap22, shipMode, router]);
+  }, [payPhase, module.slug, replacement, mobileReceipt, isSap21, isSap78, shipToCouncil, router]);
 
   const lines: PaymentLine[] = useMemo(() => {
     if (courseFlow) {
       const base =
         sap33Lines ??
-        buildSap33PaymentLines([], { includeShipping: shipMode === "mine", slug: module.slug, title: module.title });
+        buildSap33PaymentLines([], { includeShipping: isSap28 || shipMode === "mine", slug: module.slug, title: module.title });
+      if (isSap28) return base;
       if (shipMode === "council") {
         return base.filter((row) => row.kind !== "shipping");
       }
@@ -156,13 +157,15 @@ export default function PaymentPage({ module, replacement = false, pickup = fals
       return base.filter((row) => row.kind !== "shipping");
     }
     return base;
-  }, [module.slug, module.title, courseFlow, sap33Lines, shipMode, isIdCard, replacement]);
+  }, [module.slug, module.title, courseFlow, sap33Lines, shipMode, isIdCard, isSap28, replacement]);
 
   const total = lines.reduce((sum, row) => sum + row.price, 0);
   const courseCount = lines.filter((l) => l.kind === "course").length;
 
   const startPayment = () => {
-    if (payPhase === "form") setPayPhase("qr");
+    if (payPhase !== "form") return;
+    setQrSeconds(14 * 60 + 59);
+    setPayPhase("qr");
   };
 
   return (
@@ -170,19 +173,19 @@ export default function PaymentPage({ module, replacement = false, pickup = fals
       <EServiceShell
         module={module}
         replacement={replacement}
-        pickup={isSap22 && shipMode === "council"}
+        pickup={shipToCouncil}
         activeStep="payment"
         requestNo={module.requestNo}
         breadcrumbs={[
           { label: "หน้าแรก", href: "/home" },
           { label: "งานบริการ", href: "/service" },
-          { label: isIdCard ? module.title : courseFlow ? courseFlow.crumb : module.formCode },
+          { label: isSap12 || isIdCard ? module.title : courseFlow ? courseFlow.crumb : module.formCode },
         ]}
         footerMeta={{ title: module.title }}
         footerActions={[
           {
             label: "บันทึกแบบร่าง",
-            variant: isIdCard ? "outline" : "ghost",
+            variant: isSap12 || isIdCard || isSap21 || isSap28 || isSap78 ? "outline" : "ghost",
             onClick: () => setToast("บันทึกแบบร่างสำเร็จ"),
             disabled: payPhase === "checking" || payPhase === "success",
           },
@@ -190,7 +193,7 @@ export default function PaymentPage({ module, replacement = false, pickup = fals
             label: "ชำระเงิน",
             onClick: startPayment,
             variant: "primary",
-            disabled: payPhase !== "form",
+            disabled: payPhase !== "form" || (isSap28 && courseCount === 0),
           },
         ]}
       >
@@ -229,9 +232,9 @@ export default function PaymentPage({ module, replacement = false, pickup = fals
                       <span className={styles.savedCardSep} />
                       <span>{COUNCIL_ADDRESS.phone}</span>
                     </div>
-                    {COUNCIL_ADDRESS.lines.map((line) => (
-                      <div key={line}>{line}</div>
-                    ))}
+                    <div className={styles.councilAddress}>
+                      {COUNCIL_ADDRESS.lines.map((line) => <span key={line}>{line} </span>)}
+                    </div>
                   </>
                 ) : (
                   <>
@@ -254,7 +257,7 @@ export default function PaymentPage({ module, replacement = false, pickup = fals
                   </>
                 )}
               </div>
-              {(isIdCard || mobileReceipt) && <p className={`${styles.idCardWarning} ${mobileReceipt ? styles.sap12MobileOnly : ""}`}>ที่อยู่จัดส่งไม่สามารถเปลี่ยนแปลงภายหลังได้</p>}
+              {(isIdCard || isSap21 || isSap78 || mobileReceipt) && <p className={`${styles.idCardWarning} ${mobileReceipt && !isSap28 ? styles.sap12MobileOnly : ""}`}>ที่อยู่จัดส่งไม่สามารถเปลี่ยนแปลงภายหลังได้</p>}
             </section>
 
             <section className={styles.card}>
@@ -267,7 +270,7 @@ export default function PaymentPage({ module, replacement = false, pickup = fals
                 </p>
               )}
               <div className={styles.tableWrap} style={{ marginTop: "0.75rem" }}>
-                <table className={styles.table}>
+                <table className={`${styles.table} ${isSap28 ? summary.orderTable : ""}`}>
                   <thead>
                     <tr className="ThaiFont">
                       <th>รายการ</th>
@@ -297,14 +300,14 @@ export default function PaymentPage({ module, replacement = false, pickup = fals
                           >
                             <td
                               className={
-                                row.kind === "course" ? styles.tableCourse : undefined
+                                row.kind === "course" ? (isSap28 ? summary.orderItem : styles.tableCourse) : undefined
                               }
                             >
                               {row.item}
                             </td>
-                            <td style={{ textAlign: "center" }}>{row.qty}</td>
+                            <td style={{ textAlign: "center" }}>{isSap28 && row.kind === "header" ? null : row.qty}</td>
                             <td style={{ textAlign: "right" }}>
-                              {row.price.toLocaleString("th-TH", {
+                              {!(isSap28 && row.kind === "header") && row.price.toLocaleString("th-TH", {
                                 minimumFractionDigits: 2,
                               })}
                             </td>

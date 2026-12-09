@@ -1,0 +1,22 @@
+.status.status,
+.deliveryTitle.deliveryTitle {
+  background: transparent;
+  color: #101010;
+  font: var(--es-h3);
+}
+
+.orderTable.orderTable :is(th, td) { border-bottom: 0; }
+.orderTable.orderTable th { background: #f7f7f7; font: var(--es-body2); }
+.orderTable tbody tr:first-child td { font: var(--es-h4); }
+.orderItem { color: #636363; font: var(--es-body1); }
+
+.historyLink.historyLink {
+  min-height: 56px;
+  min-width: 200px;
+  margin-bottom: 32px;
+  font: var(--es-h3);
+}
+
+@media (max-width: 640px) {
+  .historyLink.historyLink { display: none; }
+}

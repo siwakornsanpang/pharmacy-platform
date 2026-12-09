@@ -85,3 +85,27 @@
   .photoGuidance img { width: 130px; height: auto; }
   .consent small { line-height: 20px; }
 }
+
+@media (min-width: 641px) {
+  .form { gap: 32px; color: #101010; }
+  .panel { box-shadow: 0 4px 8px #00000029; }
+  .panel h2, .heading { margin-bottom: 24px; }
+  .heading h2 { margin: 0; }
+  .three, .two { gap: 24px; }
+  .form label > span:first-child, .form legend { margin-bottom: 8px; }
+  .form input:not([type="radio"], [type="checkbox"], [type="file"]), .form select {
+    font: var(--es-body1);
+    padding-inline: 12px;
+    border-color: #afb1b6;
+  }
+  .form input::placeholder { color: #abb7c2; }
+  .form input[readonly], .form select:disabled { background: #f5f4ed; color: #636363; border-color: #edeff1; opacity: 1; }
+  .choices { min-height: 48px; gap: 24px; }
+  .choices input, .consent input { width: 18px; height: 18px; flex-shrink: 0; }
+  .consent small { font: var(--es-body2); }
+  .documents { padding: 32px; }
+  .photoGuidance { grid-template-columns: minmax(0, max-content) auto; gap: min(4.2vw, 60px); margin-bottom: 16px; }
+  .photoGuidance p { margin-bottom: 8px; }
+  .photoGuidance ul { padding-inline-start: 3em; }
+  .panel:has(.photoGuidance) h2 { margin-bottom: 16px; }
+}

@@ -1,0 +1,16 @@
+const profile = [
+  ["ชื่อภาษาไทย", "ภก. สมชาย รักชาติ"],
+  ["ชื่อภาษาอังกฤษ", "Mr.Somchai Rakchat"],
+  ["เลขประจำตัวสภ.", "ภ.1234"],
+  ["เลขบัตรประจำตัวประชาชน", "1 5021 31549 878"],
+] as const;
+
+export default function MemberProfileFields({ className }: { className: string }) {
+  return (
+    <dl className={className}>
+      {profile.map(([label, value]) => (
+        <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+      ))}
+    </dl>
+  );
+}

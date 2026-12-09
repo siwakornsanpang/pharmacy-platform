@@ -7,18 +7,13 @@ import DatePicker from "@/components/ui/DatePicker";
 import type { EServiceModule } from "../eServiceConfig";
 import EServiceShell from "../EServiceShell";
 import EsCheckbox from "../EsCheckbox";
+import MemberProfileFields from "../MemberProfileFields";
 import { MOCK_COURSES } from "../mockData";
 import { loadSap33Selection, saveSap33Selection } from "../selectionStorage";
 import { COURSE_FLOWS } from "../courseFlows";
 import styles from "./Sap33ApplyPage.module.css";
 
 const icons = "/images/public/service/sap33";
-const personalDetails = [
-  ["ชื่อภาษาไทย", "ภก. สมชาย รักชาติ"],
-  ["ชื่อภาษาอังกฤษ", "Mr. Somchai Rakchat"],
-  ["เลขประจำตัวสภ.", "ภ.1234"],
-  ["เลขบัตรประจำตัวประชาชน", "1 5021 31549 878"],
-];
 
 type FilterOptions = {
   start: string;
@@ -32,10 +27,10 @@ const filterOptions = (courses: Courses) => ({
   branch: [...new Set(courses.map(({ branch }) => branch))],
 });
 
-function RequestStatus({ requestNumber, mobile = false }: { requestNumber?: number; mobile?: boolean }) {
+function RequestStatus({ requestNumber, firstLabel }: { requestNumber?: number; firstLabel: string }) {
   return (
     <span className={requestNumber ? styles.repeated : styles.firstRequest}>
-      {requestNumber ? `คำขอครั้งที่ ${requestNumber}` : mobile ? "ยังไม่มีคำขอ" : "ยังไม่เคยขอ"}
+      {requestNumber ? `คำขอครั้งที่ ${requestNumber}` : firstLabel}
     </span>
   );
 }
@@ -44,12 +39,14 @@ function CourseFilter({
   initial,
   options,
   branchLabel,
+  dateLabel,
   onApply,
   onClose,
 }: {
   initial: FilterOptions;
   options: ReturnType<typeof filterOptions>;
   branchLabel: string | null;
+  dateLabel: string;
   onApply: (filters: FilterOptions) => void;
   onClose: () => void;
 }) {
@@ -106,7 +103,7 @@ function CourseFilter({
         }}
       >
         <div>
-          <h3 ref={headingRef} id="sap33-filter-title" tabIndex={-1}>วันที่อบรม</h3>
+          <h3 ref={headingRef} id="sap33-filter-title" tabIndex={-1}>{dateLabel}</h3>
           <div className={styles.dateFields} onFocusCapture={() => setOpenField(null)}>
             {(["start", "end"] as const).map((key) => {
               const isStart = key === "start";
@@ -273,13 +270,11 @@ export default function Sap33ApplyPage({ module }: { module: EServiceModule }) {
         { label: "ต่อไป", variant: "primary", disabled: !selected.length, onClick: () => saveAndContinue("payment") },
       ]}
     >
-      {flow.showProfile && <section className={`${styles.profile} ThaiFont`} aria-labelledby="sap33-personal-details">
+      <section className={`${styles.profile} ThaiFont`} aria-labelledby="sap33-personal-details">
         <h2 id="sap33-personal-details">ข้อมูลส่วนตัว</h2>
-        <dl>
-          {personalDetails.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
-        </dl>
-      </section>}
-      <section className={`${styles.card} ThaiFont`} aria-labelledby="sap33-course-title">
+        <MemberProfileFields className={styles.profileFields} />
+      </section>
+      <section className={`${styles.card} ThaiFont`} data-announcement={module.slug === "sap-28" || undefined} aria-labelledby="sap33-course-title">
         <div className={styles.cardHead}>
           <h2 id="sap33-course-title" className={styles.title}>
             {flow.heading}{" "}
@@ -337,18 +332,18 @@ export default function Sap33ApplyPage({ module }: { module: EServiceModule }) {
             >
               <Image unoptimized src={`${icons}-filter.svg`} alt="" width={24} height={24} />
             </button>
-            {showFilter && <CourseFilter initial={filters} options={options} branchLabel={flow.columns.branch} onClose={closeFilter} onApply={(value) => {
+            {showFilter && <CourseFilter initial={filters} options={options} branchLabel={flow.columns.branch} dateLabel={flow.columns.date} onClose={closeFilter} onApply={(value) => {
               setFilters(value);
               closeFilter();
             }} />}
           </div>
         </div>
 
-        <table className={styles.table} aria-label="หลักสูตร" data-no-branch={!flow.columns.branch || undefined}>
+        <table className={styles.table} aria-label="หลักสูตร">
           <colgroup>
             <col className={styles.checkboxCol} /><col className={styles.courseCol} />
             {flow.columns.branch && <col className={styles.branchCol} />}<col className={styles.batchCol} />
-            <col className={styles.dateCol} /><col />
+            <col className={styles.dateCol} /><col className={styles.statusCol} />
           </colgroup>
           <thead>
             <tr>
@@ -372,7 +367,7 @@ export default function Sap33ApplyPage({ module }: { module: EServiceModule }) {
               <tr key={row.id}>
                 <td><EsCheckbox checked={selected.includes(row.id)} onChange={() => toggle(row.id)} aria-label={`เลือก ${row.course} ${row.branch}`} /></td>
                 <td>{row.course}</td>{flow.columns.branch && <td>{row.branch}</td>}<td>{row.batch}</td>
-                <td>{row.date.replace(" - ", " -\n")}</td><td><RequestStatus requestNumber={row.requestNumber} /></td>
+                <td>{row.date.replace(" - ", " -\n")}</td><td><RequestStatus requestNumber={row.requestNumber} firstLabel={module.slug === "sap-28" ? "ยังไม่มีคำขอ" : "ยังไม่เคยขอ"} /></td>
               </tr>
             ))}
           </tbody>
@@ -385,7 +380,7 @@ export default function Sap33ApplyPage({ module }: { module: EServiceModule }) {
                 <div>
                   <h3>{row.course}</h3>
                   {row.branch && <p>{row.branch}</p>}
-                  <RequestStatus requestNumber={row.requestNumber} mobile />
+                  <RequestStatus requestNumber={row.requestNumber} firstLabel="ยังไม่มีคำขอ" />
                 </div>
               </div>
               <dl><div><dt>{flow.columns.batch === "รุ่น" ? "รุ่นที่" : flow.columns.batch}</dt><dd>{row.batch}</dd></div><div><dt>{flow.columns.date}</dt><dd>{row.date}</dd></div></dl>

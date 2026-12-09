@@ -2,6 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import EsCheckbox from "../../EsCheckbox";
+import MemberProfileFields from "../../MemberProfileFields";
 import EServiceShell from "../../EServiceShell";
 import FileUploadField, { UploadGrid } from "../../FileUploadField";
 import { type EServiceModule } from "../../eServiceConfig";
@@ -10,13 +12,6 @@ import local from "./Sap78.module.css";
 
 // สภ.78 คำขอหยุดประกอบวิชาชีพชั่วคราว (Figma S1 583:45055, mobile 583:46435)
 // โน้ต 393:25020: ไม่ระบุระยะเวลาหยุด หยุดจนกว่าจะยื่น สภ.79 กลับมาใช้ใหม่
-const profile = [
-  ["ชื่อภาษาไทย", "ภก. สมชาย รักชาติ"],
-  ["ชื่อภาษาอังกฤษ", "Mr.Somchai Rakchat"],
-  ["เลขประจำตัวสภ.", "ภ.1234"],
-  ["เลขบัตรประจำตัวประชาชน", "1 5021 31549 878"],
-] as const;
-
 const reasons = [
   ["age", "มีอายุตั้งแต่ 70 ปี ขึ้นไป", false],
   ["abroad", "ย้ายภูมิลำเนาไปอยู่ต่างประเทศ หรือมีถิ่นที่อยู่อยู่ในต่างประเทศ", false],
@@ -68,6 +63,7 @@ export default function Sap78ApplyPage({ module }: { module: EServiceModule }) {
     const selected = reasons.filter(([id]) => checked[id]);
     if (!selected.length) return setMessage("กรุณาเลือกสาเหตุอย่างน้อย 1 ข้อ");
     if (selected.some(([id, , needsNote]) => needsNote && !notes[id]?.trim())) return setMessage("กรุณาระบุสาเหตุให้ครบถ้วน");
+    if (!files.identity) return setMessage("กรุณาแนบสำเนาบัตรประจำตัวประชาชน");
     if (!files.license) return setMessage("กรุณาแนบสำเนาใบอนุญาตเป็นผู้ประกอบวิชาชีพเภสัชกรรม");
     draft = application;
     router.push("/service/e-service/sap-78/payment");
@@ -87,20 +83,18 @@ export default function Sap78ApplyPage({ module }: { module: EServiceModule }) {
       <div className={styles.form}>
         <section className={styles.panel}>
           <h2>ข้อมูลส่วนตัว</h2>
-          <dl className={styles.profile}>
-            {profile.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
-          </dl>
+          <MemberProfileFields className={styles.profile} />
         </section>
 
-        <section className={styles.panel}>
+        <section className={`${styles.panel} ${local.reasonPanel}`}>
           <h2 id="sap78-reason">สาเหตุ<span className={`${styles.required} ${local.mobileOnly}`}>*</span></h2>
           <fieldset className={local.reasons} aria-labelledby="sap78-reason">
             {reasons.map(([id, label, needsNote]) => <div key={id}>
-              <label className={local.check}>
-                <input type="checkbox" checked={!!checked[id]}
-                  onChange={(event) => setApplication((current) => ({ ...current, checked: { ...current.checked, [id]: event.target.checked } }))} />
-                {label}
-              </label>
+              <div className={local.check}>
+                <EsCheckbox id={`sap78-${id}`} checked={!!checked[id]} aria-label={label}
+                  onChange={() => setApplication((current) => ({ ...current, checked: { ...current.checked, [id]: !current.checked[id] } }))} />
+                <label htmlFor={`sap78-${id}`}>{label}</label>
+              </div>
               {needsNote && <input className={`${styles.field} ${local.note}`} placeholder="ระบุสาเหตุ" aria-label={`ระบุสาเหตุ ${label}`}
                 disabled={!checked[id]} value={notes[id] ?? ""}
                 onChange={(event) => setApplication((current) => ({ ...current, notes: { ...current.notes, [id]: event.target.value } }))} />}
@@ -108,11 +102,10 @@ export default function Sap78ApplyPage({ module }: { module: EServiceModule }) {
           </fieldset>
         </section>
 
-        <section className={`${styles.panel} ${styles.evidence}`}>
+        <section className={`${styles.panel} ${local.evidencePanel}`}>
           <h2>แนบหลักฐาน</h2>
           <UploadGrid>
-            {/* สำเนาบัตรประชาชนดึงจาก ThaiD อัตโนมัติ (Figma) */}
-            <FileUploadField label="สำเนาบัตรประจำตัวประชาชน" required fileName="สำเนาบัตรประชาชน.pdf" verifiedBy="ThaiD" />
+            {uploadField("identity", "สำเนาบัตรประจำตัวประชาชน", true)}
             {uploadField("license", "สำเนาใบอนุญาตเป็นผู้ประกอบวิชาชีพเภสัชกรรม", true)}
             {uploadField("evidence", "สำเนาหลักฐานประกอบเหตุผลการขอหยุดชั่วคราว (ถ้ามี)", false)}
           </UploadGrid>

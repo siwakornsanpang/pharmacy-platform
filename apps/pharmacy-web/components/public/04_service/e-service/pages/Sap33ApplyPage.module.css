@@ -165,8 +165,14 @@
 .branchCol { width: 27.78%; }
 .batchCol { width: 8.68%; }
 .dateCol { width: 13.02%; }
-.table[data-no-branch] .courseCol { width: 52%; }
-.table[data-no-branch] :is(.batchCol, .dateCol) { width: 16%; }
+.card[data-announcement] .courseCol { width: auto; }
+.card[data-announcement] :is(.batchCol, .dateCol) { width: 16.88%; }
+.card[data-announcement] .statusCol { width: 13.02%; }
+.card[data-announcement] .table td { border-bottom: 0; vertical-align: middle; font: var(--es-body1); }
+
+@media (min-width: 641px) {
+  .card[data-announcement] { min-height: 456px; }
+}
 
 .table th {
   box-sizing: border-box;
@@ -384,7 +390,7 @@
     font: var(--es-h3);
   }
 
-  .profile dl {
+  .profileFields {
     display: grid;
     gap: 16px;
     margin: 16px 0 0;

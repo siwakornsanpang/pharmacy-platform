@@ -215,6 +215,7 @@ export const SAP46_FEE_PER_REQUEST = 200;
 export const SAP46_FIRST_REQUEST_NO = 9;
 export const SAP46_FORM = "สภ.46 คำขอกำหนดและรับรองหน่วยกิตการศึกษาต่อเนื่องฯ";
 const STORAGE_KEY = "eservice:sap-46:request";
+const DRAFT_KEY = "eservice:sap-46:draft";
 
 export function formatCredits(value: number) {
   return Number.isInteger(value) ? String(value) : String(Math.round(value * 100) / 100);
@@ -252,6 +253,7 @@ export function requestNoAt(index: number) {
 export function saveSap46Requests(requests: Sap46Request[]) {
   try {
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(requests));
+    sessionStorage.removeItem(DRAFT_KEY);
   } catch {
     /* ignore */
   }
@@ -262,13 +264,30 @@ export const SAP46_SAMPLE_REQUESTS: Sap46Request[] = [
   { requestNo: requestNoAt(0), activityId: "a2", title: SAP46_ACTIVITIES[1].title, credits: 5, rows: [] },
 ];
 
-export function loadSap46Requests(): Sap46Request[] {
+function readStoredRequests(key: string): Sap46Request[] {
   try {
-    const raw = sessionStorage.getItem(STORAGE_KEY);
-    const data = raw ? (JSON.parse(raw) as Sap46Request[]) : null;
-    return data?.length ? data : SAP46_SAMPLE_REQUESTS;
+    const raw = sessionStorage.getItem(key);
+    const data: unknown = raw ? JSON.parse(raw) : null;
+    return Array.isArray(data) ? data : [];
   } catch {
-    return SAP46_SAMPLE_REQUESTS;
+    return [];
+  }
+}
+
+export function loadSap46Requests() {
+  const requests = readStoredRequests(STORAGE_KEY);
+  return requests.length ? requests : SAP46_SAMPLE_REQUESTS;
+}
+
+export function loadSap46Draft() {
+  return Object.fromEntries(readStoredRequests(DRAFT_KEY).map(({ activityId, rows }) => [activityId, rows]));
+}
+
+export function saveSap46Draft(requests: Sap46Request[]) {
+  try {
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify(requests));
+  } catch {
+    /* ignore */
   }
 }
 

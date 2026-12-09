@@ -3,16 +3,9 @@
 import Link from "next/link";
 import Image from "next/image";
 import { eServiceHref, type EServiceModule, type EServiceStepId } from "./eServiceConfig";
+import EServiceActionBar, { type EServiceActionBarProps } from "./EServiceActionBar";
 import EServiceStepper from "./EServiceStepper";
 import styles from "./EServiceShell.module.css";
-
-type FooterAction = {
-  label: string;
-  href?: string;
-  onClick?: () => void;
-  variant?: "primary" | "ghost" | "outline";
-  disabled?: boolean;
-};
 
 type Props = {
   module: EServiceModule;
@@ -21,8 +14,8 @@ type Props = {
   breadcrumbs?: { label: string; href?: string }[];
   showStepper?: boolean;
   showTitle?: boolean;
-  footerMeta?: { title: string; subtitle?: string };
-  footerActions?: FooterAction[];
+  footerMeta?: EServiceActionBarProps["meta"];
+  footerActions?: EServiceActionBarProps["actions"];
   replacement?: boolean;
   pickup?: boolean;
   mobileFooterOnly?: boolean;
@@ -46,9 +39,8 @@ export default function EServiceShell({
   const crumbs = breadcrumbs ?? [
     { label: "หน้าแรก", href: "/home" },
     { label: "งานบริการ", href: "/service" },
-    { label: module.shortTitle },
+    { label: module.slug === "sap-12" ? module.title : module.shortTitle },
   ];
-  const isSap12 = module.slug === "sap-12";
   const compact = module.compactMobile;
   const showFormCode = module.title.startsWith(module.formCode + " ");
   const current = module.steps.find((step) => step.id === activeStep);
@@ -59,7 +51,7 @@ export default function EServiceShell({
     : index > 0 ? stepHref(mainSteps[index - 1].id) : "/service";
 
   return (
-    <div className={styles.page} data-service={module.slug} data-mobile-request={["sap-78", "sap-21", "sap-22", "sap-33", "sap-79", "sap-28", "sap-46"].includes(module.slug) || undefined} data-step={activeStep} data-compact-flow={compact || undefined}>
+    <div className={`${styles.page} ${["sap-12", "sap-21", "sap-28", "sap-46", "sap-78", "sap-79"].includes(module.slug) ? styles.referenceFlow : ""}`} data-action-bar={footerMeta || footerActions ? (mobileFooterOnly ? "mobile" : "all") : undefined} data-service={module.slug} data-mobile-request={["sap-78", "sap-21", "sap-22", "sap-33", "sap-79", "sap-28", "sap-46"].includes(module.slug) || undefined} data-step={activeStep} data-compact-flow={compact || undefined}>
       {compact && <link rel="stylesheet" href="/fonts/id-card/faces.css" precedence="default" />}
       {compact && <Link href={backHref} className={styles.mobileBack}>
         <Image unoptimized src="/images/public/service/sap12-mobile-back.svg" width={24} height={24} alt="" />
@@ -96,59 +88,12 @@ export default function EServiceShell({
         {showStepper && <EServiceStepper
           steps={module.steps}
           activeStep={activeStep}
-          mobileProgress={compact ? (isSap12 ? "sap-12" : "standard") : undefined}
           stepHref={replacement || pickup ? (step) => stepHref(step.id) : undefined}
         />}
         {children}
       </div>
 
-      {(footerMeta || footerActions) && (
-        <div className={`${styles.footerBar} ${mobileFooterOnly ? styles.mobileOnlyFooter : ""}`}>
-          <div className={styles.footerInner}>
-            <div className={`${styles.footerMeta} ThaiFont`}>
-              {footerMeta && (
-                <>
-                  <strong>{footerMeta.title}</strong>
-                  {footerMeta.subtitle && <span>{footerMeta.subtitle}</span>}
-                </>
-              )}
-            </div>
-            <div className={styles.footerActions}>
-              {footerActions?.map((action) => {
-                const cls =
-                  action.variant === "primary"
-                    ? styles.btnPrimary
-                    : action.variant === "outline"
-                      ? styles.btnOutline
-                      : styles.btnGhost;
-                if (action.href && !action.disabled) {
-                  return (
-                    <Link
-                      key={action.label}
-                      href={action.href}
-                      className={`${cls} ThaiFont`}
-                    >
-                      {action.label}
-                    </Link>
-                  );
-                }
-                return (
-                  <button
-                    key={action.label}
-                    type="button"
-                    className={`${cls} ThaiFont`}
-                    onClick={action.onClick}
-                    disabled={action.disabled}
-                    aria-disabled={action.disabled || undefined}
-                  >
-                    {action.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      )}
+      {(footerMeta || footerActions) && <EServiceActionBar meta={footerMeta} actions={footerActions} mobileOnly={mobileFooterOnly} />}
     </div>
   );
 }

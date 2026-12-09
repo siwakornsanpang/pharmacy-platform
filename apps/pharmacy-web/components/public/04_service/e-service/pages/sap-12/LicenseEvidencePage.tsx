@@ -4,6 +4,8 @@ import Image from "next/image";
 import { Fragment, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Download } from "lucide-react";
+import PhotoCropEditor from "../../PhotoCropEditor";
+import RequestDialog from "../../RequestDialog";
 import EServiceShell from "../../EServiceShell";
 import FileUploadField, { UploadGrid, UploadSingle } from "../../FileUploadField";
 import type { EServiceModule } from "../../eServiceConfig";
@@ -33,6 +35,7 @@ export default function LicenseEvidencePage({ module }: { module: EServiceModule
   const router = useRouter();
   const [files, setFiles] = useState(() => evidenceDraft);
   const [message, setMessage] = useState("");
+  const [pendingPhoto, setPendingPhoto] = useState<File | null>(null);
   const photo = files.photo;
 
   function chooseFile(id: string, file?: File) {
@@ -42,7 +45,8 @@ export default function LicenseEvidencePage({ module }: { module: EServiceModule
       setMessage(id === "photo" ? "กรุณาเลือกรูป JPG หรือ PNG ขนาดไม่เกิน 10 MB" : "กรุณาเลือกไฟล์ PDF ขนาดไม่เกิน 10 MB");
       return;
     }
-    setFiles((current) => ({ ...current, [id]: file }));
+    if (id === "photo") setPendingPhoto(file);
+    else setFiles((current) => ({ ...current, [id]: file }));
     setMessage("");
   }
 
@@ -69,6 +73,7 @@ export default function LicenseEvidencePage({ module }: { module: EServiceModule
       extra={extra}
       fileName={files[id]?.name}
       previewFile={image ? files[id] : undefined}
+      showDesktopPreview={image}
       accept={image ? ".jpg,.jpeg,.png" : ".pdf"}
       acceptLabel={image ? ".jpg, .png" : ".pdf"}
       onFile={(file) => chooseFile(id, file)}
@@ -85,6 +90,13 @@ export default function LicenseEvidencePage({ module }: { module: EServiceModule
         } },
         { label: "ต่อไป", variant: "primary", onClick: next },
       ]}>
+      {pendingPhoto && <RequestDialog title="รูปภาพบนบัตรประจำตัว" onClose={() => setPendingPhoto(null)}>
+        <h2>รูปภาพบนบัตรประจำตัว</h2>
+        <PhotoCropEditor initialFile={pendingPhoto} onSave={(cropped) => {
+        setFiles((current) => ({ ...current, photo: cropped }));
+        setPendingPhoto(null);
+      }} />
+      </RequestDialog>}
       <div className={styles.form}>
         <section className={styles.panel}>
           <h2>แนบรูปถ่าย</h2>
@@ -97,7 +109,7 @@ export default function LicenseEvidencePage({ module }: { module: EServiceModule
           </div>
           <UploadSingle>{upload("photo", "อัปโหลดไฟล์รูปถ่าย", true)}</UploadSingle>
         </section>
-        <section className={styles.panel}>
+        <section className={`${styles.panel} ${styles.documents}`}>
           <h2>แนบหลักฐาน</h2>
           <UploadGrid>{documents.map(({ id, label, required }) => (
             <Fragment key={id}>{upload(id, label, required, id === "medical" && <a className={styles.download} href="https://www.pharmacycouncil.org/download_file.php?file=E2A7555F7CABD6E31AEF45CB8CDA4999&amp;h=7654&amp;itemid=1180" target="_blank" rel="noopener noreferrer">

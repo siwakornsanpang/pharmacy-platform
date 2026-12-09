@@ -18,22 +18,22 @@ import IdCardApplyPage from "@/components/public/04_service/e-service/pages/phar
 
 type Props = {
   params: Promise<{ slug: string; step: string }>;
-  searchParams: Promise<{ state?: string; submitted?: string; replacement?: string; pickup?: string }>;
+  searchParams: Promise<{ state?: string; submitted?: string; replacement?: string; pickup?: string; requestNo?: string }>;
 };
 
 export default async function EServiceStepPage({ params, searchParams }: Props) {
   const { slug, step } = await params;
-  const { state, submitted, replacement: replacementParam, pickup: pickupParam } = await searchParams;
+  const { state, submitted, replacement: replacementParam, pickup: pickupParam, requestNo } = await searchParams;
   const module = getEServiceModule(slug);
   if (!module || !module.steps.some((page) => page.id === step)) notFound();
   const replacement = slug === "sap-22" && replacementParam === "1";
-  const pickup = slug === "sap-22" && pickupParam === "1";
+  const pickup = (slug === "sap-21" || slug === "sap-22" || slug === "sap-28" || slug === "sap-78") && pickupParam === "1";
 
   if (slug === "sap-46") {
     if (step === "apply") return <Sap46ApplyPage module={module} />;
     if (step === "payment") return <Sap46PaymentPage module={module} />;
     if (step === "detail") return <Sap46ReviewPage module={module} showSubmissionNotice={submitted === "1"} />;
-    if (step === "result") return <Sap46ResultPage module={module} state={parseSap46State(state)} />;
+    if (step === "result") return <Sap46ResultPage module={module} state={parseSap46State(state)} requestNo={requestNo && /^\d{4}\/\d{3}$/.test(requestNo) ? requestNo : undefined} />;
   }
   if (slug === "sap-79") {
     if (step === "apply") return <Sap79ApplyPage module={module} />;
@@ -44,7 +44,7 @@ export default async function EServiceStepPage({ params, searchParams }: Props) 
   if (step === "apply") {
     if (slug === "pharmacist-id-card") return <IdCardApplyPage module={module} />;
     if (slug === "sap-12") return <VerifyMemberPage module={module} />;
-    if (slug === "sap-33" || slug === "sap-28") return <Sap33ApplyPage module={module} />;
+    if (slug === "sap-33" || slug === "sap-28") return <Sap33ApplyPage key={slug} module={module} />;
     if (slug === "sap-78") return <Sap78ApplyPage module={module} />;
     if (slug === "sap-21") return <Sap21ApplyPage module={module} />;
     if (slug === "sap-22") return <Sap22ApplyPage module={module} />;

@@ -3,23 +3,16 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { CircleX, X } from "lucide-react";
+import { useRef, useState } from "react";
 import EServiceShell from "../../EServiceShell";
 import FileUploadField, { UploadGrid, UploadSingle } from "../../FileUploadField";
+import MemberProfileFields from "../../MemberProfileFields";
 import { type EServiceModule } from "../../eServiceConfig";
 import shell from "../../EServiceShell.module.css";
 import styles from "../Sap22ApplyPage.module.css";
 import local from "./Sap21.module.css";
 
 // สภ.21 ใบแทนใบอนุญาต (Figma 366:27836 / S1 589:55297)
-const profile = [
-  ["ชื่อภาษาไทย", "ภก. สมชาย รักชาติ"],
-  ["ชื่อภาษาอังกฤษ", "Mr.Somchai Rakchat"],
-  ["เลขประจำตัวสภ.", "ภ.1234"],
-  ["เลขบัตรประจำตัวประชาชน", "1 5021 31549 878"],
-] as const;
-
 const reasons = [
   ["lost", "สูญหาย"],
   ["damaged", "ชำรุด เสียหายในสาระสำคัญ"],
@@ -58,9 +51,10 @@ function MailingInstructions() {
 export default function Sap21ApplyPage({ module }: { module: EServiceModule }) {
   const router = useRouter();
   const [application, setApplication] = useState(draft);
-  const [nameDialog, setNameDialog] = useState(false);
+  const nameDialog = useRef<HTMLDialogElement>(null);
   const [message, setMessage] = useState("");
   const { reason, otherReason, files } = application;
+  const lost = reason === "lost";
 
   function uploadFile(id: string, file?: File) {
     if (!file) return;
@@ -89,6 +83,7 @@ export default function Sap21ApplyPage({ module }: { module: EServiceModule }) {
       required={required}
       fileName={files[id]?.name}
       previewFile={photo ? files[id] : undefined}
+      showDesktopPreview={photo}
       accept={photo ? ".jpg,.jpeg,.png" : ".pdf"}
       acceptLabel={photo ? ".jpg, .png" : ".pdf"}
       onFile={(file) => uploadFile(id, file)}
@@ -98,16 +93,16 @@ export default function Sap21ApplyPage({ module }: { module: EServiceModule }) {
 
   function goNext() {
     if (reason === "other" && !otherReason.trim()) return setMessage("กรุณาระบุสาเหตุ");
-    if (reason === "lost" && !files.policeReport) return setMessage("กรุณาอัปโหลดหนังสือแจ้งความต่อพนักงานสอบสวน");
+    if (lost && !files.policeReport) return setMessage("กรุณาอัปโหลดหนังสือแจ้งความต่อพนักงานสอบสวน");
     if (!files.photo) return setMessage("กรุณาอัปโหลดไฟล์รูปถ่าย");
-    if (!files.identity) return setMessage("กรุณาแนบสำเนาบัตรประชาชน");
+    if (lost && !files.identity) return setMessage("กรุณาแนบสำเนาบัตรประชาชน");
     draft = application;
     router.push("/service/e-service/sap-21/payment");
   }
 
   return (
     <EServiceShell module={module} activeStep="apply" requestNo={module.requestNo}
-      breadcrumbs={[{ label: "หน้าแรก", href: "/home" }, { label: "งานบริการ", href: "/service" }, { label: module.title }]}
+      breadcrumbs={[{ label: "หน้าแรก", href: "/home" }, { label: "งานบริการ", href: "/service" }, { label: "คำขอขึ้นทะเบียนและขอรับใบอนุญาต" }]}
       footerMeta={{ title: module.title }}
       footerActions={[
         { label: "บันทึกแบบร่าง", variant: "outline", onClick: () => {
@@ -119,32 +114,35 @@ export default function Sap21ApplyPage({ module }: { module: EServiceModule }) {
       <div className={styles.form}>
         <section className={styles.panel}>
           <h2>ข้อมูลส่วนตัว</h2>
-          <dl className={styles.profile}>
-            {profile.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
-          </dl>
+          <MemberProfileFields className={styles.profile} />
         </section>
 
         <section className={styles.panel}>
           <h2 id="sap21-name">ชื่อบนใบแทนใบอนุญาตเป็นผู้ประกอบวิชาชีพเภสัชกรรม</h2>
-          <fieldset className={styles.license} aria-labelledby="sap21-name">
+          <fieldset className={`${styles.license} ${local.license}`} aria-labelledby="sap21-name">
             <label className={styles.choice}><input type="radio" name="sap21-name" checked readOnly />ใช้ชื่อตามทะเบียนเดิม</label>
             {/* เปลี่ยนชื่อต้องยื่น สภ.22 ก่อน จึงแสดงป๊อปอัปแทนการเลือก (Figma 589:56631) */}
-            <label className={styles.choice}><input type="radio" name="sap21-name" checked={false} onChange={() => setNameDialog(true)} />
+            <button type="button" className={`${styles.choice} ${local.nameChange}`} aria-haspopup="dialog"
+              onClick={() => nameDialog.current?.showModal()}>
+              <span className={local.radioMark} aria-hidden="true" />
               เปลี่ยนชื่อตัว ชื่อสกุล เพิ่มยศ หรือเพิ่มอภิไธย
-            </label>
+            </button>
           </fieldset>
         </section>
 
-        <section className={styles.panel}>
+        <section className={`${styles.panel} ${local.reasonPanel}`}>
           <h2 id="sap21-reason">สาเหตุ<span className={`${styles.required} ${local.mobileOnly}`}>*</span></h2>
-          <fieldset className={styles.reasons} aria-labelledby="sap21-reason">
+          <fieldset className={`${styles.reasons} ${local.reasons}`} aria-labelledby="sap21-reason">
             {reasons.map(([id, label]) => <div key={id}>
               <label className={styles.choice}>
                 <input type="radio" name="sap21-reason" checked={reason === id}
-                  onChange={() => setApplication((current) => ({ ...current, reason: id }))} />
+                  onChange={() => {
+                    setApplication((current) => ({ ...current, reason: id }));
+                    setMessage("");
+                  }} />
                 {label}
               </label>
-              {reason === id && <div className={styles.licenseDetail}>
+              {reason === id && <div className={`${styles.licenseDetail} ${local.reasonDetail}`}>
                 {id === "lost" ? (
                   <>
                     <UploadSingle>{uploadField("policeReport", "หนังสือแจ้งความต่อพนักงานสอบสวน", true)}</UploadSingle>
@@ -165,9 +163,9 @@ export default function Sap21ApplyPage({ module }: { module: EServiceModule }) {
           </fieldset>
         </section>
 
-        <section className={`${styles.panel} ${styles.photoPanel}`}>
+        <section className={`${styles.panel} ${styles.photoPanel} ${local.photoPanel}`}>
           <h2>แนบรูปถ่าย</h2>
-          <div className={styles.photoGuide}>
+          <div className={`${styles.photoGuide} ${local.photoGuide}`}>
             <div>
               <p>ข้อควรปฏิบัติในการแนบรูปถ่าย เพื่อติดใบอนุญาตประกอบวิชาชีพเภสัชกรรม</p>
               <ul>{photoRules.map((rule) => <li key={rule}>{rule}</li>)}</ul>
@@ -179,27 +177,28 @@ export default function Sap21ApplyPage({ module }: { module: EServiceModule }) {
           <UploadSingle>{uploadField("photo", "อัปโหลดไฟล์รูปถ่าย", true)}</UploadSingle>
         </section>
 
-        <section className={`${styles.panel} ${styles.evidence}`}>
+        {lost && <section className={`${styles.panel} ${styles.evidence} ${local.evidence}`}>
           <h2>แนบหลักฐาน</h2>
           <UploadGrid>{uploadField("identity", "สำเนาบัตรประชาชน", true)}</UploadGrid>
-        </section>
+        </section>}
         {message && <p role="status" className={styles.notice}>{message}</p>}
       </div>
 
-      {/* desktop: กล่องกลางจอมีปุ่มปิด / mobile: bottom sheet มี ยกเลิก + ยื่นคำขอสภ.22 (Figma 654:50824) */}
-      {nameDialog && <div className={local.overlay} role="dialog" aria-modal="true" aria-labelledby="sap21-name-dialog"
-        onClick={(event) => { if (event.target === event.currentTarget) setNameDialog(false); }}>
-        <div className={`${local.sheet} ThaiFont`}>
-          <button type="button" className={local.close} aria-label="ปิด" onClick={() => setNameDialog(false)}><X size={22} /></button>
-          <CircleX size={46} color="#ed1313" strokeWidth={1.5} aria-hidden />
+      <dialog ref={nameDialog} className={local.dialog} aria-labelledby="sap21-name-dialog"
+        onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>
+        <div className={local.sheet}>
+          <button type="button" className={local.close} aria-label="ปิด" onClick={() => nameDialog.current?.close()}>
+            <Image unoptimized src="/images/public/service/id-card-close.svg" width={32} height={32} alt="" />
+          </button>
+          <Image unoptimized src="/images/public/service/sap21-name-change-error.svg" width={48} height={48} alt="" />
           <h2 id="sap21-name-dialog">ไม่สามารถแก้ไขข้อมูลส่วนตัวได้</h2>
           <p>หากต้องแก้ไข กรุณายื่น สภ.22 คำขอเปลี่ยนชื่อตัว ชื่อสกุล เพิ่มยศ หรือเพิ่มอภิไธย ให้เรียบร้อยก่อน</p>
           <div className={local.sheetActions}>
-            <button type="button" className={`${shell.btnOutline} ${local.cancel}`} onClick={() => setNameDialog(false)}>ยกเลิก</button>
+            <button type="button" className={`${shell.btnOutline} ${local.cancel}`} onClick={() => nameDialog.current?.close()}>ยกเลิก</button>
             <Link className={shell.btnPrimary} href="/service/e-service/sap-22/apply">ยื่นคำขอสภ.22</Link>
           </div>
         </div>
-      </div>}
+      </dialog>
     </EServiceShell>
   );
 }

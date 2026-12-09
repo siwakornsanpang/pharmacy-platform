@@ -1,7 +1,8 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useState, type ReactNode } from "react";
-import { CircleCheck, Trash2, Upload, X } from "lucide-react";
+import { Trash2, X } from "lucide-react";
 import styles from "./FileUploadField.module.css";
 
 /** กริด 2 คอลัมน์ (มือถือ 1 คอลัมน์) ของช่องแนบไฟล์ */
@@ -26,10 +27,9 @@ type Props = {
   required?: boolean;
   /** ชื่อไฟล์ที่แนบแล้ว */
   fileName?: string;
-  /** แสดงป้ายยืนยัน เช่น "ThaiD" เมื่อไฟล์ดึงมาจากระบบ (ลบไม่ได้) */
-  verifiedBy?: string;
   /** ไฟล์รูป (.jpg/.png) ที่จะแสดงตัวอย่างแทนชื่อไฟล์ ใช้กับช่องรูปถ่าย */
   previewFile?: File;
+  showDesktopPreview?: boolean;
   accept?: string;
   acceptLabel?: string;
   onFile?: (file?: File) => void;
@@ -44,8 +44,8 @@ export default function FileUploadField({
   extra,
   required = false,
   fileName,
-  verifiedBy,
   previewFile,
+  showDesktopPreview = false,
   accept = ".pdf",
   acceptLabel = ".pdf",
   onFile,
@@ -67,26 +67,25 @@ export default function FileUploadField({
 
   let slot: ReactNode;
   if (fileName) {
-    // รูปถ่าย: เดสก์ท็อปแสดงแถวชื่อไฟล์เหมือนช่องอื่น มือถือแสดงรูปตัวอย่าง
     slot = (
       <>
-        <div className={`${styles.slot} ${styles.file} ${previewUrl ? styles.desktopOnly : ""}`}>
+        <div className={`${styles.slot} ${styles.file} ${previewUrl ? styles.desktopOnly : ""}`} hidden={Boolean(previewUrl && showDesktopPreview)}>
           <span className={styles.fileName} title={fileName}>{fileName}</span>
-          {verifiedBy ? (
-            <span className={styles.verified}><CircleCheck size={18} aria-hidden /> {verifiedBy}</span>
-          ) : onRemove && (
+          {onRemove && (
             <button type="button" className={styles.remove} aria-label={`ลบไฟล์ ${label}`} onClick={onRemove}>
               <X size={20} aria-hidden />
             </button>
           )}
         </div>
         {previewUrl && (
-          <div className={styles.preview}>
+          <div className={styles.preview} data-desktop={showDesktopPreview || undefined}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={previewUrl} alt="รูปถ่ายที่เลือก" />
             {onRemove && (
               <button type="button" className={styles.remove} aria-label={`ลบรูป ${label}`} onClick={onRemove}>
-                <Trash2 size={18} aria-hidden />
+                {showDesktopPreview ? (
+                  <Image unoptimized src="/images/public/service/sap22-mobile-photo-delete.svg" width={18.458} height={19.9997} alt="" />
+                ) : <Trash2 size={18} aria-hidden />}
               </button>
             )}
           </div>
@@ -112,9 +111,13 @@ export default function FileUploadField({
           aria-describedby={hint ? hintId : undefined}
           aria-required={required || undefined}
           accept={accept}
-          onChange={(event) => onFile?.(event.target.files?.[0])}
+          onChange={(event) => {
+            const file = event.currentTarget.files?.[0];
+            event.currentTarget.value = "";
+            onFile?.(file);
+          }}
         />
-        <Upload size={16} aria-hidden />
+        <Image unoptimized src="/images/public/service/id-card-upload.svg" width={16} height={16} alt="" />
         <span>ลากไฟล์มาวางที่นี่ หรือคลิกเพื่อเพิ่มไฟล์</span>
         <small>Maximum : 10 MB ({acceptLabel})</small>
       </label>

@@ -5,6 +5,7 @@ import { Check, Minus } from "lucide-react";
 import styles from "./EServiceShell.module.css";
 
 type Props = {
+  id?: string;
   checked: boolean;
   indeterminate?: boolean;
   onChange: () => void;
@@ -13,7 +14,7 @@ type Props = {
 
 /** Custom checkbox matching Figma olive check boxes */
 const EsCheckbox = forwardRef<HTMLInputElement, Props>(function EsCheckbox(
-  { checked, indeterminate = false, onChange, "aria-label": ariaLabel },
+  { id, checked, indeterminate = false, onChange, "aria-label": ariaLabel },
   forwardedRef
 ) {
   const localRef = useRef<HTMLInputElement | null>(null);
@@ -32,6 +33,7 @@ const EsCheckbox = forwardRef<HTMLInputElement, Props>(function EsCheckbox(
           else if (forwardedRef) forwardedRef.current = node;
         }}
         type="checkbox"
+        id={id}
         className={styles.checkInput}
         checked={checked}
         onChange={onChange}

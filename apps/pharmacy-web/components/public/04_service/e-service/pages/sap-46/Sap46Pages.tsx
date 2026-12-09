@@ -10,7 +10,6 @@ import {
   CreditCard,
   Hourglass,
   MessageSquareText,
-  MessageSquareWarning,
   ScrollText,
   CircleMinus,
   Upload,
@@ -18,6 +17,7 @@ import {
 } from "lucide-react";
 import EServiceShell from "../../EServiceShell";
 import EsCheckbox from "../../EsCheckbox";
+import MemberProfileFields from "../../MemberProfileFields";
 import PromptPayCard from "../../PromptPayCard";
 import { PromptPayIcon, PaymentMethodCard, ReceiptCard } from "../../PaymentCards";
 import { eServiceHref, type EServiceModule } from "../../eServiceConfig";
@@ -30,25 +30,21 @@ import {
   SAP46_FEE_PER_REQUEST,
   SAP46_FORM,
   SAP46_RESULTS,
+  SAP46_SAMPLE_REQUESTS,
   activityCredits,
   emptyRow,
   formatCredits,
+  loadSap46Draft,
   loadSap46Requests,
   requestNoAt,
   rowMissing,
+  saveSap46Draft,
   saveSap46Requests,
   type Sap46Activity,
   type Sap46Request,
   type Sap46ResultState,
   type Sap46Row,
 } from "./sap46Data";
-
-const profile = [
-  ["ชื่อภาษาไทย", "ภก. สมชาย รักชาติ"],
-  ["ชื่อภาษาอังกฤษ", "Mr.Somchai Rakchat"],
-  ["เลขประจำตัวสภ.", "ภ.1234"],
-  ["เลขบัตรประจำตัวประชาชน", "1 5021 31549 878"],
-] as const;
 
 const money = (value: number) => value.toLocaleString("th-TH", { minimumFractionDigits: 2 });
 const itemLabel = (request: Sap46Request) => `${formatCredits(request.credits)} หน่วยกิต - ${request.title}`;
@@ -67,19 +63,22 @@ function useRequests() {
 const bandRequestNo = (requests: Sap46Request[] | null) => (requests && requests.length === 1 ? requests[0].requestNo : undefined);
 
 function requestCrumbs(module: EServiceModule, requests: Sap46Request[] | null) {
-  return [
+  const serviceCrumbs = [
     { label: "หน้าแรก", href: "/home" },
     { label: "งานบริการ", href: "/service" },
-    { label: "ประวัติการยื่นคำขอ", href: eServiceHref(module.slug, "history") },
-    { label: requests?.length === 1 ? `หมายเลขคำขอ ${requests[0].requestNo}` : SAP46_FORM },
   ];
+  return requests?.length === 1 ? [
+    ...serviceCrumbs,
+    { label: "ประวัติการยื่นคำขอ", href: eServiceHref(module.slug, "history") },
+    { label: `หมายเลขคำขอ ${requests[0].requestNo}` },
+  ] : [...serviceCrumbs, { label: SAP46_FORM }];
 }
 
 /* ------------------------------------------------------------------ S1 */
 
 type Selection = Record<string, Sap46Row[]>;
 
-function UploadButton({ value, onChange, invalid }: { value: string; onChange: (name: string) => void; invalid: boolean }) {
+function UploadButton({ index, value, onChange, invalid }: { index: number; value: string; onChange: (name: string) => void; invalid: boolean }) {
   const input = useRef<HTMLInputElement>(null);
   return (
     <>
@@ -88,6 +87,7 @@ function UploadButton({ value, onChange, invalid }: { value: string; onChange: (
         type="file"
         hidden
         accept=".pdf,.jpg,.jpeg,.png"
+        aria-invalid={invalid || undefined}
         onChange={(event) => onChange(event.target.files?.[0]?.name ?? value)}
       />
       <button
@@ -95,6 +95,7 @@ function UploadButton({ value, onChange, invalid }: { value: string; onChange: (
         className={`${styles.upload} ${value ? styles.uploaded : ""} ${invalid ? styles.invalid : ""} ThaiFont`}
         onClick={() => input.current?.click()}
         title={value || "อัปโหลดหลักฐาน"}
+        aria-label={`อัปโหลดหลักฐานลำดับที่ ${index + 1}${value ? `: ${value}` : ""}`}
       >
         {value ? <CircleCheck size={16} /> : <Upload size={16} />}
         <span>{value || "อัปโหลด"}</span>
@@ -116,7 +117,9 @@ function ActivityRows({
 }) {
   const update = (index: number, key: string, value: string) =>
     onChange(rows.map((row, i) => (i === index ? ({ ...row, [key]: value } as Sap46Row) : row)));
-  const columns = `40px minmax(0, 1fr) ${activity.fields.slice(1).map(() => "minmax(96px, 128px)").join(" ")} minmax(88px, 112px) minmax(120px, 160px) 32px`;
+  const detailColumns = activity.fields.length > 2 ? "minmax(0, 1fr)" : "minmax(0, 1.64fr)";
+  const topicColumn = activity.fields.length > 1 ? "minmax(0, 5fr)" : "minmax(0, 7fr)";
+  const columns = `48px ${topicColumn} ${activity.fields.slice(1).map(() => detailColumns).join(" ")} ${detailColumns} ${activity.fields.length === 3 ? detailColumns : "minmax(0, 1.64fr)"}`;
 
   return (
     <div className={styles.rows}>
@@ -134,7 +137,6 @@ function ActivityRows({
         <span>
           หลักฐาน{activity.evidenceRequired && <em>*</em>}
         </span>
-        <span aria-hidden />
       </div>
       {rows.map((row, index) => (
         <div className={styles.row} key={index} style={{ gridTemplateColumns: columns }}>
@@ -157,6 +159,7 @@ function ActivityRows({
                     placeholder={field.placeholder}
                     aria-label={`${field.label} ลำดับที่ ${index + 1}`}
                     aria-invalid={invalid || undefined}
+                    aria-required={field.required || undefined}
                     onChange={(event) => update(index, field.key, event.target.value)}
                   />
                 ) : (
@@ -164,6 +167,7 @@ function ActivityRows({
                     className={`${styles.input} ${styles.select} ThaiFont`}
                     value={row[field.key] ?? ""}
                     aria-label={`${field.label} ลำดับที่ ${index + 1}`}
+                    aria-required={field.required || undefined}
                     onChange={(event) => update(index, field.key, event.target.value)}
                   >
                     {field.options.map((option) => (
@@ -191,6 +195,7 @@ function ActivityRows({
               หลักฐาน{activity.evidenceRequired && <em>*</em>}
             </span>
             <UploadButton
+              index={index}
               value={row.evidence}
               invalid={showErrors && activity.evidenceRequired && !row.evidence}
               onChange={(name) => update(index, "evidence", name)}
@@ -212,7 +217,7 @@ function ActivityRows({
         </div>
       ))}
       <button type="button" className={`${styles.addRow} ThaiFont`} onClick={() => onChange([...rows, emptyRow(activity)])}>
-        <CirclePlus size={18} /> เพิ่มหลักฐาน
+        <CirclePlus size={24} aria-hidden /> เพิ่มหลักฐาน
       </button>
     </div>
   );
@@ -223,6 +228,10 @@ export function Sap46ApplyPage({ module }: { module: EServiceModule }) {
   const [selection, setSelection] = useState<Selection>({});
   const [showErrors, setShowErrors] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  useEffect(() => {
+    const id = window.setTimeout(() => setSelection(loadSap46Draft()), 0);
+    return () => window.clearTimeout(id);
+  }, []);
 
   const chosen = SAP46_ACTIVITIES.filter((activity) => selection[activity.id]);
   const incomplete = chosen.some((activity) => selection[activity.id].some((row) => rowMissing(activity, row)));
@@ -251,12 +260,14 @@ export function Sap46ApplyPage({ module }: { module: EServiceModule }) {
       setToast("กรุณากรอกข้อมูลที่มีเครื่องหมาย * ให้ครบ");
       return;
     }
-    saveSap46Requests(buildRequests());
+    const requests = buildRequests();
+    saveSap46Requests(requests);
+    saveSap46Draft(requests);
     router.push(eServiceHref(module.slug, "payment"));
   };
 
   const saveDraft = () => {
-    saveSap46Requests(buildRequests());
+    saveSap46Draft(buildRequests());
     setToast("บันทึกแบบร่างแล้ว");
   };
 
@@ -280,14 +291,7 @@ export function Sap46ApplyPage({ module }: { module: EServiceModule }) {
       <div className={`${styles.stack} ThaiFont`}>
         <section className={styles.panel} aria-labelledby="sap46-profile">
           <h2 id="sap46-profile">ข้อมูลส่วนตัว</h2>
-          <dl className={styles.profile}>
-            {profile.map(([label, value]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
+          <MemberProfileFields className={styles.profile} />
         </section>
 
         <section className={styles.panel} aria-labelledby="sap46-activities">
@@ -304,12 +308,12 @@ export function Sap46ApplyPage({ module }: { module: EServiceModule }) {
               return (
                 <li key={activity.id} className={`${styles.activity} ${open ? styles.activityOpen : ""}`}>
                   <div className={styles.activityHead}>
-                    <label className={styles.activityTitle}>
-                      <EsCheckbox checked={open} onChange={() => toggle(activity)} aria-label={`เลือกกิจกรรม ${activity.no}`} />
-                      <span>
+                    <div className={styles.activityTitle}>
+                      <EsCheckbox id={`sap46-${activity.id}`} checked={open} onChange={() => toggle(activity)} aria-label={`${activity.no}. ${activity.title}`} />
+                      <label htmlFor={`sap46-${activity.id}`}>
                         {activity.no}. {activity.title}
-                      </span>
-                    </label>
+                      </label>
+                    </div>
                     {open && <strong className={styles.credits}>{formatCredits(activityCredits(activity, rows))} หน่วยกิต</strong>}
                   </div>
                   {open && (
@@ -354,17 +358,17 @@ export function Sap46ApplyPage({ module }: { module: EServiceModule }) {
 
 function RequestCard({ request, withPrice, withFees }: { request: Sap46Request; withPrice: boolean; withFees?: boolean }) {
   return (
-    <section className={shell.card}>
+    <section className={`${shell.card} ${styles.requestCard}`}>
       <h2 className={`${shell.cardTitle} ThaiFont`}>
-        <ScrollText size={18} color="#686804" /> หมายเลขคำขอ {request.requestNo}
+        <ScrollText size={24} color="#686805" strokeWidth={1.5} aria-hidden /> หมายเลขคำขอ {request.requestNo}
       </h2>
-      <div className={shell.tableWrap} style={{ marginTop: "0.75rem" }}>
+      <div className={shell.tableWrap}>
         <table className={`${shell.table} ${styles.itemsTable}`}>
           <thead>
             <tr className="ThaiFont">
               <th>รายการ</th>
-              <th style={{ width: 90, textAlign: withPrice ? "center" : "right" }}>จำนวน</th>
-              {withPrice && <th style={{ width: 120, textAlign: "right" }}>ราคา</th>}
+              <th className={styles.quantity}>จำนวน</th>
+              {withPrice && <th className={styles.price}>ราคา</th>}
             </tr>
           </thead>
           <tbody>
@@ -373,37 +377,35 @@ function RequestCard({ request, withPrice, withFees }: { request: Sap46Request; 
             </tr>
             <tr className="ThaiFont">
               <td className={styles.muted}>{itemLabel(request)}</td>
-              <td style={{ textAlign: withPrice ? "center" : "right" }}>1</td>
-              {withPrice && <td style={{ textAlign: "right" }}>{money(SAP46_FEE_PER_REQUEST)}</td>}
+              <td className={styles.quantity}>1</td>
+              {withPrice && <td className={styles.price}>{money(SAP46_FEE_PER_REQUEST)}</td>}
             </tr>
             {withFees && (
               <>
                 <tr aria-hidden>
                   <td colSpan={3} className={shell.paySepCell} />
                 </tr>
-                <tr className="ThaiFont">
+                <tr className={`ThaiFont ${styles.feeRow}`}>
                   <td>ค่าธรรมเนียม</td>
-                  <td style={{ textAlign: "center" }}>1</td>
-                  <td style={{ textAlign: "right" }}>{money(0)}</td>
+                  <td className={styles.quantity}>1</td>
+                  <td className={styles.price}>{money(0)}</td>
                 </tr>
-                <tr className="ThaiFont">
+                <tr className={`ThaiFont ${styles.feeRow}`}>
                   <td>ค่าจัดส่ง</td>
-                  <td style={{ textAlign: "center" }}>1</td>
-                  <td style={{ textAlign: "right" }}>{money(0)}</td>
-                </tr>
-                <tr className={`${shell.payTotalRow} ThaiFont`}>
-                  <td colSpan={2}>
-                    <strong>ยอดชำระรวม</strong>
-                  </td>
-                  <td style={{ textAlign: "right" }}>
-                    <strong>{money(SAP46_FEE_PER_REQUEST)}</strong>
-                  </td>
+                  <td className={styles.quantity}>1</td>
+                  <td className={styles.price}>{money(0)}</td>
                 </tr>
               </>
             )}
           </tbody>
         </table>
       </div>
+      {withFees && (
+        <p className={`${styles.requestTotal} ThaiFont`}>
+          <span>ยอดชำระรวม</span>
+          <span>{money(SAP46_FEE_PER_REQUEST)}</span>
+        </p>
+      )}
     </section>
   );
 }
@@ -431,10 +433,13 @@ export function Sap46PaymentPage({ module }: { module: EServiceModule }) {
       return () => window.clearTimeout(t);
     }
     if (phase === "success") {
-      const t = window.setTimeout(() => router.push(eServiceHref(module.slug, "detail", { submitted: true })), 1600);
+      const t = window.setTimeout(() => {
+        if (requests) saveSap46Requests(requests);
+        router.push(eServiceHref(module.slug, "detail", { submitted: true }));
+      }, 1600);
       return () => window.clearTimeout(t);
     }
-  }, [phase, module.slug, router]);
+  }, [phase, module.slug, requests, router]);
 
   const [receipt, setReceipt] = useState(MOCK_PHARMACIST_RECEIPT);
   const [editingReceipt, setEditingReceipt] = useState(false);
@@ -444,7 +449,7 @@ export function Sap46PaymentPage({ module }: { module: EServiceModule }) {
       <EServiceShell
         module={module}
         activeStep="payment"
-        requestNo={bandRequestNo(requests)}
+        requestNo={requests?.[0]?.requestNo}
         breadcrumbs={[
           { label: "หน้าแรก", href: "/home" },
           { label: "งานบริการ", href: "/service" },
@@ -452,7 +457,10 @@ export function Sap46PaymentPage({ module }: { module: EServiceModule }) {
         ]}
         footerMeta={{ title: module.title }}
         footerActions={[
-          { label: "บันทึกแบบร่าง", variant: "outline", onClick: () => setToast("บันทึกแบบร่างแล้ว"), disabled: phase !== "form" },
+          { label: "บันทึกแบบร่าง", variant: "outline", onClick: () => {
+            if (requests) saveSap46Draft(requests);
+            setToast("บันทึกแบบร่างแล้ว");
+          }, disabled: phase !== "form" || !requests },
           { label: "ชำระเงิน", variant: "primary", onClick: () => setPhase("qr"), disabled: phase !== "form" || !requests },
         ]}
       >
@@ -460,18 +468,13 @@ export function Sap46PaymentPage({ module }: { module: EServiceModule }) {
         {phase !== "form" ? (
           <PromptPayCard seconds={seconds} />
         ) : (
-          <>
+          <div className={styles.paymentStack}>
             {/* แยกหมายเลขคำขอต่อหัวข้อตั้งแต่หน้าชำระเงิน (Figma note 408:25027) */}
             {requests?.map((request) => <RequestCard key={request.requestNo} request={request} withPrice withFees />)}
-            {requests && requests.length > 1 && (
-              <p className={`${styles.grandTotal} ThaiFont`}>
-                ยอดชำระรวมทั้งหมด {requests.length} คำขอ <strong>{money(requests.length * SAP46_FEE_PER_REQUEST)} บาท</strong>
-              </p>
-            )}
             <PaymentMethodCard />
             {/* Figma: นิติบุคคลเป็นสถานะปิดใช้สำหรับ สภ.46 */}
             <ReceiptCard mode="pharmacist" pharmacist={receipt} onEdit={() => setEditingReceipt(true)} />
-          </>
+          </div>
         )}
       </EServiceShell>
 
@@ -517,14 +520,14 @@ function PaymentInfo({ total }: { total: number }) {
   return (
     <section className={shell.card}>
       <h2 className={`${shell.cardTitle} ThaiFont`}>
-        <CreditCard size={18} color="#686804" /> ข้อมูลชำระเงิน
+        <CreditCard size={24} strokeWidth={1.5} color="#686805" aria-hidden /> ข้อมูลชำระเงิน
       </h2>
       <dl className={`${styles.payInfo} ThaiFont`}>
         <dt>ยอดชำระเงิน :</dt>
         <dd>{total.toLocaleString("th-TH")} บาท</dd>
         <dt>ช่องทางชำระเงิน :</dt>
         <dd>
-          <PromptPayIcon size={28} /> QR Prompt Pay
+          <PromptPayIcon size={24} /> QR Prompt Pay
         </dd>
         <dt>เวลาชำระเงิน :</dt>
         <dd>{SAP46_RESULTS.paidAt}</dd>
@@ -547,75 +550,62 @@ export function Sap46ReviewPage({ module, showSubmissionNotice = false }: { modu
   return (
     <EServiceShell module={module} activeStep="detail" requestNo={bandRequestNo(requests)} breadcrumbs={requestCrumbs(module, requests)}>
       {notice && <ToastBanner mobileFlow message="ชำระเงินสำเร็จ · รอดำเนินการภายใน 2-3 วัน" onDone={() => setNotice(false)} />}
-      <div className={`${shell.statusBanner} ThaiFont`}>
-        <Hourglass size={18} color="#c47a12" /> กำลังดำเนินการ ใช้เวลาดำเนินการ 2-3 วัน
-      </div>
-      {requests?.map((request) => (
-        <RequestCard key={request.requestNo} request={request} withPrice={requests.length > 1} />
-      ))}
-      {requests && <PaymentInfo total={requests.length * SAP46_FEE_PER_REQUEST} />}
-      <div className={styles.actions}>
+      <div className={`${styles.reviewStack} ThaiFont`}>
+        <p className={styles.reviewStatus} role="status">
+          <Hourglass size={24} strokeWidth={1.5} color="#ff8d28" aria-hidden /> กำลังดำเนินการ ใช้เวลาดำเนินการ 2-3 วัน
+        </p>
+        {requests?.map((request) => (
+          <RequestCard key={request.requestNo} request={request} withPrice={requests.length > 1} />
+        ))}
+        {requests && <PaymentInfo total={requests.length * SAP46_FEE_PER_REQUEST} />}
         <HistoryButton module={module} />
-        <Link href={eServiceHref(module.slug, "result")} className={`${shell.btnGhost} ThaiFont`}>
-          ตัวอย่างหน้า ผลการดำเนินการ
-        </Link>
       </div>
     </EServiceShell>
   );
 }
 
 
-const RESULT_STATES: { id: Sap46ResultState; label: string }[] = [
-  { id: "approved", label: "ผ่าน" },
-  { id: "partial", label: "ผ่าน + ได้ไม่ครบ" },
-  { id: "rejected", label: "ไม่ผ่าน" },
-];
-
-export function Sap46ResultPage({ module, state }: { module: EServiceModule; state: Sap46ResultState }) {
+export function Sap46ResultPage({ module, state, requestNo }: { module: EServiceModule; state: Sap46ResultState; requestNo?: string }) {
   const all = useRequests();
-  // ผลพิจารณาเป็นของคำขอเดียว (1 กิจกรรม = 1 หมายเลข) แสดงคำขอแรกเป็นตัวอย่าง
-  const request = all?.[0] ?? null;
+  const request = all && (requestNo
+    ? all.find((item) => item.requestNo === requestNo) ?? { ...SAP46_SAMPLE_REQUESTS[0], requestNo }
+    : all[0]);
   const requests = request ? [request] : null;
   const requested = request?.credits ?? 0;
-  // ได้ไม่ครบ: ต่ำกว่าที่ขอเสมอ (ตัวอย่าง Figma ขอ 5 ได้ 4)
-  const awarded = state === "partial" ? Math.max(0.5, Math.min(SAP46_RESULTS.partial.credits, requested - 1)) : requested;
+  const awarded = state === "partial" ? Math.max(0, Math.min(SAP46_RESULTS.partial.credits, requested - 1)) : requested;
+  const remark = state === "rejected" ? {
+    title: "คำขอรับรองหน่วยของคุณไม่ผ่านการพิจารณา เนื่องจาก",
+    text: SAP46_RESULTS.rejected.reason,
+  } : state === "partial" ? {
+    title: "ความเห็นคณะกรรมการ",
+    text: SAP46_RESULTS.partial.remark,
+  } : null;
 
   return (
     <EServiceShell module={module} activeStep="result" requestNo={request?.requestNo} breadcrumbs={requestCrumbs(module, requests)}>
-      {request && (
-        <>
+      <div className={`${styles.reviewStack} ThaiFont`}>
+        {request && <>
           <div className={`${styles.result} ThaiFont`} role="status">
             {state === "rejected" ? (
               <strong className={styles.rejected}>
-                <XCircle size={30} /> ไม่ผ่านการพิจารณา
+                <XCircle size={36} strokeWidth={1.5} aria-hidden /> ไม่ผ่านการพิจารณา
               </strong>
             ) : (
               <>
-                <span>จำนวนหน่วยกิตที่ได้รับ{state === "partial" && ` (ขอ ${formatCredits(requested)} หน่วยกิต)`}</span>
+                <span>จำนวนหน่วยกิตที่ได้รับ</span>
                 <strong className={styles.approved}>
-                  <CheckCircle2 size={30} /> {formatCredits(awarded)} หน่วยกิต
+                  <CheckCircle2 size={36} strokeWidth={1.5} aria-hidden /> {formatCredits(awarded)} หน่วยกิต
                 </strong>
               </>
             )}
           </div>
 
-          {/* กล่องความเห็น: ผ่าน = เขียว, ไม่ผ่าน = แดง พร้อมวันที่พิจารณา (Figma note 409:32563) */}
-          {state === "partial" && (
-            <section className={`${styles.remark} ${styles.remarkOk} ThaiFont`}>
-              <MessageSquareText size={20} />
+          {remark && (
+            <section className={`${shell.card} ${styles.remark} ${state === "rejected" ? styles.remarkBad : styles.remarkOk}`}>
+              <span className={styles.remarkIcon}><MessageSquareText size={24} strokeWidth={1.5} aria-hidden /></span>
               <div>
-                <strong>ความเห็นคณะกรรมการ</strong>
-                <p>{SAP46_RESULTS.partial.remark}</p>
-              </div>
-              <span className={styles.reviewedOn}>วันที่พิจารณา: {SAP46_RESULTS.reviewedOn}</span>
-            </section>
-          )}
-          {state === "rejected" && (
-            <section className={`${styles.remark} ${styles.remarkBad} ThaiFont`}>
-              <MessageSquareWarning size={20} />
-              <div>
-                <strong>คำขอรับรองหน่วยของคุณไม่ผ่านการพิจารณา เนื่องจาก</strong>
-                <p>{SAP46_RESULTS.rejected.reason}</p>
+                <h2>{remark.title}</h2>
+                <p>{remark.text}</p>
               </div>
               <span className={styles.reviewedOn}>วันที่พิจารณา: {SAP46_RESULTS.reviewedOn}</span>
             </section>
@@ -623,15 +613,8 @@ export function Sap46ResultPage({ module, state }: { module: EServiceModule; sta
 
           <RequestCard request={request} withPrice={false} />
           <PaymentInfo total={SAP46_FEE_PER_REQUEST} />
-        </>
-      )}
-      <div className={styles.actions}>
+        </>}
         <HistoryButton module={module} />
-        {RESULT_STATES.filter((item) => item.id !== state).map((item) => (
-          <Link key={item.id} href={eServiceHref(module.slug, "result", { state: item.id === "approved" ? undefined : item.id })} className={`${shell.btnGhost} ThaiFont`}>
-            ตัวอย่างหน้า {item.label}
-          </Link>
-        ))}
       </div>
     </EServiceShell>
   );

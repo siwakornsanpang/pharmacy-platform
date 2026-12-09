@@ -380,3 +380,19 @@
         display: none; /* Hide ID on very small screens to save space */
     }
 }
+
+@media (min-width: 641px) {
+    .navbar:is([data-service="sap-12"], [data-service="sap-21"], [data-service="sap-28"], [data-service="sap-46"], [data-service="sap-78"], [data-service="sap-79"]) {
+        .topBanner {
+            min-height: 88px;
+            padding-inline: clamp(24px, 4.17vw, 60px);
+            font-family: "IBM Plex Sans Thai", sans-serif;
+        }
+        .topBanner .brandTitle { font-size: 20px; line-height: 30px; font-weight: 700; letter-spacing: normal; }
+        .topBanner .brandSubtitle { font-size: 14px; }
+        .topBanner .systemName { font-size: 18px; font-weight: 500; }
+        .topBanner .userGreeting { font-size: 16px; font-weight: 600; }
+        .topBanner .userID { font-size: 14px; }
+        .topBanner .logoutBtn { font: 500 16px/24px "IBM Plex Sans Thai", sans-serif; }
+    }
+}

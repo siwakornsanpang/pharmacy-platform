@@ -1,29 +1,190 @@
-.mobileOnly { display: none; }
+.mobileOnly {
+  display: none;
+}
 
-/* ป๊อปอัป "ไม่สามารถแก้ไขข้อมูลส่วนตัวได้" */
-.overlay {
-  position: fixed; inset: 0; z-index: 1000;
-  display: grid; place-items: center; padding: 14px;
-  background: rgb(20 20 10 / 45%);
+.reasonPanel {
+  gap: 16px;
 }
+
+.reasonPanel,
+.photoPanel,
+.evidence {
+  box-shadow: 0 4px 8px rgb(0 0 0 / 16%);
+}
+
+.reasons {
+  gap: 8px;
+  padding-inline-start: 0;
+}
+
+.license > *,
+.reasons label:has(input[type="radio"]) {
+  gap: 10px;
+  min-height: 36px;
+  padding: 4px 16px 4px 6px;
+}
+
+.license input[type="radio"],
+.reasons input[type="radio"],
+.radioMark {
+  appearance: none;
+  margin: 2px 0 0;
+  background-color: #fff;
+  border: 2px solid #afb1b6;
+  border-radius: 50%;
+}
+
+.radioMark {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+.nameChange {
+  color: inherit;
+  background: none;
+  border: 0;
+  font: inherit;
+  text-align: start;
+}
+
+.license input[type="radio"]:checked,
+.reasons input[type="radio"]:checked {
+  border: 0;
+  background: url("/images/public/service/id-card-radio.svg") center no-repeat;
+}
+
+.reasonDetail {
+  margin: 0 0 0 36px;
+}
+
+.photoGuide {
+  grid-template-columns: minmax(0, min(632px, 55%)) minmax(0, 1fr);
+  gap: min(60px, 6%);
+}
+
+.photoGuide img {
+  margin-inline: 0;
+}
+
+.photoGuide ul {
+  padding-inline-start: 54px;
+}
+
+.dialog {
+  width: min(450px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  margin: auto;
+  padding: 0;
+  color: #101010;
+  background: #fff;
+  border: 0;
+  border-radius: 16px;
+  box-shadow: 0 0 8px rgb(0 90 238 / 20%);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 25%);
+}
+
 .sheet {
-  position: relative; display: grid; justify-items: center; gap: 12px;
-  width: min(450px, 100%); max-height: calc(100dvh - 28px); overflow: auto;
-  padding: 40px 24px 24px; border-radius: 16px; background: #fff; text-align: center; color: #101010;
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  padding: 24px;
+  text-align: center;
+  font: var(--es-body1);
 }
-.sheet h2 { margin: 0; font-size: 18px; font-weight: 600; line-height: 28px; }
-.sheet p { margin: 0 0 8px; line-height: 24px; }
-.close { position: absolute; top: 14px; right: 14px; padding: 4px; border: 0; background: none; color: #565e68; cursor: pointer; }
-.sheetActions { display: flex; gap: 12px; width: 100%; }
-.sheetActions > * { flex: 1 1 0; min-height: 48px; }
-.cancel { display: none; }
+
+.sheet h2 {
+  margin: 0;
+  font: var(--es-h3);
+}
+
+.sheet p {
+  margin: 0;
+}
+
+.close {
+  justify-self: end;
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.sheetActions {
+  display: flex;
+  gap: 16px;
+  width: 100%;
+}
+
+dialog.dialog .sheet .sheetActions > * {
+  flex: 1 1 0;
+  min-height: 56px;
+  font: var(--es-h3);
+}
+
+.cancel {
+  display: none;
+}
 
 @media (max-width: 640px) {
-  .mobileOnly { display: inline; }
-  .overlay { place-items: end stretch; padding: 0; }
-  .sheet { width: 100%; padding: 24px 16px calc(16px + env(safe-area-inset-bottom)); border-radius: 16px 16px 0 0; }
-  .sheet h2 { font-size: 16px; line-height: 24px; }
-  .close { display: none; }
-  .cancel { display: inline-flex; }
-  .sheetActions > * { min-height: 40px; }
+  .mobileOnly {
+    display: inline;
+  }
+
+  .license {
+    gap: 16px;
+  }
+
+  .license > * {
+    font-size: 18px;
+    line-height: 28px;
+  }
+
+  .reasonDetail {
+    margin-inline-start: min(36px, 13%);
+  }
+
+  .photoGuide {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .photoGuide ul {
+    padding-inline-start: 24px;
+  }
+
+  .dialog {
+    width: 100%;
+    max-width: none;
+    margin: auto 0 0;
+  }
+
+  .sheet {
+    padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
+  }
+
+  .sheet h2 {
+    font: var(--es-h4);
+  }
+
+  .sheet p {
+    text-align: start;
+  }
+
+  .close {
+    display: none;
+  }
+
+  .cancel {
+    display: inline-flex;
+  }
+
+  dialog.dialog .sheet .sheetActions > * {
+    min-height: 44px;
+    padding: 10px 12px;
+    font: var(--es-h4);
+  }
 }

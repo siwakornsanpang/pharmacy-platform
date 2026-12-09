@@ -1,12 +1,15 @@
-.reasons { display: grid; gap: 12px; margin: 0; padding: 0; border: 0; }
+.reasons { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
 .reasons > div { display: grid; gap: 8px; }
-.check { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; line-height: 24px; }
-.check input { flex: none; width: 18px; height: 18px; margin-top: 3px; accent-color: #686805; }
-.note { width: min(100%, 460px); }
+.reasonPanel { gap: 16px; }
+.evidencePanel { gap: 28px; }
+.check { display: flex; min-height: 36px; align-items: center; gap: 8px; font: var(--es-body1); }
+.check label { cursor: pointer; }
+.note { width: min(100%, 550px); min-height: 48px; }
 .note:disabled { background: #fafafa; }
 .mobileOnly { display: none; }
 
 @media (max-width: 640px) {
+  .evidencePanel { gap: 16px; }
   .mobileOnly { display: inline; }
   .reasons { gap: 10px; }
   .note { width: 100%; }

@@ -4,6 +4,7 @@ export type CourseRow = {
   branch: string;
   batch: string;
   date: string;
+  requestNumber?: number;
 };
 
 export type HistoryRow = {
@@ -23,7 +24,6 @@ export type HistoryRow = {
 export const MOCK_COURSES: (CourseRow & {
   firstDate: string;
   lastDate: string;
-  requestNumber?: number;
 })[] = [
   {
     id: "c1",
@@ -491,7 +491,7 @@ export const SAP46_HISTORY_ROWS: HistoryRow[] = [
     processStatus: "ดำเนินการสำเร็จ",
     processTone: "success",
     moduleSlug: "sap-46",
-    href: "/service/e-service/sap-46/result",
+    href: "/service/e-service/sap-46/result?requestNo=2569%2F009",
   },
   {
     id: "sap46-010",
@@ -503,7 +503,7 @@ export const SAP46_HISTORY_ROWS: HistoryRow[] = [
     processStatus: "ไม่อนุมัติ",
     processTone: "danger",
     moduleSlug: "sap-46",
-    href: "/service/e-service/sap-46/result?state=rejected",
+    href: "/service/e-service/sap-46/result?state=rejected&requestNo=2569%2F010",
   },
 ];
 
