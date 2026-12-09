@@ -128,13 +128,15 @@ function AddressFieldGrid({
 export function Overlay({
   children,
   onClose,
+  maxWidth,
 }: {
   children: React.ReactNode;
   onClose?: () => void;
+  maxWidth?: number;
 }) {
   return (
     <div className={styles.overlay} role="dialog" aria-modal="true">
-      <div className={styles.modalWide}>
+      <div className={styles.modalWide} style={maxWidth ? { maxWidth } : undefined}>
         {onClose && (
           <button
             type="button"

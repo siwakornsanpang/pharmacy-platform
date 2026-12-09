@@ -1,4 +1,6 @@
-.page {
+/* โทเคนสีใช้ทั้งในหน้าและในป๊อปอัป (.overlay อยู่นอก .page) */
+.page,
+.overlay {
   --es-olive: #686804;
   --es-olive-dark: #555500;
   --es-olive-soft: #f4f4e8;
@@ -14,6 +16,9 @@
   --es-warning-bg: #fff4e0;
   --es-neutral: #5b5b5b;
   --es-neutral-bg: #efefef;
+}
+
+.page {
   min-height: 70vh;
   background: #f4f4f0;
   padding-bottom: 0;
@@ -183,30 +188,30 @@
 .idCardHistory { margin-bottom: 28px; }
 .mobileOnlyFooter { display: none; }
 
-.page:is([data-service="sap-22"], [data-service="sap-33"]) {
+.page[data-mobile-request] {
   background: #fcfcfc;
   font-family: "IBM Plex Sans Thai", var(--font-kanit), sans-serif;
 }
 
-.page:is([data-service="sap-22"], [data-service="sap-33"]) :global(.ThaiFont) { font-family: inherit; }
+.page[data-mobile-request] :global(.ThaiFont) { font-family: inherit; }
 
 @media (min-width: 641px) {
-  .page:is([data-service="sap-22"], [data-service="sap-33"]) :is(.body, .titleInner, .breadcrumb, .footerInner) { width: min(83.333%, 1200px); }
-  .page:is([data-service="sap-22"], [data-service="sap-33"]) .breadcrumb { margin-top: 32px; }
-  .page:is([data-service="sap-22"], [data-service="sap-33"]) .titleBand { margin-top: 24px; }
-  .page:is([data-service="sap-22"], [data-service="sap-33"]) .titleInner { min-height: 72px; padding: 12px 24px; background: #f2f1e4; }
-  .page:is([data-service="sap-22"], [data-service="sap-33"]) .formCode { margin-inline-end: 12px; white-space: nowrap; }
-  .page:is([data-service="sap-22"], [data-service="sap-33"]) .title { color: #686805; }
-  .page:is([data-service="sap-22"], [data-service="sap-33"]) .body { margin-top: 24px; }
-  .page:is([data-service="sap-22"], [data-service="sap-33"]) .stepper { margin: 0 auto 32px; max-width: 640px; min-height: 84px; }
-  .page:is([data-service="sap-22"], [data-service="sap-33"]) .stepItem { position: relative; justify-content: center; }
-  .page:is([data-service="sap-22"], [data-service="sap-33"]) .stepNode { width: 100%; gap: 12px; z-index: 1; }
-  .page:is([data-service="sap-22"], [data-service="sap-33"]) .stepCircle { width: 40px; height: 40px; font: var(--es-body2); font-weight: 500; }
-  .page:is([data-service="sap-22"], [data-service="sap-33"]) .stepLine { position: absolute; top: 19px; left: 50%; width: 100%; height: 3px; margin: 0; }
-  .page:is([data-service="sap-22"], [data-service="sap-33"]) .footerInner { min-height: 104px; }
-  .page:is([data-service="sap-22"], [data-service="sap-33"]) .footerActions { gap: 20px; }
-  .page:is([data-service="sap-22"], [data-service="sap-33"]) .footerActions > * { min-width: clamp(132px, 14vw, 200px); min-height: 56px; }
-  .page:is([data-service="sap-22"], [data-service="sap-33"]) .card { padding: 24px; border: 0; border-radius: 24px; box-shadow: 0 4px 16px #68680529; }
+  .page[data-mobile-request] :is(.body, .titleInner, .breadcrumb, .footerInner) { width: min(83.333%, 1200px); }
+  .page[data-mobile-request] .breadcrumb { margin-top: 32px; }
+  .page[data-mobile-request] .titleBand { margin-top: 24px; }
+  .page[data-mobile-request] .titleInner { min-height: 72px; padding: 12px 24px; background: #f2f1e4; }
+  .page[data-mobile-request] .formCode { margin-inline-end: 12px; white-space: nowrap; }
+  .page[data-mobile-request] .title { color: #686805; }
+  .page[data-mobile-request] .body { margin-top: 24px; }
+  .page[data-mobile-request] .stepper { margin: 0 auto 32px; max-width: 640px; min-height: 84px; }
+  .page[data-mobile-request] .stepItem { position: relative; justify-content: center; }
+  .page[data-mobile-request] .stepNode { width: 100%; gap: 12px; z-index: 1; }
+  .page[data-mobile-request] .stepCircle { width: 40px; height: 40px; font: var(--es-body2); font-weight: 500; }
+  .page[data-mobile-request] .stepLine { position: absolute; top: 19px; left: 50%; width: 100%; height: 3px; margin: 0; }
+  .page[data-mobile-request] .footerInner { min-height: 104px; }
+  .page[data-mobile-request] .footerActions { gap: 20px; }
+  .page[data-mobile-request] .footerActions > * { min-width: clamp(132px, 14vw, 200px); min-height: 56px; }
+  .page[data-mobile-request] .card { padding: 24px; border: 0; border-radius: 24px; box-shadow: 0 4px 16px #68680529; }
 }
 
 @media (max-width: 640px) {
@@ -305,8 +310,8 @@
   .page[data-compact-flow] .footerActions :is(.btnGhost, .btnOutline) { border: 1px solid #686805; color: #686805; }
   .page[data-compact-flow] .mobileOnlyFooter { display: block; }
   .page[data-compact-flow] .idCardHistory { display: none; }
-  .page:is([data-service="sap-22"], [data-service="sap-33"]) .titleInner { background: #f2f1e4; }
-  .page:is([data-service="sap-22"], [data-service="sap-33"], [data-service="pharmacist-id-card"]) .card { border: 0; box-shadow: 0 4px 16px #68680529; }
+  .page[data-mobile-request] .titleInner { background: #f2f1e4; }
+  .page:is([data-mobile-request], [data-service="pharmacist-id-card"]) .card { border: 0; box-shadow: 0 4px 16px #68680529; }
   .page[data-service="sap-12"][data-step="detail"] .footerActions > :nth-child(2),
   .page[data-service="sap-12"][data-step="detail"] .cardHead > .linkBtn { display: none; }
   .page[data-compact-flow] :is(.statusBanner, .deliveryStatusTitle) { text-align: center; color: #101010; font-size: 16px; font-weight: 500; }
@@ -1556,26 +1561,40 @@
 
 .pagination {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
-  gap: 0.4rem;
+  gap: 8px;
   margin-top: 1.1rem;
 }
 
+/* ตัวแบ่งหน้าตามภาพที่ผู้ใช้ให้: ‹ Back | 1 2 3 | Next › */
 .pageBtn {
-  min-width: 36px;
-  height: 36px;
-  border-radius: 8px;
-  border: 1px solid #d7d7c4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 6px;
+  border: 1px solid #d0d5dd;
   background: #fff;
+  color: #101828;
+  font: 400 16px/24px "Inter", "IBM Plex Sans Thai", sans-serif;
   cursor: pointer;
-  font: inherit;
 }
+
+.pageBtn:hover:not(:disabled):not(.pageBtnActive) { background: #f9fafb; }
+.pageBtn:disabled { color: #98a2b3; cursor: not-allowed; }
 
 .pageBtnActive {
   background: var(--es-olive);
   border-color: var(--es-olive);
   color: #fff;
+  font-weight: 700;
 }
+
+.pageNav { padding: 0 14px; }
 
 @media (max-width: 900px) {
   .hubGrid {
@@ -1662,8 +1681,8 @@
 }
 
 @media (min-width: 641px) {
-  .page:is([data-service="sap-22"], [data-service="sap-33"]) :is(.requestNo, .stepLabel, .footerMeta strong, .footerActions > *) { font: var(--es-h3); }
-  .page:is([data-service="sap-22"], [data-service="sap-33"]):has(.footerBar) .body { padding-bottom: 128px; }
+  .page[data-mobile-request] :is(.requestNo, .stepLabel, .footerMeta strong, .footerActions > *) { font: var(--es-h3); }
+  .page[data-mobile-request]:has(.footerBar) .body { padding-bottom: 128px; }
 }
 
 @media (max-width: 640px) {
@@ -1722,7 +1741,7 @@
   .page[data-mobile-request] .promptPayHeadMark {
     width: 24px;
     height: 24px;
-    background: url("/images/public/service/id-card-promptpay.png") center / contain no-repeat;
+    background: url("/images/public/service/qr-promptpay.png") center / contain no-repeat;
     color: transparent;
   }
   .page[data-mobile-request] .payCountdown { margin: 16px 0; color: #101010; font: var(--es-body1); }
@@ -1749,4 +1768,22 @@
   .page[data-mobile-request] .statusHero { display: grid; justify-items: center; gap: 12px; padding: 0; }
   .page[data-mobile-request] .statusHero h2 { font: var(--es-h3); margin: 0; }
   .page[data-mobile-request] .statusHero p { font: var(--es-body1); }
+}
+
+.payWithIcon { display: inline-flex; align-items: center; gap: 8px; }
+
+/* ผลพิจารณาในขั้นดำเนินการ (อนุญาต / ไม่อนุญาต) — สภ.78 */
+.decision { display: grid; justify-items: center; gap: 12px; margin: 0 0 24px; text-align: center; }
+.decision strong { font-size: 18px; font-weight: 600; line-height: 28px; color: #101010; }
+.decisionNote { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 12px; align-items: start; }
+.decisionNote p { margin: 4px 0 0; }
+.decisionNote strong { font-weight: 500; }
+.decisionDate { white-space: nowrap; }
+@media (max-width: 640px) {
+  .decision strong { font-size: 16px; line-height: 24px; }
+  .decisionNote { grid-template-columns: auto minmax(0, 1fr); }
+  .decisionDate { grid-column: 2; grid-row: 2; white-space: normal; }
+  .decisionNote > div { display: contents; }
+  .decisionNote > div > strong { grid-column: 2; grid-row: 1; }
+  .decisionNote > div > p { grid-column: 1 / -1; grid-row: 3; margin-top: 8px; }
 }

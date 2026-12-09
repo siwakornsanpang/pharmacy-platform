@@ -1,3 +1,4 @@
+import { getCourseFlow } from "./courseFlows";
 import { CourseRow, MOCK_COURSES, paymentLines } from "./mockData";
 
 export const SAP33_SELECTED_COURSES_KEY = "eservice-sap-33-selected-courses";
@@ -9,17 +10,19 @@ export type Sap33SelectionPayload = {
   total: number;
 };
 
-export function saveSap33Selection(payload: Sap33SelectionPayload) {
+const selectionKey = (slug: string) => slug === "sap-33" ? SAP33_SELECTED_COURSES_KEY : `eservice-${slug}-selected-courses`;
+
+export function saveSap33Selection(payload: Sap33SelectionPayload, slug = "sap-33") {
   try {
-    sessionStorage.setItem(SAP33_SELECTED_COURSES_KEY, JSON.stringify(payload));
+    sessionStorage.setItem(selectionKey(slug), JSON.stringify(payload));
   } catch {
     /* ignore */
   }
 }
 
-export function loadSap33Selection(): Sap33SelectionPayload | null {
+export function loadSap33Selection(slug = "sap-33"): Sap33SelectionPayload | null {
   try {
-    const raw = sessionStorage.getItem(SAP33_SELECTED_COURSES_KEY);
+    const raw = sessionStorage.getItem(selectionKey(slug));
     if (!raw) return null;
     const data = JSON.parse(raw) as Sap33SelectionPayload;
     if (!data?.ids?.length) return null;
@@ -27,7 +30,7 @@ export function loadSap33Selection(): Sap33SelectionPayload | null {
     const courses =
       data.courses?.length > 0
         ? data.courses
-        : MOCK_COURSES.filter((c) => data.ids.includes(c.id));
+        : (getCourseFlow(slug)?.courses ?? MOCK_COURSES).filter((c) => data.ids.includes(c.id));
     return { ...data, courses };
   } catch {
     return null;
@@ -44,12 +47,12 @@ export type PaymentLine = {
 /** Build สภ.33 payment lines from selected courses (Figma S2-1) */
 export function buildSap33PaymentLines(
   courses: CourseRow[],
-  opts?: { includeShipping?: boolean }
+  opts?: { includeShipping?: boolean; slug?: string; title?: string }
 ): PaymentLine[] {
-  const feePerItem = 500;
+  const feePerItem = getCourseFlow(opts?.slug ?? "sap-33")?.feePerItem ?? 500;
   const lines: PaymentLine[] = [
     {
-      item: "สภ.33 คำขอประกาศนียบัตรวิชาชีพ",
+      item: opts?.title ?? "สภ.33 คำขอประกาศนียบัตรวิชาชีพ",
       qty: 1,
       price: 0,
       kind: "header",
@@ -69,7 +72,7 @@ export function buildSap33PaymentLines(
 }
 
 export function getEServicePaymentLines(slug: string, courses: CourseRow[], replacement: boolean, pickup: boolean): PaymentLine[] {
-  if (slug === "sap-33") return buildSap33PaymentLines(courses, { includeShipping: !pickup });
+  if (getCourseFlow(slug)) return buildSap33PaymentLines(courses, { includeShipping: !pickup, slug });
 
   return paymentLines(slug, replacement).flatMap((row) => {
     const kind = row.item === "ค่าธรรมเนียม" ? "fee" : row.item === "ค่าจัดส่ง" ? "shipping" : "header";

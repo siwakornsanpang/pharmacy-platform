@@ -2,10 +2,10 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Filter, MoreHorizontal, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, Filter, MoreHorizontal, Search } from "lucide-react";
 import { eServiceHref, type EServiceModule, type EServiceStepId } from "../eServiceConfig";
 import EServiceShell from "../EServiceShell";
-import { ID_CARD_HISTORY_ROW, MOCK_HISTORY, SAP12_HISTORY_ROW } from "../mockData";
+import { ALL_HISTORY_ROWS, type HistoryRow } from "../mockData";
 import { FilterModal } from "../modals";
 import styles from "../EServiceShell.module.css";
 
@@ -25,8 +25,8 @@ export default function HistoryPage({ module, replacement = false, pickup = fals
   replacement?: boolean;
   pickup?: boolean;
 }) {
-  const requestHref = (row: (typeof MOCK_HISTORY)[number], step: EServiceStepId) =>
-    eServiceHref(row.moduleSlug, step, row.moduleSlug === module.slug && row.requestNo === module.requestNo ? { replacement, pickup } : undefined);
+  const requestHref = (row: HistoryRow, step: EServiceStepId) =>
+    step === "detail" && row.href ? row.href : eServiceHref(row.moduleSlug, step, row.moduleSlug === module.slug && row.requestNo === module.requestNo ? { replacement, pickup } : undefined);
   const HistoryTitle = module.slug === "pharmacist-id-card" ? "h1" : "h2";
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
@@ -36,16 +36,15 @@ export default function HistoryPage({ module, replacement = false, pickup = fals
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const history = module.slug === "pharmacist-id-card"
-      ? [SAP12_HISTORY_ROW, ID_CARD_HISTORY_ROW, ...MOCK_HISTORY]
-      : module.slug === "sap-12" ? [SAP12_HISTORY_ROW, ...MOCK_HISTORY] : MOCK_HISTORY;
-    return history.filter((row) => {
+    return ALL_HISTORY_ROWS.filter((row) => {
       if (q && !`${row.requestNo} ${row.form}`.toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [query, module.slug]);
-  const pageCount = isSap12 ? Math.max(1, Math.ceil(rows.length / 6)) : 5;
-  const visibleRows = isSap12 ? rows.slice((page - 1) * 6, page * 6) : rows;
+  }, [query]);
+  const pageSize = isSap12 ? 6 : 10;
+  const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
+  const currentPage = Math.min(page, pageCount);
+  const visibleRows = rows.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   return (
     <>
@@ -54,7 +53,7 @@ export default function HistoryPage({ module, replacement = false, pickup = fals
         replacement={replacement}
         pickup={pickup}
         activeStep="history"
-        showTitle={module.slug !== "pharmacist-id-card"}
+        showTitle={false}
         breadcrumbs={[
           { label: "หน้าแรก", href: "/home" },
           { label: "งานบริการ", href: "/service" },
@@ -73,7 +72,7 @@ export default function HistoryPage({ module, replacement = false, pickup = fals
 
         <section className={styles.card}>
           <div className={styles.cardHead}>
-            <p className={`${styles.muted} ThaiFont`}>พบจำนวน {isSap12 ? rows.length : 23} รายการ</p>
+            <p className={`${styles.muted} ThaiFont`}>พบจำนวน {rows.length} รายการ</p>
             <div className={styles.cardTools}>
               <label className={styles.searchBox}>
                 <Search size={16} />
@@ -188,25 +187,25 @@ export default function HistoryPage({ module, replacement = false, pickup = fals
             </table>
           </div>
 
-          <div className={styles.pagination}>
-            <button type="button" className={styles.pageBtn} disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
-              ก่อนหน้า
+          {pageCount > 1 && <nav className={`${styles.pagination} ThaiFont`} aria-label="เลือกหน้า">
+            <button type="button" className={`${styles.pageBtn} ${styles.pageNav}`} disabled={currentPage <= 1}
+              onClick={() => setPage(currentPage - 1)}>
+              <ChevronLeft size={16} aria-hidden /> Back
             </button>
             {Array.from({ length: pageCount }, (_, index) => index + 1).map((n) => (
-              <button
-                key={n}
-                type="button"
-                className={`${styles.pageBtn} ${page === n ? styles.pageBtnActive : ""}`}
-                aria-current={page === n ? "page" : undefined}
-                onClick={() => setPage(n)}
-              >
+              <button key={n} type="button"
+                className={`${styles.pageBtn} ${currentPage === n ? styles.pageBtnActive : ""}`}
+                aria-current={currentPage === n ? "page" : undefined}
+                aria-label={`หน้า ${n}`}
+                onClick={() => setPage(n)}>
                 {n}
               </button>
             ))}
-            <button type="button" className={styles.pageBtn} disabled={isSap12 && page >= pageCount} onClick={() => setPage((p) => Math.min(pageCount, p + 1))}>
-              ถัดไป ›
+            <button type="button" className={`${styles.pageBtn} ${styles.pageNav}`} disabled={currentPage >= pageCount}
+              onClick={() => setPage(currentPage + 1)}>
+              Next <ChevronRight size={16} aria-hidden />
             </button>
-          </div>
+          </nav>}
         </section>
       </EServiceShell>
 

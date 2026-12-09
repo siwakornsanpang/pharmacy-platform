@@ -1,5 +1,6 @@
 "use client";
 
+import { PromptPayIcon } from "../PaymentCards";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, Copy, MapPin, Receipt, Truck, Wallet } from "lucide-react";
@@ -13,6 +14,7 @@ import {
   paymentLines,
 } from "../mockData";
 import { getEServicePaymentLines, loadSap33Selection } from "../selectionStorage";
+import { getCourseFlow } from "../courseFlows";
 import { ToastBanner } from "../modals";
 import styles from "../EServiceShell.module.css";
 
@@ -32,23 +34,24 @@ export default function DeliveryPage({
   const historyHref = eServiceHref(module.slug, "history", { replacement, pickup });
   const [toast, setToast] = useState<string | null>(null);
   const [orderItems, setOrderItems] = useState<string[]>(() =>
-    module.slug === "sap-33"
-      ? [module.title, ...MOCK_COURSES.slice(0, 4).map((c) => c.course)]
+    getCourseFlow(module.slug)
+      ? [module.title, ...(getCourseFlow(module.slug)?.courses ?? MOCK_COURSES).slice(0, 4).map((c) => c.course)]
       : module.slug === "sap-12" ? SAP12_APPLICATION_ITEMS.map((row) => row.item) : [module.title]
   );
 
   useEffect(() => {
-    if (module.slug !== "sap-33") return;
-    const selection = loadSap33Selection();
+    if (!getCourseFlow(module.slug)) return;
+    const selection = loadSap33Selection(module.slug);
     if (selection?.courses?.length) {
       setOrderItems([module.title, ...selection.courses.map((c) => c.course)]);
     }
   }, [module.slug, module.title]);
 
   const payTotal = useMemo(() => {
-    if (module.slug === "sap-33") {
+    const flow = getCourseFlow(module.slug);
+    if (flow) {
       const courses = Math.max(0, orderItems.length - 1);
-      return courses * 500 + 20 + 50;
+      return courses * flow.feePerItem + 20 + 50;
     }
     return paymentLines(module.slug).reduce((sum, row) => sum + row.price, 0);
   }, [module.slug, orderItems.length]);
@@ -185,7 +188,7 @@ export default function DeliveryPage({
           </h2>
           <div className={`${styles.infoBox} ThaiFont`} style={{ marginTop: "0.75rem" }}>
             <div className={styles.paymentFact}><span>ยอดชำระเงิน : </span><span>{displayedTotal.toLocaleString("th-TH")} บาท</span></div>
-            <div className={styles.paymentFact}><span>ช่องทางชำระเงิน : </span><span>QR Prompt Pay</span></div>
+            <div className={styles.paymentFact}><span>ช่องทางชำระเงิน : </span><span className={styles.payWithIcon}><PromptPayIcon size={28} /> QR Prompt Pay</span></div>
             <div className={styles.paymentFact}><span>เวลาชำระเงิน : </span><span>04-01-2026 16:00</span></div>
           </div>
         </section>

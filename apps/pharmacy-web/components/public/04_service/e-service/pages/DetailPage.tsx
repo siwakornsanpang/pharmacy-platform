@@ -1,10 +1,12 @@
 "use client";
 
+import { PromptPayIcon } from "../PaymentCards";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Hourglass, MapPin, Pencil, Receipt, Wallet, XCircle } from "lucide-react";
+import { CircleCheck, CircleX, Hourglass, MapPin, MessageSquare, MessageSquareWarning, Pencil, Receipt, Wallet, XCircle } from "lucide-react";
 import { eServiceHref, type EServiceModule } from "../eServiceConfig";
 import EServiceShell from "../EServiceShell";
+import { SAP78_DECISION } from "../mockData";
 import {
   COUNCIL_ADDRESS,
   MOCK_COURSES,
@@ -14,10 +16,12 @@ import {
   paymentLines,
 } from "../mockData";
 import { getEServicePaymentLines, loadSap33Selection } from "../selectionStorage";
+import { getCourseFlow } from "../courseFlows";
 import { AddressEditModal, ToastBanner } from "../modals";
 import styles from "../EServiceShell.module.css";
 
-type DetailState = "preparing" | "edit-saved" | "edit-cancel" | "rejected" | "refund";
+// approved/denied = ผลพิจารณาของคำขอที่ต้องอนุญาต เช่น สภ.78 (Figma 396:26385 / 395:26010)
+type DetailState = "preparing" | "edit-saved" | "edit-cancel" | "rejected" | "refund" | "approved" | "denied";
 
 /**
  * Figma S3: กำลังจัดเตรียมเอกสาร
@@ -46,14 +50,14 @@ export default function DetailPage({
   const [addressLines, setAddressLines] = useState(pickup ? COUNCIL_ADDRESS.lines : USER_ADDRESS.lines);
   const sap22Lines = isSap22 ? getEServicePaymentLines(module.slug, [], replacement, pickup) : [];
   const [orderItems, setOrderItems] = useState<string[]>(() =>
-    module.slug === "sap-33"
-      ? [module.title, ...MOCK_COURSES.slice(0, 4).map((c) => c.course)]
+    getCourseFlow(module.slug)
+      ? [module.title, ...(getCourseFlow(module.slug)?.courses ?? MOCK_COURSES).slice(0, 4).map((c) => c.course)]
       : module.slug === "sap-12" ? SAP12_APPLICATION_ITEMS.map((row) => row.item) : [module.title]
   );
 
   useEffect(() => {
-    if (module.slug !== "sap-33") return;
-    const selection = loadSap33Selection();
+    if (!getCourseFlow(module.slug)) return;
+    const selection = loadSap33Selection(module.slug);
     if (selection?.courses?.length) {
       setOrderItems([module.title, ...selection.courses.map((c) => c.course)]);
     }
@@ -66,16 +70,23 @@ export default function DetailPage({
   }, [module.slug, module.title]);
 
   const payTotal = useMemo(() => {
-    if (module.slug === "sap-33") {
+    const flow = getCourseFlow(module.slug);
+    if (flow) {
       const courses = Math.max(0, orderItems.length - 1);
-      return courses * 500 + 20 + 50;
+      return courses * flow.feePerItem + 20 + 50;
     }
     return paymentLines(module.slug).reduce((sum, row) => sum + row.price, 0);
   }, [module.slug, orderItems.length]);
   const displayedTotal = isSap22 ? sap22Lines.reduce((sum, row) => sum + row.price, 0) : payTotal;
   const displayedItems = isSap22 ? sap22Lines.filter((row) => row.kind === "header").map((row) => row.item) : orderItems;
 
-  const statusBanner =
+  const decision = state === "approved" || state === "denied" ? SAP78_DECISION : null;
+  const statusBanner = decision ? (
+      <div className={`${styles.decision} ThaiFont`} role="status">
+        {state === "approved" ? <CircleCheck size={40} color="#3d9b35" strokeWidth={1.5} /> : <CircleX size={40} color="#ed1313" strokeWidth={1.5} />}
+        <strong>{state === "approved" ? decision.approvedTitle : decision.deniedTitle}</strong>
+      </div>
+    ) :
     state === "rejected" || state === "refund" ? (
       <div className={`${styles.statusBanner} ThaiFont`} style={{ color: "#c0392b" }}>
         <XCircle size={18} />
@@ -109,9 +120,14 @@ export default function DetailPage({
             href: historyHref,
             variant: "ghost",
           },
-          {
+          module.slug === "sap-78" && state !== "denied" ? {
+            // ตัวอย่างผลพิจารณา: กำลังดำเนินการ → อนุญาต → ไม่อนุญาต → จัดส่ง
+            label: state === "approved" ? "ตัวอย่างหน้า ไม่อนุญาต" : "ตัวอย่างหน้า อนุญาต",
+            href: eServiceHref(module.slug, "detail", { state: state === "approved" ? "denied" : "approved" }),
+            variant: "outline",
+          } : {
             label: isSap22 ? "ดูสถานะจัดส่ง" : "ตัวอย่างหน้า สถานะจัดส่ง",
-            href: eServiceHref(module.slug, "delivery", { replacement, pickup, state: isSap22 ? undefined : "success" }),
+            href: eServiceHref(module.slug, "delivery", { replacement, pickup, state: isSap22 || module.slug === "sap-78" ? undefined : "success" }),
             variant: "outline",
           },
         ]}
@@ -120,6 +136,17 @@ export default function DetailPage({
           <ToastBanner mobileFlow message="ยื่นคำขอสำเร็จ · รอดำเนินการภายใน 2-3 วัน" onDone={() => setSubmissionNotice(false)} />
         </div>}
         {statusBanner}
+
+        {decision && (
+          <section className={`${styles.card} ${styles.decisionNote} ThaiFont`}>
+            {state === "approved" ? <MessageSquare size={22} color="#3d9b35" aria-hidden /> : <MessageSquareWarning size={22} color="#ed1313" aria-hidden />}
+            <div>
+              <strong>{state === "approved" ? `เริ่มหยุดประกอบวิชาชีพวันที่ ${decision.startOn}` : "สาเหตุ"}</strong>
+              <p>{state === "approved" ? decision.approvedNote : decision.deniedReason}</p>
+            </div>
+            <span className={styles.decisionDate}>วันที่พิจารณา: {decision.reviewedOn}</span>
+          </section>
+        )}
 
         {(state === "rejected" || state === "refund") && (
           <div className={`${styles.warningBox} ThaiFont`} style={{ marginBottom: "1rem" }}>
@@ -183,7 +210,7 @@ export default function DetailPage({
           </h2>
           <div className={`${styles.infoBox} ThaiFont`}>
             <div className={styles.paymentFact}><span>ยอดชำระเงิน : </span><span>{displayedTotal.toLocaleString("th-TH")} บาท</span></div>
-            <div className={styles.paymentFact}><span>ช่องทางชำระเงิน : </span><span>QR Prompt Pay</span></div>
+            <div className={styles.paymentFact}><span>ช่องทางชำระเงิน : </span><span className={styles.payWithIcon}><PromptPayIcon size={28} /> QR Prompt Pay</span></div>
             <div className={styles.paymentFact}><span>เวลาชำระเงิน : </span><span>04-01-2026 16:00</span></div>
             {state === "refund" && <div>สถานะคืนเงิน : กำลังคืนเงิน</div>}
           </div>

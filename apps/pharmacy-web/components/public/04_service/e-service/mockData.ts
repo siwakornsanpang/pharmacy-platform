@@ -15,7 +15,9 @@ export type HistoryRow = {
   paymentTone: "danger" | "success" | "warning" | "neutral" | "action";
   processStatus: string;
   processTone: "danger" | "success" | "warning" | "neutral";
-  moduleSlug: "sap-33" | "sap-22" | "sap-12" | "pharmacist-id-card";
+  moduleSlug: "sap-33" | "sap-21" | "sap-78" | "sap-22" | "sap-12" | "pharmacist-id-card" | "sap-79" | "sap-28" | "sap-46";
+  /** ลิงก์เฉพาะแถว (เช่น คำขอที่มีผลพิจารณาแล้ว) แทนหน้า detail */
+  href?: string;
 };
 
 export const MOCK_COURSES: (CourseRow & {
@@ -379,6 +381,28 @@ export function paymentLines(moduleSlug: string, replacement = false) {
       { item: "ค่าจัดส่ง", qty: 1, price: 50 },
     ];
   }
+  if (moduleSlug === "sap-28") {
+    return [
+      { item: "สภ.28 คำขอหนังสืออนุมัติหรือวุฒิบัตรแสดงความรู้ความชำนาญฯ", qty: 2, price: 4000 },
+      { item: "ค่าธรรมเนียม", qty: 1, price: 20 },
+      { item: "ค่าจัดส่ง", qty: 1, price: 50 },
+    ];
+  }
+  if (moduleSlug === "sap-78") {
+    // Figma S2: คำขอและค่าธรรมเนียมไม่มีค่าใช้จ่าย จ่ายเฉพาะค่าจัดส่ง
+    return [
+      { item: "สภ.78 คำขอหยุดประกอบวิชาชีพเภสัชกรรมไว้เป็นการชั่วคราว", qty: 1, price: 0 },
+      { item: "ค่าธรรมเนียม", qty: 1, price: 0 },
+      { item: "ค่าจัดส่ง", qty: 1, price: 50 },
+    ];
+  }
+  if (moduleSlug === "sap-21") {
+    return [
+      { item: "สภ.21 คำขอใบแทนใบอนุญาตเป็นผู้ประกอบวิชาชีพเภสัชกรรม", qty: 1, price: 200 },
+      { item: "ค่าธรรมเนียม", qty: 1, price: 20 },
+      { item: "ค่าจัดส่ง", qty: 1, price: 50 },
+    ];
+  }
   if (moduleSlug === "sap-33") {
     return [
       { item: "สภ.33 คำขอประกาศนียบัตรวิชาชีพ", qty: 4, price: 2000 },
@@ -397,3 +421,133 @@ export function paymentLines(moduleSlug: string, replacement = false) {
     { item: "ค่าจัดส่ง", qty: 1, price: 50 },
   ];
 }
+
+export const SAP79_FORM = "สภ.79 คำขอกลับมาใช้ใบประกอบวิชาชีพเภสัชกรรม";
+
+/** Mock: วันที่หยุดประกอบวิชาชีพมาจากระบบ (ผู้ใช้แก้ไขไม่ได้) */
+export const SAP79_STOPPED_ON = "12/01/2558";
+
+export const SAP79_REJECTION = {
+  reviewedOn: "01/12/2569",
+  reason: "เอกสารประกอบการพิจารณาไม่ครบถ้วน กรุณาติดต่อฝ่ายทะเบียนและใบอนุญาต",
+};
+
+export const SAP79_HISTORY_ROW: HistoryRow = {
+  id: "sap-79-wireframe",
+  requestNo: "2569/011",
+  date: "27 มีนาคม 2569 01:00",
+  form: SAP79_FORM,
+  paymentStatus: "ไม่เสียค่าธรรมเนียม",
+  paymentTone: "neutral",
+  processStatus: "รอตรวจสอบ",
+  processTone: "warning",
+  moduleSlug: "sap-79",
+};
+
+/** สภ.28 — หลักสูตรที่ใช้ขอหนังสืออนุมัติ/วุฒิบัตร (Figma S1) ข้อมูลตัวอย่าง */
+export const SAP28_COURSES: typeof MOCK_COURSES = [
+  {
+    id: "w1",
+    course: "วุฒิบัตรแสดงความรู้ ความชำนาญในการประกอบวิชาชีพเภสัชกรรม สาขาเภสัชบำบัด",
+    branch: "",
+    batch: "62/2569",
+    date: "27 มี.ค 2569",
+    firstDate: "2026-03-27",
+    lastDate: "2026-03-27",
+  },
+  {
+    id: "w2",
+    course: "วุฒิบัตรแสดงความรู้ความชำนาญในการประกอบวิชาชีพเภสัชกรรม คุ้มครองผู้บริโภคด้านยาและสุขภาพ",
+    branch: "",
+    batch: "62/2569",
+    date: "27 มี.ค 2569",
+    firstDate: "2026-03-27",
+    lastDate: "2026-03-27",
+    requestNumber: 2,
+  },
+];
+
+export const SAP28_HISTORY_ROW: HistoryRow = {
+  id: "sap28-1",
+  requestNo: "2569/007",
+  date: "27 มีนาคม 2569 01:00",
+  form: "สภ.28 คำขอหนังสืออนุมัติหรือวุฒิบัตรแสดงความรู้ความชำนาญฯ",
+  paymentStatus: "ชำระเงินแล้ว",
+  paymentTone: "success",
+  processStatus: "กำลังดำเนินการ",
+  processTone: "warning",
+  moduleSlug: "sap-28",
+};
+
+/** สภ.46 — 1 กิจกรรม = 1 หมายเลขคำขอ (Figma S5 แถว 2569/009, 2569/010) */
+export const SAP46_HISTORY_ROWS: HistoryRow[] = [
+  {
+    id: "sap46-009",
+    requestNo: "2569/009",
+    date: "27 มีนาคม 2569 01:00",
+    form: "สภ.46 คำขอกำหนดและรับรองหน่วยกิตการศึกษาต่อเนื่องฯ",
+    paymentStatus: "ชำระเงินแล้ว",
+    paymentTone: "success",
+    processStatus: "ดำเนินการสำเร็จ",
+    processTone: "success",
+    moduleSlug: "sap-46",
+    href: "/service/e-service/sap-46/result",
+  },
+  {
+    id: "sap46-010",
+    requestNo: "2569/010",
+    date: "27 มีนาคม 2569 01:00",
+    form: "สภ.46 คำขอกำหนดและรับรองหน่วยกิตการศึกษาต่อเนื่องฯ",
+    paymentStatus: "ชำระเงินแล้ว",
+    paymentTone: "success",
+    processStatus: "ไม่อนุมัติ",
+    processTone: "danger",
+    moduleSlug: "sap-46",
+    href: "/service/e-service/sap-46/result?state=rejected",
+  },
+];
+
+export const SAP21_HISTORY_ROW: HistoryRow = {
+  id: "sap-21-wireframe",
+  requestNo: "2569/006",
+  date: "27 มีนาคม 2569 01:00",
+  form: "สภ.21 คำขอใบแทนใบอนุญาตฯ",
+  paymentStatus: "ชำระเงิน",
+  paymentTone: "action",
+  processStatus: "รอการชำระเงิน",
+  processTone: "warning",
+  moduleSlug: "sap-21",
+};
+
+export const SAP78_DECISION = {
+  approvedTitle: "อนุญาตให้หยุดประกอบวิชาชีพเภสัชกรรมเป็นการชั่วคราว",
+  deniedTitle: "ไม่อนุญาตให้หยุดประกอบวิชาชีพเภสัชกรรมเป็นการชั่วคราว",
+  startOn: "01/12/2569",
+  reviewedOn: "01/12/2569",
+  approvedNote: "สภาเภสัชกรรมจะจัดส่งหนังสือรับรองการอนุญาตให้หยุดประกอบวิชาชีพเภสัชกรรมให้ตามที่อยู่ที่แจ้งไว้",
+  deniedReason: "[หมายเหตุที่เจ้าหน้าที่ระบุมา]",
+};
+
+export const SAP78_HISTORY_ROW: HistoryRow = {
+  id: "sap-78-wireframe",
+  requestNo: "2569/005",
+  date: "27 มีนาคม 2569 01:00",
+  form: "สภ.78 คำขอหยุดประกอบวิชาชีพเภสัชกรรม",
+  paymentStatus: "กำลังคืนเงิน",
+  paymentTone: "warning",
+  processStatus: "รอดำเนินการ",
+  processTone: "warning",
+  moduleSlug: "sap-78",
+};
+
+/** ประวัติการยื่นคำขอเป็นของรวมทุกแบบฟอร์ม (Figma S5) ทุก URL /<slug>/history ใช้ชุดเดียวกัน */
+export const ALL_HISTORY_ROWS: HistoryRow[] = [
+  SAP12_HISTORY_ROW,
+  ID_CARD_HISTORY_ROW,
+  SAP78_HISTORY_ROW,
+  SAP21_HISTORY_ROW,
+  SAP28_HISTORY_ROW,
+  SAP79_HISTORY_ROW,
+  ...SAP46_HISTORY_ROWS,
+  ...MOCK_HISTORY,
+];

@@ -9,6 +9,11 @@ import DeliveryPage from "@/components/public/04_service/e-service/pages/Deliver
 import HistoryPage from "@/components/public/04_service/e-service/pages/HistoryPage";
 import VerifyMemberPage from "@/components/public/04_service/e-service/pages/sap-12/VerifyMemberPage";
 import LicenseEvidencePage from "@/components/public/04_service/e-service/pages/sap-12/LicenseEvidencePage";
+import { Sap46ApplyPage, Sap46PaymentPage, Sap46ResultPage, Sap46ReviewPage } from "@/components/public/04_service/e-service/pages/sap-46/Sap46Pages";
+import { parseSap46State } from "@/components/public/04_service/e-service/pages/sap-46/sap46Data";
+import Sap78ApplyPage from "@/components/public/04_service/e-service/pages/sap-78/Sap78ApplyPage";
+import Sap21ApplyPage from "@/components/public/04_service/e-service/pages/sap-21/Sap21ApplyPage";
+import { Sap79ApplyPage, Sap79ResultPage, Sap79ReviewPage } from "@/components/public/04_service/e-service/pages/sap-79/Sap79Pages";
 import IdCardApplyPage from "@/components/public/04_service/e-service/pages/pharmacist-id-card/IdCardApplyPage";
 
 type Props = {
@@ -24,10 +29,24 @@ export default async function EServiceStepPage({ params, searchParams }: Props) 
   const replacement = slug === "sap-22" && replacementParam === "1";
   const pickup = slug === "sap-22" && pickupParam === "1";
 
+  if (slug === "sap-46") {
+    if (step === "apply") return <Sap46ApplyPage module={module} />;
+    if (step === "payment") return <Sap46PaymentPage module={module} />;
+    if (step === "detail") return <Sap46ReviewPage module={module} showSubmissionNotice={submitted === "1"} />;
+    if (step === "result") return <Sap46ResultPage module={module} state={parseSap46State(state)} />;
+  }
+  if (slug === "sap-79") {
+    if (step === "apply") return <Sap79ApplyPage module={module} />;
+    if (step === "detail") return <Sap79ReviewPage module={module} showSubmissionNotice={submitted === "1"} />;
+    if (step === "result") return <Sap79ResultPage module={module} approved={state !== "rejected"} />;
+  }
+
   if (step === "apply") {
     if (slug === "pharmacist-id-card") return <IdCardApplyPage module={module} />;
     if (slug === "sap-12") return <VerifyMemberPage module={module} />;
-    if (slug === "sap-33") return <Sap33ApplyPage module={module} />;
+    if (slug === "sap-33" || slug === "sap-28") return <Sap33ApplyPage module={module} />;
+    if (slug === "sap-78") return <Sap78ApplyPage module={module} />;
+    if (slug === "sap-21") return <Sap21ApplyPage module={module} />;
     if (slug === "sap-22") return <Sap22ApplyPage module={module} />;
   }
 
@@ -46,7 +65,7 @@ export default async function EServiceStepPage({ params, searchParams }: Props) 
   }
   if (step === "detail") {
     const detailState =
-      state === "rejected" || state === "refund" || state === "preparing"
+      state === "rejected" || state === "refund" || state === "preparing" || (slug === "sap-78" && (state === "approved" || state === "denied"))
         ? state
         : "preparing";
     return <DetailPage module={module} initialState={detailState} showSubmissionNotice={submitted === "1"} replacement={replacement} pickup={pickup} />;

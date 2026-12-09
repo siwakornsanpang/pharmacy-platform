@@ -9,6 +9,7 @@ import EServiceShell from "../EServiceShell";
 import EsCheckbox from "../EsCheckbox";
 import { MOCK_COURSES } from "../mockData";
 import { loadSap33Selection, saveSap33Selection } from "../selectionStorage";
+import { COURSE_FLOWS } from "../courseFlows";
 import styles from "./Sap33ApplyPage.module.css";
 
 const icons = "/images/public/service/sap33";
@@ -18,7 +19,6 @@ const personalDetails = [
   ["เลขประจำตัวสภ.", "ภ.1234"],
   ["เลขบัตรประจำตัวประชาชน", "1 5021 31549 878"],
 ];
-const searchLabel = "ค้นหาหลักสูตรหรือประกาศนียบัตร";
 
 type FilterOptions = {
   start: string;
@@ -26,11 +26,11 @@ type FilterOptions = {
   course: string[];
   branch: string[];
 };
-const options = {
-  course: [...new Set(MOCK_COURSES.map(({ course }) => course))],
-  branch: [...new Set(MOCK_COURSES.map(({ branch }) => branch))],
-};
-const defaultFilters: FilterOptions = { start: "", end: "", ...options };
+type Courses = typeof MOCK_COURSES;
+const filterOptions = (courses: Courses) => ({
+  course: [...new Set(courses.map(({ course }) => course))],
+  branch: [...new Set(courses.map(({ branch }) => branch))],
+});
 
 function RequestStatus({ requestNumber, mobile = false }: { requestNumber?: number; mobile?: boolean }) {
   return (
@@ -42,10 +42,14 @@ function RequestStatus({ requestNumber, mobile = false }: { requestNumber?: numb
 
 function CourseFilter({
   initial,
+  options,
+  branchLabel,
   onApply,
   onClose,
 }: {
   initial: FilterOptions;
+  options: ReturnType<typeof filterOptions>;
+  branchLabel: string | null;
   onApply: (filters: FilterOptions) => void;
   onClose: () => void;
 }) {
@@ -135,8 +139,8 @@ function CourseFilter({
           </div>
         </div>
 
-        {(["course", "branch"] as const).map((key) => {
-          const label = key === "course" ? "หลักสูตร" : "ประกาศนียบัตรสาขา";
+        {(branchLabel ? ["course", "branch"] as const : ["course"] as const).map((key) => {
+          const label = key === "course" ? "หลักสูตร" : branchLabel;
           const fieldOptions = options[key];
           const selected = filters[key];
           const all = selected.length === fieldOptions.length;
@@ -204,16 +208,20 @@ export default function Sap33ApplyPage({ module }: { module: EServiceModule }) {
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   const [showFilter, setShowFilter] = useState(false);
-  const [filters, setFilters] = useState(defaultFilters);
+  const flow = COURSE_FLOWS[module.slug] ?? COURSE_FLOWS["sap-33"];
+  const courses = flow.courses;
+  const options = filterOptions(courses);
+  const searchLabel = flow.searchLabel;
+  const [filters, setFilters] = useState<FilterOptions>(() => ({ start: "", end: "", ...options }));
   const filterButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    const saved = loadSap33Selection();
+    const saved = loadSap33Selection(module.slug);
     if (saved) startTransition(() => setSelected(saved.ids));
-  }, []);
+  }, [module.slug]);
 
   const normalizedQuery = query.trim().toLocaleLowerCase("th");
-  const rows = MOCK_COURSES.filter((row) => {
+  const rows = courses.filter((row) => {
     return (!normalizedQuery || [row.course, row.branch].some(
       (text) => text.toLocaleLowerCase("th").includes(normalizedQuery),
     )) && (!filters.start || row.lastDate >= filters.start)
@@ -238,9 +246,9 @@ export default function Sap33ApplyPage({ module }: { module: EServiceModule }) {
   };
 
   const saveAndContinue = (step: "payment" | "history") => {
-    const chosen = MOCK_COURSES.filter((course) => selected.includes(course.id));
+    const chosen = courses.filter((course) => selected.includes(course.id));
     if (step === "payment" && !chosen.length) return;
-    saveSap33Selection({ ids: selected, courses: chosen, feePerItem: 500, total: chosen.length * 500 });
+    saveSap33Selection({ ids: selected, courses: chosen, feePerItem: flow.feePerItem, total: chosen.length * flow.feePerItem }, module.slug);
     router.push(`/service/e-service/${module.slug}/${step}`);
   };
 
@@ -257,7 +265,7 @@ export default function Sap33ApplyPage({ module }: { module: EServiceModule }) {
       breadcrumbs={[
         { label: "หน้าแรก", href: "/home" },
         { label: "งานบริการ", href: "/service" },
-        { label: "ประกาศนียบัตร" },
+        { label: flow.crumb },
       ]}
       footerMeta={{ title: module.title }}
       footerActions={[
@@ -265,16 +273,16 @@ export default function Sap33ApplyPage({ module }: { module: EServiceModule }) {
         { label: "ต่อไป", variant: "primary", disabled: !selected.length, onClick: () => saveAndContinue("payment") },
       ]}
     >
-      <section className={`${styles.profile} ThaiFont`} aria-labelledby="sap33-personal-details">
+      {flow.showProfile && <section className={`${styles.profile} ThaiFont`} aria-labelledby="sap33-personal-details">
         <h2 id="sap33-personal-details">ข้อมูลส่วนตัว</h2>
         <dl>
           {personalDetails.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
         </dl>
-      </section>
+      </section>}
       <section className={`${styles.card} ThaiFont`} aria-labelledby="sap33-course-title">
         <div className={styles.cardHead}>
           <h2 id="sap33-course-title" className={styles.title}>
-            เลือกหลักสูตรที่ต้องการขอประกาศนียบัตรฯ{" "}
+            {flow.heading}{" "}
             <span aria-live="polite">{selected.length > 0 ? `(เลือกแล้ว ${selected.length})` : ""}</span>
           </h2>
           <div className={styles.tools}>
@@ -329,17 +337,17 @@ export default function Sap33ApplyPage({ module }: { module: EServiceModule }) {
             >
               <Image unoptimized src={`${icons}-filter.svg`} alt="" width={24} height={24} />
             </button>
-            {showFilter && <CourseFilter initial={filters} onClose={closeFilter} onApply={(value) => {
+            {showFilter && <CourseFilter initial={filters} options={options} branchLabel={flow.columns.branch} onClose={closeFilter} onApply={(value) => {
               setFilters(value);
               closeFilter();
             }} />}
           </div>
         </div>
 
-        <table className={styles.table} aria-label="หลักสูตร">
+        <table className={styles.table} aria-label="หลักสูตร" data-no-branch={!flow.columns.branch || undefined}>
           <colgroup>
             <col className={styles.checkboxCol} /><col className={styles.courseCol} />
-            <col className={styles.branchCol} /><col className={styles.batchCol} />
+            {flow.columns.branch && <col className={styles.branchCol} />}<col className={styles.batchCol} />
             <col className={styles.dateCol} /><col />
           </colgroup>
           <thead>
@@ -353,9 +361,9 @@ export default function Sap33ApplyPage({ module }: { module: EServiceModule }) {
                 />
               </th>
               <th scope="col">หลักสูตร</th>
-              <th scope="col">ประกาศนียบัตรสาขา</th>
-              <th scope="col">รุ่น</th>
-              <th scope="col">วันที่อบรม</th>
+              {flow.columns.branch && <th scope="col">{flow.columns.branch}</th>}
+              <th scope="col">{flow.columns.batch}</th>
+              <th scope="col">{flow.columns.date}</th>
               <th scope="col">คำขอครั้งที่</th>
             </tr>
           </thead>
@@ -363,7 +371,7 @@ export default function Sap33ApplyPage({ module }: { module: EServiceModule }) {
             {rows.map((row) => (
               <tr key={row.id}>
                 <td><EsCheckbox checked={selected.includes(row.id)} onChange={() => toggle(row.id)} aria-label={`เลือก ${row.course} ${row.branch}`} /></td>
-                <td>{row.course}</td><td>{row.branch}</td><td>{row.batch}</td>
+                <td>{row.course}</td>{flow.columns.branch && <td>{row.branch}</td>}<td>{row.batch}</td>
                 <td>{row.date.replace(" - ", " -\n")}</td><td><RequestStatus requestNumber={row.requestNumber} /></td>
               </tr>
             ))}
@@ -376,11 +384,11 @@ export default function Sap33ApplyPage({ module }: { module: EServiceModule }) {
                 <EsCheckbox checked={selected.includes(row.id)} onChange={() => toggle(row.id)} aria-label={`เลือก ${row.course} ${row.branch}`} />
                 <div>
                   <h3>{row.course}</h3>
-                  <p>{row.branch}</p>
+                  {row.branch && <p>{row.branch}</p>}
                   <RequestStatus requestNumber={row.requestNumber} mobile />
                 </div>
               </div>
-              <dl><div><dt>รุ่นที่</dt><dd>{row.batch}</dd></div><div><dt>วันที่อบรม</dt><dd>{row.date}</dd></div></dl>
+              <dl><div><dt>{flow.columns.batch === "รุ่น" ? "รุ่นที่" : flow.columns.batch}</dt><dd>{row.batch}</dd></div><div><dt>{flow.columns.date}</dt><dd>{row.date}</dd></div></dl>
             </li>
           ))}
         </ul>

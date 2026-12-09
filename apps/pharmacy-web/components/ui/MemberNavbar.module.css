@@ -10,14 +10,6 @@
 
 .sap12Crest, .sap12Controls { display: none; }
 
-@media (min-width: 641px) {
-    .navbar:is([data-service="sap-22"], [data-service="sap-33"]) {
-        font-family: "IBM Plex Sans Thai", sans-serif;
-    }
-    .navbar:is([data-service="sap-22"], [data-service="sap-33"]) .topBanner { min-height: 88px; }
-    .navbar:is([data-service="sap-22"], [data-service="sap-33"]) .brandTitle { font-size: 1rem; }
-}
-
 @media (max-width: 640px) {
     .sap12 .topBanner { height: 52px; padding: 8px 16px; flex-direction: row; gap: 8px; }
     .sap12 .brandArea { width: auto; flex-wrap: nowrap; justify-content: flex-start; gap: 8px; }

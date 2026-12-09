@@ -1,0 +1,38 @@
+/* การ์ดช่องทางชำระเงิน + ข้อมูลใบเสร็จรับเงิน ใช้ร่วมทุกบริการ — Figma I372:48770;130:2959 */
+.payMethod { display: flex; align-items: center; gap: 10px; margin: 12px 0 0; }
+.payIcon { flex: none; border-radius: 6px; }
+.receiptCard { display: grid; gap: 16px; padding: 24px; }
+.receiptCard p { margin: 0; }
+.receiptTitle { display: flex; align-items: center; gap: 8px; margin: 0; font: 500 20px/28px "IBM Plex Sans Thai", sans-serif; color: #000; }
+.receiptChoices { display: flex; flex-wrap: wrap; gap: 24px; }
+.receiptChoice {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  width: 200px; height: 56px; padding: 16px 20px;
+  border: 1px solid #cfd6dc; border-radius: 8px; background: #fff;
+  color: #686805; font: 500 20px/28px "IBM Plex Sans Thai", sans-serif; cursor: pointer;
+}
+.receiptChoiceActive { background: #f2f1e4; border-color: #686805; }
+.receiptChoice:disabled { color: #abb7c2; cursor: not-allowed; }
+.receiptBox {
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+  padding: 16px; border-radius: 8px; background: #f9f9f9;
+  color: #000; font: 400 18px/28px "IBM Plex Sans Thai", sans-serif;
+}
+.receiptBox > div { display: grid; gap: 4px; min-width: 0; }
+.receiptName { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.receiptName strong { font-weight: 500; }
+.receiptDivider { width: 1px; height: 24px; background: #cfd6dc; }
+.receiptEdit {
+  display: inline-flex; flex: none; align-items: center; gap: 10px; padding: 0;
+  border: 0; background: transparent; color: #686805;
+  font: 600 16px/24px "IBM Plex Sans Thai", sans-serif; cursor: pointer;
+}
+.receiptWarning { color: #ed1313; font: 400 18px/28px "IBM Plex Sans Thai", sans-serif; }
+
+@media (max-width: 640px) {
+  .receiptCard { padding: 16px; }
+  .receiptChoices { gap: 12px; }
+  .receiptChoice { flex: 1 1 0; width: auto; height: 48px; padding: 10px 12px; font-size: 16px; }
+  .receiptBox { flex-direction: column; font-size: 16px; line-height: 24px; }
+  .receiptWarning { font-size: 14px; line-height: 20px; }
+}

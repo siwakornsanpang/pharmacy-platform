@@ -165,6 +165,8 @@
 .branchCol { width: 27.78%; }
 .batchCol { width: 8.68%; }
 .dateCol { width: 13.02%; }
+.table[data-no-branch] .courseCol { width: 52%; }
+.table[data-no-branch] :is(.batchCol, .dateCol) { width: 16%; }
 
 .table th {
   box-sizing: border-box;

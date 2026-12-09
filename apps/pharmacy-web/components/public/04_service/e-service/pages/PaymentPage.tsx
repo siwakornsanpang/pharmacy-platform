@@ -1,20 +1,18 @@
 "use client";
 
 import { Fragment, useEffect, useMemo, useState } from "react";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
   Building2,
   CheckCircle2,
-  CreditCard,
   Hourglass,
   MapPin,
   Pencil,
   Receipt,
-  UserRound,
 } from "lucide-react";
 import { eServiceHref, type EServiceModule } from "../eServiceConfig";
 import PromptPayCard from "../PromptPayCard";
+import { PaymentMethodCard, ReceiptCard } from "../PaymentCards";
 import EServiceShell from "../EServiceShell";
 import {
   COUNCIL_ADDRESS,
@@ -22,7 +20,6 @@ import {
   MOCK_PHARMACIST_RECEIPT,
   MOCK_SAVED_ADDRESSES,
   type SavedAddress,
-  formatReceiptAddressLines,
   paymentLines,
 } from "../mockData";
 import {
@@ -30,6 +27,7 @@ import {
   loadSap33Selection,
   type PaymentLine,
 } from "../selectionStorage";
+import { getCourseFlow } from "../courseFlows";
 import {
   ContactAddressEditModal,
   ReceiptEditModal,
@@ -56,7 +54,8 @@ export default function PaymentPage({ module, replacement = false, pickup = fals
   const isIdCard = module.slug === "pharmacist-id-card";
   const isSap12 = module.slug === "sap-12";
   const isSap22 = module.slug === "sap-22";
-  const mobileReceipt = isSap12 || isSap22 || module.slug === "sap-33";
+  const courseFlow = getCourseFlow(module.slug);
+  const mobileReceipt = isSap12 || isSap22 || !!courseFlow;
   const [shipMode, setShipMode] = useState<ShipMode>(isSap22 && !pickup ? "mine" : "council");
   const [receiptMode, setReceiptMode] = useState<"pharmacist" | "juristic">(
     "pharmacist"
@@ -79,20 +78,18 @@ export default function PaymentPage({ module, replacement = false, pickup = fals
   const selectedAddress =
     addresses.find((a) => a.id === selectedAddressId) ?? addresses[0];
 
-  const pharmacistLines = formatReceiptAddressLines(pharmacistReceipt);
-  const juristicLines = formatReceiptAddressLines(juristicReceipt);
 
   useEffect(() => {
-    if (module.slug !== "sap-33") return;
-    const selection = loadSap33Selection();
+    if (!getCourseFlow(module.slug)) return;
+    const selection = loadSap33Selection(module.slug);
     if (selection?.courses?.length) {
       setSap33Lines(
-        buildSap33PaymentLines(selection.courses, { includeShipping: true })
+        buildSap33PaymentLines(selection.courses, { includeShipping: true, slug: module.slug, title: module.title })
       );
     } else {
       setSap33Lines(null);
     }
-  }, [module.slug]);
+  }, [module.slug, module.title]);
 
   /** QR แสดง 5 วิ แล้วเข้า loading */
   useEffect(() => {
@@ -129,10 +126,10 @@ export default function PaymentPage({ module, replacement = false, pickup = fals
   }, [payPhase, module.slug, replacement, mobileReceipt, isSap22, shipMode, router]);
 
   const lines: PaymentLine[] = useMemo(() => {
-    if (module.slug === "sap-33") {
+    if (courseFlow) {
       const base =
         sap33Lines ??
-        buildSap33PaymentLines([], { includeShipping: shipMode === "mine" });
+        buildSap33PaymentLines([], { includeShipping: shipMode === "mine", slug: module.slug, title: module.title });
       if (shipMode === "council") {
         return base.filter((row) => row.kind !== "shipping");
       }
@@ -153,11 +150,12 @@ export default function PaymentPage({ module, replacement = false, pickup = fals
             ? ("shipping" as const)
             : ("header" as const),
     }));
-    if (shipMode === "council" && module.slug !== "sap-12" && !isIdCard) {
+    // สภ.78: คำขอไม่มีค่าใช้จ่าย ถ้าตัดค่าจัดส่งยอดจะเป็น 0 บาท Figma S2 จึงคงค่าจัดส่ง 50 บาทไว้
+    if (shipMode === "council" && module.slug !== "sap-12" && module.slug !== "sap-78" && !isIdCard) {
       return base.filter((row) => row.kind !== "shipping");
     }
     return base;
-  }, [module.slug, sap33Lines, shipMode, isIdCard, replacement]);
+  }, [module.slug, module.title, courseFlow, sap33Lines, shipMode, isIdCard, replacement]);
 
   const total = lines.reduce((sum, row) => sum + row.price, 0);
   const courseCount = lines.filter((l) => l.kind === "course").length;
@@ -177,7 +175,7 @@ export default function PaymentPage({ module, replacement = false, pickup = fals
         breadcrumbs={[
           { label: "หน้าแรก", href: "/home" },
           { label: "งานบริการ", href: "/service" },
-          { label: isIdCard ? module.title : module.slug === "sap-33" ? "ประกาศนียบัตร" : module.formCode },
+          { label: isIdCard ? module.title : courseFlow ? courseFlow.crumb : module.formCode },
         ]}
         footerMeta={{ title: module.title }}
         footerActions={[
@@ -259,7 +257,7 @@ export default function PaymentPage({ module, replacement = false, pickup = fals
               <h2 className={`${styles.cardTitle} ThaiFont`}>
                 <Receipt size={18} color="#686804" /> หมายเลขคำขอ {module.requestNo}
               </h2>
-              {module.slug === "sap-33" && courseCount === 0 && (
+              {courseFlow && courseCount === 0 && (
                 <p className={`${styles.muted} ThaiFont`} style={{ marginTop: "0.75rem" }}>
                   ยังไม่มีหลักสูตรที่เลือก — กรุณากลับไปหน้ายื่นคำขอเพื่อเลือกหลักสูตร
                 </p>
@@ -327,94 +325,9 @@ export default function PaymentPage({ module, replacement = false, pickup = fals
               </div>
             </section>
 
-            <section className={styles.card}>
-              <h2 className={`${styles.cardTitle} ThaiFont`}>
-                <CreditCard size={18} color="#686804" /> ช่องทางการชำระเงิน
-              </h2>
-              {(isIdCard || mobileReceipt) && <p className={`${styles.idCardPayMethod} ${mobileReceipt ? styles.sap12MobileOnly : ""}`}>
-                <Image src="/images/public/service/id-card-promptpay.png" alt="" width={32} height={32} /> QR Prompt pay
-              </p>}
-              {!isIdCard && <div className={`${styles.choiceRow} ${mobileReceipt ? styles.sap12DesktopOnly : ""}`} style={{ marginTop: "0.75rem", marginBottom: 0 }}>
-                <button
-                  type="button"
-                  className={`${styles.choice} ${styles.choiceActive} ThaiFont`}
-                >
-                  <span className={styles.promptPayMark}>QR</span> QR Prompt pay
-                </button>
-              </div>}
-            </section>
-
-            <section className={styles.card}>
-              <h2 className={`${styles.cardTitle} ThaiFont`}>
-                <Receipt size={18} color="#686804" /> ข้อมูลใบเสร็จรับเงิน
-              </h2>
-              <div className={styles.choiceRow}>
-                <button
-                  type="button"
-                  className={`${styles.choice} ${receiptMode === "pharmacist" ? styles.choiceActive : ""} ThaiFont`}
-                  onClick={() => setReceiptMode("pharmacist")}
-                >
-                  <UserRound size={16} /> นามเภสัชกร
-                </button>
-                <button
-                  type="button"
-                  className={`${styles.choice} ${receiptMode === "juristic" ? styles.choiceActive : ""} ThaiFont`}
-                  onClick={() => setReceiptMode("juristic")}
-                >
-                  <Building2 size={16} /> นิติบุคคล
-                </button>
-              </div>
-              <div className={`${styles.infoBox} ThaiFont`}>
-                {receiptMode === "pharmacist" ? (
-                  <>
-                    <div className={styles.shipInfoHead}>
-                      <div className={styles.shipInfoName}>
-                        <strong>
-                          คุณ{pharmacistReceipt.firstName} {pharmacistReceipt.lastName}
-                        </strong>
-                        <span className={styles.savedCardSep} />
-                        <span className={styles.muted}>{pharmacistReceipt.phone}</span>
-                      </div>
-                      <button
-                        type="button"
-                        className={`${styles.linkBtn} ThaiFont`}
-                        onClick={() => setEditingReceipt(true)}
-                      >
-                        <Pencil size={14} /> แก้ไข
-                      </button>
-                    </div>
-                    <div>หมายเลขประจำตัวผู้เสียภาษี {pharmacistReceipt.taxId}</div>
-                    <div>{pharmacistLines.line1}</div>
-                    <div>{pharmacistLines.line2}</div>
-                  </>
-                ) : (
-                  <>
-                    <div className={styles.shipInfoHead}>
-                      <div className={styles.shipInfoName}>
-                        <strong>{juristicReceipt.companyName}</strong>
-                        <span className={styles.savedCardSep} />
-                        <span className={styles.muted}>{juristicReceipt.phone}</span>
-                      </div>
-                      <button
-                        type="button"
-                        className={`${styles.linkBtn} ThaiFont`}
-                        onClick={() => setEditingReceipt(true)}
-                      >
-                        <Pencil size={14} /> แก้ไข
-                      </button>
-                    </div>
-                    <div>หมายเลขประจำตัวผู้เสียภาษี {juristicReceipt.taxId}</div>
-                    <div>
-                      ผู้ติดต่อ คุณ{juristicReceipt.contactFirstName}{" "}
-                      {juristicReceipt.contactLastName}
-                    </div>
-                    <div>{juristicLines.line1}</div>
-                    <div>{juristicLines.line2}</div>
-                  </>
-                )}
-              </div>
-              {(isIdCard || mobileReceipt) && <p className={`${styles.idCardWarning} ${mobileReceipt ? styles.sap12MobileOnly : ""}`}>ข้อมูลใบเสร็จรับเงินไม่สามารถเปลี่ยนภายหลังได้</p>}
-            </section>
+            <PaymentMethodCard />
+            <ReceiptCard mode={receiptMode} onModeChange={setReceiptMode} pharmacist={pharmacistReceipt}
+              juristic={juristicReceipt} onEdit={() => setEditingReceipt(true)} />
           </>
         )}
       </EServiceShell>

@@ -1,0 +1,247 @@
+/* สภ.46 — เนื้อหาเฉพาะหน้า (header/title/stepper/footer มาจาก EServiceShell) */
+
+.stack { display: grid; gap: 24px; }
+
+.panel {
+  min-width: 0;
+  padding: 24px;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 4px 16px #68680529;
+}
+.panel h2 { margin: 0 0 16px; font: var(--es-h4, 600 20px/28px "IBM Plex Sans Thai", sans-serif); color: #101010; }
+
+.profile {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 16px;
+  border-radius: 8px;
+  background: #f6f6f4;
+}
+.profile dt { font-weight: 600; color: #101010; }
+.profile dd { margin: 4px 0 0; color: #333; }
+
+.intro { margin: -8px 0 16px; color: #333; line-height: 1.6; }
+
+.activities { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+
+.activity { border: 1px solid #dedede; border-radius: 8px; background: #fff; }
+.activityOpen { border-color: #8b8a1a; }
+
+.activityHead { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 12px 16px; }
+.activityTitle { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; color: #101010; line-height: 1.5; }
+.activityTitle > :first-child { flex: none; margin-top: 2px; }
+.credits { flex: none; color: #ed1313; font-weight: 600; white-space: nowrap; }
+
+.rules {
+  display: grid;
+  grid-template-columns: 136px minmax(0, 1fr);
+  gap: 6px 16px;
+  margin: 0;
+  padding: 0 16px 16px 42px;
+  color: #6b6b6b;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.rules dt { color: #333; }
+.rules dd { display: grid; margin: 0; }
+.bullet { position: relative; padding-left: 16px; }
+.bullet::before { content: "•"; position: absolute; left: 4px; }
+
+.rows { padding: 12px 16px 16px; border-top: 1px solid #dedede; }
+.rowHead,
+.row { display: grid; align-items: center; gap: 12px; }
+.rowHead { padding-bottom: 8px; font-size: 14px; font-weight: 600; color: #101010; }
+.rowHead em,
+.mobileLabel em { color: #ed1313; font-style: normal; }
+.row { padding: 6px 0; }
+.rowNo { position: relative; text-align: center; font-weight: 600; }
+.cell { display: grid; gap: 4px; min-width: 0; }
+.mobileLabel { display: none; }
+
+.input {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid #c9c9c9;
+  border-radius: 8px;
+  background: #fff;
+  color: #101010;
+  font-size: 15px;
+}
+.input::placeholder { color: #9a9a9a; }
+.input:focus-visible { outline: 2px solid #686805; outline-offset: 1px; }
+.select { appearance: auto; }
+.readonly { background: #fafafa; color: #6b6b6b; }
+.invalid { border-color: #ed1313 !important; }
+
+.upload {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 44px;
+  padding: 0 10px;
+  border: 1px dashed #b8b67a;
+  border-radius: 8px;
+  background: #f2f1e4;
+  color: #686805;
+  font-size: 14px;
+  cursor: pointer;
+}
+.upload span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.uploaded { border-style: solid; background: #eef7e8; border-color: #4cc720; color: #2f7d12; }
+
+.removeCell { display: flex; justify-content: center; }
+.removeRow {
+  display: inline-flex;
+  padding: 2px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #ed1313;
+  cursor: pointer;
+}
+.removeRow:hover { background: #fff1f1; }
+.removeRow:focus-visible { outline: 2px solid #ed1313; outline-offset: 1px; }
+
+.addRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 0 52px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: #686805;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.note {
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: #fff1f1;
+  color: #ed1313;
+  font-size: 14px;
+}
+
+/* S2 */
+.itemsTable .formRow td { padding-top: 12px; font-weight: 600; color: #101010; }
+.muted { color: #6b6b6b; }
+.payMethod { display: flex; align-items: center; gap: 10px; margin: 12px 0 0; }
+.warning { margin: 12px 0 0; color: #ed1313; font-size: 14px; }
+
+/* ข้อมูลใบเสร็จรับเงิน — Figma I372:48770;130:2959 */
+.receiptCard { display: grid; gap: 16px; padding: 24px; }
+.receiptCard p { margin: 0; }
+.receiptTitle { display: flex; align-items: center; gap: 8px; margin: 0; font: 500 20px/28px "IBM Plex Sans Thai", sans-serif; color: #000; }
+.receiptChoices { display: flex; flex-wrap: wrap; gap: 24px; }
+.receiptChoice {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  width: 200px; height: 56px; padding: 16px 20px;
+  border: 1px solid #cfd6dc; border-radius: 8px; background: #fff;
+  color: #686805; font: 500 20px/28px "IBM Plex Sans Thai", sans-serif; cursor: pointer;
+}
+.receiptChoiceActive { background: #f2f1e4; border-color: #686805; }
+.receiptChoice:disabled { color: #abb7c2; cursor: not-allowed; }
+.receiptBox {
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+  padding: 16px; border-radius: 8px; background: #f9f9f9;
+  color: #000; font: 400 18px/28px "IBM Plex Sans Thai", sans-serif;
+}
+.receiptBox > div { display: grid; gap: 4px; min-width: 0; }
+.receiptName { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.receiptName strong { font-weight: 500; }
+.receiptDivider { width: 1px; height: 24px; background: #cfd6dc; }
+.receiptEdit {
+  display: inline-flex; flex: none; align-items: center; gap: 10px; padding: 0;
+  border: 0; background: transparent; color: #686805;
+  font: 600 16px/24px "IBM Plex Sans Thai", sans-serif; cursor: pointer;
+}
+.receiptWarning { color: #ed1313; font: 400 18px/28px "IBM Plex Sans Thai", sans-serif; }
+.grandTotal { display: flex; justify-content: flex-end; gap: 12px; margin: 0; color: #686805; }
+
+/* S3/S4 */
+.payInfo {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  gap: 8px 16px;
+  margin: 12px 0 0;
+  padding: 16px;
+  border-radius: 8px;
+  background: #f6f6f4;
+}
+.payInfo dt { font-weight: 600; }
+.payInfo dd { display: flex; align-items: center; gap: 8px; margin: 0; }
+
+.result { display: grid; justify-items: center; gap: 6px; margin: 0 0 24px; color: #333; }
+.result strong { display: inline-flex; align-items: center; gap: 10px; font-size: 28px; font-weight: 600; }
+.approved { color: #4cc720; }
+.rejected { color: #ed1313; }
+
+.remark {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: start;
+  margin-bottom: 24px;
+  padding: 20px 24px;
+  border-radius: 16px;
+  border: 1px solid;
+}
+.remark p { margin: 4px 0 0; color: #333; }
+.remark strong { color: #101010; }
+.remarkOk { background: #f1faec; border-color: #b9e4a4; color: #3f9a1a; }
+.remarkBad { background: #fff1f1; border-color: #f5b5b5; color: #ed1313; }
+.reviewedOn { color: #333; white-space: nowrap; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+.back { min-width: 160px; }
+
+@media (max-width: 900px) {
+  .rowHead { display: none; }
+  .row {
+    grid-template-columns: 1fr 1fr !important;
+    gap: 10px;
+    padding: 12px;
+    margin-bottom: 8px;
+    border: 1px solid #ececec;
+    border-radius: 8px;
+  }
+  .rowNo { grid-column: 1 / -1; text-align: left; }
+  .row > .cell:nth-child(2) { grid-column: 1 / -1; }
+  .mobileLabel { display: block; font-size: 14px; font-weight: 600; color: #101010; }
+  .row { position: relative; }
+  .removeCell { position: absolute; top: 8px; right: 8px; }
+  .addRow { margin-left: 0; }
+}
+
+@media (max-width: 640px) {
+  .panel { padding: 16px; border-radius: 16px; }
+  .profile { grid-template-columns: 1fr; }
+  .activityHead { flex-direction: column; gap: 6px; }
+  .credits { margin-left: 30px; }
+  .rules { grid-template-columns: 1fr; padding: 0 12px 12px; gap: 2px; }
+  .rules dt { margin-top: 8px; font-weight: 600; }
+  .rows { padding: 12px; }
+  .row { grid-template-columns: 1fr !important; }
+  .payInfo { grid-template-columns: 1fr; gap: 2px; }
+  .payInfo dd { margin-bottom: 8px; }
+  .remark { grid-template-columns: auto minmax(0, 1fr); padding: 16px; }
+  .reviewedOn { grid-column: 2; }
+  .result strong { font-size: 24px; }
+  .grandTotal { justify-content: space-between; }
+  .receiptCard { padding: 16px; }
+  .receiptChoices { gap: 12px; }
+  .receiptChoice { flex: 1 1 0; width: auto; height: 48px; padding: 10px 12px; font-size: 16px; }
+  .receiptBox { flex-direction: column; font-size: 16px; line-height: 24px; }
+  .receiptWarning { font-size: 14px; line-height: 20px; }
+  .actions > * { flex: 1 1 100%; text-align: center; }
+}
+.payIcon { flex: none; border-radius: 6px; }

@@ -6,6 +6,7 @@ export type EServiceStepId =
   | "payment-status"
   | "detail"
   | "delivery"
+  | "result"
   | "history";
 
 export type EServiceStep = {
@@ -135,6 +136,75 @@ export const E_SERVICE_MODULES: EServiceModule[] = [
     ],
   },
   {
+    slug: "sap-28",
+    compactMobile: true,
+    formCode: "สภ.28",
+    title: "สภ.28 คำขอหนังสืออนุมัติหรือวุฒิบัตรแสดงความรู้ความชำนาญฯ",
+    shortTitle: "หนังสืออนุมัติหรือวุฒิบัตร",
+    description: "คำขอหนังสืออนุมัติหรือวุฒิบัตรแสดงความรู้ความชำนาญในการประกอบวิชาชีพเภสัชกรรม",
+    serviceApiNames: ["สภ.28", "คำขอหนังสืออนุมัติหรือวุฒิบัตร"],
+    feeLabel: "ค่าบริการตามจำนวนที่เลือก",
+    requestNo: "2569/007",
+    steps: [
+      ...wizardSteps("sap-28"),
+      { id: "payment-status", kind: "subpage", parentStep: "payment", code: "S2-2", label: "สถานะชำระเงิน", hrefSuffix: "/service/e-service/sap-28/payment-status" },
+      { id: "history", kind: "standalone", code: "S5", label: "ประวัติการยื่นคำขอ", hrefSuffix: "/service/e-service/sap-28/history" },
+    ],
+  },
+  {
+    slug: "sap-46",
+    compactMobile: true,
+    formCode: "สภ.46",
+    title: "สภ.46 คำขอกำหนดและรับรองหน่วยกิตการศึกษาต่อเนื่องฯ",
+    shortTitle: "กำหนดและรับรองหน่วยกิตการศึกษาต่อเนื่อง",
+    description: "คำขอกำหนดและรับรองหน่วยกิตการศึกษาต่อเนื่องทางเภสัชศาสตร์",
+    serviceApiNames: ["สภ.46", "คำขอกำหนดและรับรองหน่วยกิต"],
+    feeLabel: "200 บาทต่อคำขอ",
+    requestNo: "2569/009",
+    // ไม่มีการจัดส่งเอกสาร: ขั้น 3-4 เป็นดำเนินการ / ผลการดำเนินการ (Figma note 408:29778)
+    steps: [
+      { id: "apply", code: "01", label: "ยื่นคำขอ", hrefSuffix: "/service/e-service/sap-46/apply", kind: "main" },
+      { id: "payment", code: "02", label: "ชำระเงิน", hrefSuffix: "/service/e-service/sap-46/payment", kind: "main" },
+      { id: "detail", code: "03", label: "ดำเนินการ", hrefSuffix: "/service/e-service/sap-46/detail", kind: "main" },
+      { id: "result", code: "04", label: "ผลการดำเนินการ", hrefSuffix: "/service/e-service/sap-46/result", kind: "main" },
+      { id: "history", code: "S5", label: "ประวัติการยื่นคำขอ", hrefSuffix: "/service/e-service/sap-46/history", kind: "standalone" },
+    ],
+  },
+  {
+    slug: "sap-78",
+    compactMobile: true,
+    formCode: "สภ.78",
+    title: "สภ.78 คำขอหยุดประกอบวิชาชีพเภสัชกรรมไว้เป็นการชั่วคราว",
+    shortTitle: "หยุดประกอบวิชาชีพชั่วคราว",
+    description: "คำขอแจ้งความประสงค์หยุดใบประกอบวิชาชีพเภสัชกรรม",
+    serviceApiNames: ["สภ.78", "คำขอหยุดประกอบวิชาชีพ"],
+    feeLabel: "ค่าจัดส่ง 50 บาท",
+    requestNo: "2569/005",
+    // Figma 366:26661: ยื่นคำขอ / ชำระเงิน / ดำเนินการ (อนุญาต/ไม่อนุญาต) / จัดส่งเอกสาร
+    steps: [
+      ...wizardSteps("sap-78"),
+      { id: "payment-status", kind: "subpage", parentStep: "payment", code: "S2-2", label: "สถานะชำระเงิน", hrefSuffix: "/service/e-service/sap-78/payment-status" },
+      { id: "history", kind: "standalone", code: "S5", label: "ประวัติการยื่นคำขอ", hrefSuffix: "/service/e-service/sap-78/history" },
+    ],
+  },
+  {
+    slug: "sap-21",
+    compactMobile: true,
+    formCode: "สภ.21",
+    title: "สภ.21 คำขอใบแทนใบอนุญาตเป็นผู้ประกอบวิชาชีพเภสัชกรรม",
+    shortTitle: "ใบแทนใบอนุญาต",
+    description: "คำขอใบแทนใบอนุญาตเป็นผู้ประกอบวิชาชีพเภสัชกรรม",
+    serviceApiNames: ["สภ.21", "คำขอใบแทนใบอนุญาต"],
+    feeLabel: "ค่าบริการ 200 บาท",
+    requestNo: "2569/006",
+    // Figma 366:27836: ยื่นคำขอ / ชำระเงิน / ดำเนินการ / จัดส่งเอกสาร ใช้หน้า wizard ร่วม
+    steps: [
+      ...wizardSteps("sap-21"),
+      { id: "payment-status", kind: "subpage", parentStep: "payment", code: "S2-2", label: "สถานะชำระเงิน", hrefSuffix: "/service/e-service/sap-21/payment-status" },
+      { id: "history", kind: "standalone", code: "S5", label: "ประวัติการยื่นคำขอ", hrefSuffix: "/service/e-service/sap-21/history" },
+    ],
+  },
+  {
     slug: "sap-22",
     compactMobile: true,
     formCode: "สภ.22",
@@ -169,6 +239,23 @@ export const E_SERVICE_MODULES: EServiceModule[] = [
         label: "ประวัติการยื่นคำขอ",
         hrefSuffix: `/service/e-service/sap-22/history`,
       },
+    ],
+  },
+  {
+    slug: "sap-79",
+    compactMobile: true,
+    formCode: "สภ.79",
+    title: "สภ.79 คำขอกลับมาใช้ใบประกอบวิชาชีพเภสัชกรรม",
+    shortTitle: "กลับมาใช้ใบประกอบวิชาชีพ",
+    description: "คำขอกลับมาใช้ใบประกอบวิชาชีพเภสัชกรรม",
+    serviceApiNames: ["สภ.79"],
+    feeLabel: "ไม่เสียค่าธรรมเนียม",
+    requestNo: "2569/011",
+    steps: [
+      { id: "apply", code: "01", label: "ยื่นคำขอ", hrefSuffix: "/service/e-service/sap-79/apply", kind: "main" },
+      { id: "detail", code: "02", label: "ตรวจสอบข้อมูล", hrefSuffix: "/service/e-service/sap-79/detail", kind: "main" },
+      { id: "result", code: "03", label: "ผลการดำเนินการ", hrefSuffix: "/service/e-service/sap-79/result", kind: "main" },
+      { id: "history", code: "S5", label: "ประวัติการยื่นคำขอ", hrefSuffix: "/service/e-service/sap-79/history", kind: "standalone" },
     ],
   },
 ];
@@ -213,8 +300,8 @@ export function resolveEServiceHref(
       if (mod.slug === "sap-33") {
         return `/service/e-service/sap-33/apply`;
       }
-      if (mod.slug === "sap-22") {
-        return `/service/e-service/sap-22/apply`;
+      if (mod.slug === "sap-78" || mod.slug === "sap-21" || mod.slug === "sap-22" || mod.slug === "sap-79" || mod.slug === "sap-28" || mod.slug === "sap-46") {
+        return `/service/e-service/${mod.slug}/apply`;
       }
       return `/service/e-service/${mod.slug}`;
     }

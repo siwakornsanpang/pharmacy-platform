@@ -20,7 +20,8 @@ export default function AppHeader() {
   return (
     <header className="sticky top-0 z-[1100]">
       {authReady && isLoggedIn ? (
-        <MemberNavbar compact={!!service && slug !== "sap-12"} mobileService={service?.compactMobile ? slug : undefined} />
+        // หน้าในแต่ละบริการใช้ header แถวเดียว (ไม่มีเมนูแถวล่าง) ขนาดเท่ากันทุกบริการ
+        <MemberNavbar compact={!!service} mobileService={service?.compactMobile ? slug : undefined} />
       ) : <Navbar />}
     </header>
   );
