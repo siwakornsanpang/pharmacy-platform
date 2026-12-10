@@ -150,9 +150,9 @@ export default function PaymentPage({ module, replacement = false, pickup = fals
             ? ("shipping" as const)
             : ("header" as const),
     }));
-    // สภ.78 / สภ.21: Figma S2 คงค่าจัดส่ง 50 บาทแม้เลือกรับเองที่สภา (สภ.78 ไม่งั้นยอดเป็น 0 บาท)
+    // สภ.78 / สภ.21 / สภ.19: Figma S2 คงค่าจัดส่ง 50 บาทแม้เลือกรับเองที่สภา (สภ.78 ไม่งั้นยอดเป็น 0 บาท)
     // และหน้าดำเนินการ/จัดส่งคิดยอดรวมค่าจัดส่งเสมอ ยอดจึงตรงกันทุกหน้า
-    if (shipMode === "council" && module.slug !== "sap-12" && module.slug !== "sap-78" && module.slug !== "sap-21" && !isIdCard) {
+    if (shipMode === "council" && module.slug !== "sap-12" && module.slug !== "sap-78" && module.slug !== "sap-21" && module.slug !== "sap-19" && !isIdCard) {
       return base.filter((row) => row.kind !== "shipping");
     }
     return base;
@@ -254,7 +254,7 @@ export default function PaymentPage({ module, replacement = false, pickup = fals
                   </>
                 )}
               </div>
-              {(isIdCard || mobileReceipt) && <p className={`${styles.idCardWarning} ${mobileReceipt ? styles.sap12MobileOnly : ""}`}>ที่อยู่จัดส่งไม่สามารถเปลี่ยนแปลงภายหลังได้</p>}
+              {(isIdCard || mobileReceipt || module.slug === "sap-19") && <p className={`${styles.idCardWarning} ${mobileReceipt ? styles.sap12MobileOnly : ""}`}>ที่อยู่จัดส่งไม่สามารถเปลี่ยนแปลงภายหลังได้</p>}
             </section>
 
             <section className={styles.card}>

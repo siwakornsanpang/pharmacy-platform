@@ -12,6 +12,7 @@ import LicenseEvidencePage from "@/components/public/04_service/e-service/pages/
 import { Sap46ApplyPage, Sap46PaymentPage, Sap46ResultPage, Sap46ReviewPage } from "@/components/public/04_service/e-service/pages/sap-46/Sap46Pages";
 import { parseSap46State } from "@/components/public/04_service/e-service/pages/sap-46/sap46Data";
 import Sap78ApplyPage from "@/components/public/04_service/e-service/pages/sap-78/Sap78ApplyPage";
+import Sap19ApplyPage from "@/components/public/04_service/e-service/pages/sap-19/Sap19ApplyPage";
 import Sap21ApplyPage from "@/components/public/04_service/e-service/pages/sap-21/Sap21ApplyPage";
 import { Sap79ApplyPage, Sap79ResultPage, Sap79ReviewPage } from "@/components/public/04_service/e-service/pages/sap-79/Sap79Pages";
 import IdCardApplyPage from "@/components/public/04_service/e-service/pages/pharmacist-id-card/IdCardApplyPage";
@@ -46,6 +47,7 @@ export default async function EServiceStepPage({ params, searchParams }: Props) 
     if (slug === "sap-12") return <VerifyMemberPage module={module} />;
     if (slug === "sap-33" || slug === "sap-28") return <Sap33ApplyPage module={module} />;
     if (slug === "sap-78") return <Sap78ApplyPage module={module} />;
+    if (slug === "sap-19") return <Sap19ApplyPage module={module} />;
     if (slug === "sap-21") return <Sap21ApplyPage module={module} />;
     if (slug === "sap-22") return <Sap22ApplyPage module={module} />;
   }

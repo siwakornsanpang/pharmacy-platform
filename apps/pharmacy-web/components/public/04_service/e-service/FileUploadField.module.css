@@ -184,6 +184,13 @@
     height: 88px;
   }
 
+  /* Figma mobile (เช่น สภ.19 582:47645): ช่องที่มีไฟล์/ThaiD เตี้ยกว่าช่องอัปโหลด คอลัมน์เดียวจึงไม่ต้องสูงเท่ากัน */
+  .file {
+    height: auto;
+    min-height: 50px;
+    padding: 6px 8px 6px 12px;
+  }
+
   .desktopOnly {
     display: none;
   }

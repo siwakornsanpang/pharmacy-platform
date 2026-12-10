@@ -188,6 +188,23 @@ export const E_SERVICE_MODULES: EServiceModule[] = [
     ],
   },
   {
+    slug: "sap-19",
+    compactMobile: true,
+    formCode: "สภ.19",
+    title: "สภ.19 คำขอหนังสือรับรองการขึ้นทะเบียนเป็นผู้ประกอบวิชาชีพเภสัชกรรม",
+    shortTitle: "หนังสือรับรองการขึ้นทะเบียน",
+    description: "คำขอหนังสือรับรองการขึ้นทะเบียนเป็นผู้ประกอบวิชาชีพเภสัชกรรม",
+    serviceApiNames: ["สภ.19", "คำขอหนังสือรับรองการขึ้นทะเบียน"],
+    feeLabel: "ค่าบริการ 200 บาท",
+    requestNo: "2569/003",
+    // Figma 363:22707: ยื่นคำขอ / ชำระเงิน / ดำเนินการ (เตรียมเอกสาร) / จัดส่งเอกสาร ใช้หน้า wizard ร่วม
+    steps: [
+      ...wizardSteps("sap-19"),
+      { id: "payment-status", kind: "subpage", parentStep: "payment", code: "S2-2", label: "สถานะชำระเงิน", hrefSuffix: "/service/e-service/sap-19/payment-status" },
+      { id: "history", kind: "standalone", code: "S5", label: "ประวัติการยื่นคำขอ", hrefSuffix: "/service/e-service/sap-19/history" },
+    ],
+  },
+  {
     slug: "sap-21",
     compactMobile: true,
     formCode: "สภ.21",
@@ -300,7 +317,7 @@ export function resolveEServiceHref(
       if (mod.slug === "sap-33") {
         return `/service/e-service/sap-33/apply`;
       }
-      if (mod.slug === "sap-78" || mod.slug === "sap-21" || mod.slug === "sap-22" || mod.slug === "sap-79" || mod.slug === "sap-28" || mod.slug === "sap-46") {
+      if (mod.slug === "sap-78" || mod.slug === "sap-19" || mod.slug === "sap-21" || mod.slug === "sap-22" || mod.slug === "sap-79" || mod.slug === "sap-28" || mod.slug === "sap-46") {
         return `/service/e-service/${mod.slug}/apply`;
       }
       return `/service/e-service/${mod.slug}`;

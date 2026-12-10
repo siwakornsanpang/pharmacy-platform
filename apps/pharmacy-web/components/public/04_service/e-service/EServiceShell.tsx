@@ -59,7 +59,7 @@ export default function EServiceShell({
     : index > 0 ? stepHref(mainSteps[index - 1].id) : "/service";
 
   return (
-    <div className={styles.page} data-service={module.slug} data-mobile-request={["sap-78", "sap-21", "sap-22", "sap-33", "sap-79", "sap-28", "sap-46"].includes(module.slug) || undefined} data-step={activeStep} data-compact-flow={compact || undefined}>
+    <div className={styles.page} data-service={module.slug} data-mobile-request={["sap-78", "sap-19", "sap-21", "sap-22", "sap-33", "sap-79", "sap-28", "sap-46"].includes(module.slug) || undefined} data-step={activeStep} data-compact-flow={compact || undefined}>
       {compact && <link rel="stylesheet" href="/fonts/id-card/faces.css" precedence="default" />}
       {compact && <Link href={backHref} className={styles.mobileBack}>
         <Image unoptimized src="/images/public/service/sap12-mobile-back.svg" width={24} height={24} alt="" />

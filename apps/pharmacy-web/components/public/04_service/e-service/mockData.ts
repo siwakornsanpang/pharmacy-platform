@@ -15,7 +15,7 @@ export type HistoryRow = {
   paymentTone: "danger" | "success" | "warning" | "neutral" | "action";
   processStatus: string;
   processTone: "danger" | "success" | "warning" | "neutral";
-  moduleSlug: "sap-33" | "sap-21" | "sap-78" | "sap-22" | "sap-12" | "pharmacist-id-card" | "sap-79" | "sap-28" | "sap-46";
+  moduleSlug: "sap-33" | "sap-19" | "sap-21" | "sap-78" | "sap-22" | "sap-12" | "pharmacist-id-card" | "sap-79" | "sap-28" | "sap-46";
   /** ลิงก์เฉพาะแถว (เช่น คำขอที่มีผลพิจารณาแล้ว) แทนหน้า detail */
   href?: string;
 };
@@ -396,6 +396,13 @@ export function paymentLines(moduleSlug: string, replacement = false) {
       { item: "ค่าจัดส่ง", qty: 1, price: 50 },
     ];
   }
+  if (moduleSlug === "sap-19") {
+    return [
+      { item: "สภ.19 คำขอหนังสือรับรองการขึ้นทะเบียนเป็นผู้ประกอบวิชาชีพเภสัชกรรม", qty: 1, price: 200 },
+      { item: "ค่าธรรมเนียม", qty: 1, price: 20 },
+      { item: "ค่าจัดส่ง", qty: 1, price: 50 },
+    ];
+  }
   if (moduleSlug === "sap-21") {
     return [
       { item: "สภ.21 คำขอใบแทนใบอนุญาตเป็นผู้ประกอบวิชาชีพเภสัชกรรม", qty: 1, price: 200 },
@@ -507,6 +514,19 @@ export const SAP46_HISTORY_ROWS: HistoryRow[] = [
   },
 ];
 
+export const SAP19_HISTORY_ROW: HistoryRow = {
+  id: "sap-19-wireframe",
+  requestNo: "2569/003",
+  date: "27 มีนาคม 2569 01:00",
+  form: "สภ.19 คำขอหนังสือรับรองการขึ้นทะเบียนฯ",
+  paymentStatus: "ชำระเงินแล้ว",
+  paymentTone: "success",
+  processStatus: "อยู่ระหว่างจัดส่งเอกสาร",
+  processTone: "warning",
+  moduleSlug: "sap-19",
+  href: "/service/e-service/sap-19/delivery",
+};
+
 export const SAP21_HISTORY_ROW: HistoryRow = {
   id: "sap-21-wireframe",
   requestNo: "2569/006",
@@ -545,6 +565,7 @@ export const ALL_HISTORY_ROWS: HistoryRow[] = [
   SAP12_HISTORY_ROW,
   ID_CARD_HISTORY_ROW,
   SAP78_HISTORY_ROW,
+  SAP19_HISTORY_ROW,
   SAP21_HISTORY_ROW,
   SAP28_HISTORY_ROW,
   SAP79_HISTORY_ROW,
