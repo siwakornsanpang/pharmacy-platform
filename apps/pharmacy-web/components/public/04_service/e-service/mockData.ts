@@ -15,7 +15,7 @@ export type HistoryRow = {
   paymentTone: "danger" | "success" | "warning" | "neutral" | "action";
   processStatus: string;
   processTone: "danger" | "success" | "warning" | "neutral";
-  moduleSlug: "sap-33" | "sap-19" | "sap-21" | "sap-78" | "sap-22" | "sap-12" | "pharmacist-id-card" | "sap-79" | "sap-28" | "sap-46";
+  moduleSlug: "sap-33" | "sap-19" | "sap-70-1" | "sap-21" | "sap-78" | "sap-22" | "sap-12" | "pharmacist-id-card" | "sap-79" | "sap-28" | "sap-46";
   /** ลิงก์เฉพาะแถว (เช่น คำขอที่มีผลพิจารณาแล้ว) แทนหน้า detail */
   href?: string;
 };
@@ -514,6 +514,18 @@ export const SAP46_HISTORY_ROWS: HistoryRow[] = [
   },
 ];
 
+export const SAP701_HISTORY_ROW: HistoryRow = {
+  id: "sap-70-1-wireframe",
+  requestNo: "2569/012",
+  date: "27 มีนาคม 2569 01:00",
+  form: "สภ.70/1 คำขอการรับประเมินความรู้ทางการศึกษาต่อเนื่องฯ",
+  paymentStatus: "ชำระเงินแล้ว",
+  paymentTone: "success",
+  processStatus: "อนุญาตให้สอบ",
+  processTone: "success",
+  moduleSlug: "sap-70-1",
+};
+
 export const SAP19_HISTORY_ROW: HistoryRow = {
   id: "sap-19-wireframe",
   requestNo: "2569/003",
@@ -566,6 +578,7 @@ export const ALL_HISTORY_ROWS: HistoryRow[] = [
   ID_CARD_HISTORY_ROW,
   SAP78_HISTORY_ROW,
   SAP19_HISTORY_ROW,
+  SAP701_HISTORY_ROW,
   SAP21_HISTORY_ROW,
   SAP28_HISTORY_ROW,
   SAP79_HISTORY_ROW,

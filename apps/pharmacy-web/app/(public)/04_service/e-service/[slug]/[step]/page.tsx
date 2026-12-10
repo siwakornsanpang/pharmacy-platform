@@ -12,6 +12,8 @@ import LicenseEvidencePage from "@/components/public/04_service/e-service/pages/
 import { Sap46ApplyPage, Sap46PaymentPage, Sap46ResultPage, Sap46ReviewPage } from "@/components/public/04_service/e-service/pages/sap-46/Sap46Pages";
 import { parseSap46State } from "@/components/public/04_service/e-service/pages/sap-46/sap46Data";
 import Sap78ApplyPage from "@/components/public/04_service/e-service/pages/sap-78/Sap78ApplyPage";
+import { Sap701ApplyPage, Sap701PaymentPage, Sap701ResultPage, Sap701ReviewPage } from "@/components/public/04_service/e-service/pages/sap-70-1/Sap701Pages";
+import { parseSap701Result, parseSap701Review } from "@/components/public/04_service/e-service/pages/sap-70-1/sap701Data";
 import Sap19ApplyPage from "@/components/public/04_service/e-service/pages/sap-19/Sap19ApplyPage";
 import Sap21ApplyPage from "@/components/public/04_service/e-service/pages/sap-21/Sap21ApplyPage";
 import { Sap79ApplyPage, Sap79ResultPage, Sap79ReviewPage } from "@/components/public/04_service/e-service/pages/sap-79/Sap79Pages";
@@ -35,6 +37,12 @@ export default async function EServiceStepPage({ params, searchParams }: Props) 
     if (step === "payment") return <Sap46PaymentPage module={module} />;
     if (step === "detail") return <Sap46ReviewPage module={module} showSubmissionNotice={submitted === "1"} />;
     if (step === "result") return <Sap46ResultPage module={module} state={parseSap46State(state)} />;
+  }
+  if (slug === "sap-70-1") {
+    if (step === "apply") return <Sap701ApplyPage module={module} />;
+    if (step === "payment") return <Sap701PaymentPage module={module} />;
+    if (step === "detail") return <Sap701ReviewPage module={module} state={parseSap701Review(state)} showSubmissionNotice={submitted === "1"} />;
+    if (step === "result") return <Sap701ResultPage module={module} state={parseSap701Result(state)} />;
   }
   if (slug === "sap-79") {
     if (step === "apply") return <Sap79ApplyPage module={module} />;

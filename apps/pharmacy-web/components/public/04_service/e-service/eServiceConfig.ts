@@ -171,6 +171,25 @@ export const E_SERVICE_MODULES: EServiceModule[] = [
     ],
   },
   {
+    slug: "sap-70-1",
+    compactMobile: true,
+    formCode: "สภ.70/1",
+    title: "สภ.70/1 คำขอการรับประเมินความรู้ทางการศึกษาต่อเนื่องฯ",
+    shortTitle: "ประเมินความรู้การศึกษาต่อเนื่อง",
+    description: "คำขอการรับประเมินความรู้ทางการศึกษาต่อเนื่องเพื่อเก็บหน่วยกิตชดเชย",
+    serviceApiNames: ["สภ.70/1", "คำขอการรับประเมินความรู้ทางการศึกษาต่อเนื่อง"],
+    feeLabel: "ค่าบริการ 4,000 บาท",
+    requestNo: "2569/012",
+    // Figma 377:51422: ยื่นคำขอ / ชำระเงิน / ตรวจสอบข้อมูล (อนุญาตให้สอบ) / ผลการดำเนินการ (ผ่าน, สิ้นสุดระยะเวลาการสอบ)
+    steps: [
+      { id: "apply", code: "01", label: "ยื่นคำขอ", hrefSuffix: "/service/e-service/sap-70-1/apply", kind: "main" },
+      { id: "payment", code: "02", label: "ชำระเงิน", hrefSuffix: "/service/e-service/sap-70-1/payment", kind: "main" },
+      { id: "detail", code: "03", label: "ตรวจสอบข้อมูล", hrefSuffix: "/service/e-service/sap-70-1/detail", kind: "main" },
+      { id: "result", code: "04", label: "ผลการดำเนินการ", hrefSuffix: "/service/e-service/sap-70-1/result", kind: "main" },
+      { id: "history", code: "S5", label: "ประวัติการยื่นคำขอ", hrefSuffix: "/service/e-service/sap-70-1/history", kind: "standalone" },
+    ],
+  },
+  {
     slug: "sap-78",
     compactMobile: true,
     formCode: "สภ.78",
@@ -317,7 +336,7 @@ export function resolveEServiceHref(
       if (mod.slug === "sap-33") {
         return `/service/e-service/sap-33/apply`;
       }
-      if (mod.slug === "sap-78" || mod.slug === "sap-19" || mod.slug === "sap-21" || mod.slug === "sap-22" || mod.slug === "sap-79" || mod.slug === "sap-28" || mod.slug === "sap-46") {
+      if (mod.slug === "sap-78" || mod.slug === "sap-19" || mod.slug === "sap-70-1" || mod.slug === "sap-21" || mod.slug === "sap-22" || mod.slug === "sap-79" || mod.slug === "sap-28" || mod.slug === "sap-46") {
         return `/service/e-service/${mod.slug}/apply`;
       }
       return `/service/e-service/${mod.slug}`;
