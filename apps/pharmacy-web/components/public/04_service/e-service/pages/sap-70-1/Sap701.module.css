@@ -1,0 +1,110 @@
+/* สภ.70/1 คำขอการรับประเมินความรู้ทางการศึกษาต่อเนื่องฯ (Figma 377:51422, mobile 539:68790) */
+
+.red { color: #ed1313; }
+.green { color: #4cc720; }
+.strong { font-weight: 600; }
+.muted { color: #6b6b6b; }
+.center, .items :is(th, td).center { text-align: center; }
+.right, .items :is(th, td).right { text-align: right; }
+.items th:not(:first-child) { width: 120px; }
+
+/* ---------- S1 */
+.panelHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.panelHead h2 { margin: 0; font: var(--es-h3); }
+.moreLink { display: inline-flex; align-items: center; gap: 6px; color: #686805; font-size: 16px; text-decoration: underline; }
+
+.rules { display: grid; gap: 8px; color: #19191b; font-size: 16px; line-height: 24px; }
+.rules ol { display: grid; gap: 8px; margin: 0; padding-left: 24px; list-style: decimal; }
+.rules li { display: list-item; }
+.rules ol ol { gap: 0; margin-top: 4px; }
+.rules li + li { margin-top: 4px; }
+
+.roundCard { overflow: hidden; border: 1px solid #a2a241; border-radius: 8px; background: #fff; }
+.roundSelected { box-shadow: 0 0 0 1px #686805 inset; }
+.roundHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid #a2a241;
+  font-size: 16px;
+}
+.roundHead .red { font-size: 18px; font-weight: 500; }
+.check { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; }
+.check input { width: 18px; height: 18px; margin: 0; accent-color: #686804; }
+
+/* ---------- ตารางหน่วยกิต */
+.credit { display: grid; grid-template-columns: 260px repeat(5, minmax(0, 1fr)) 130px; }
+.roundInfo { display: grid; align-content: center; gap: 6px; margin: 0; padding: 16px; background: #f6f6f4; font-size: 15px; }
+.roundInfo div { display: flex; justify-content: space-between; gap: 8px; }
+.roundInfo dd { margin: 0; text-align: right; }
+.years { display: contents; margin: 0; padding: 0; list-style: none; }
+.years li { display: grid; grid-template-rows: auto 1fr; border-left: 1px solid #e3e5e8; text-align: center; }
+.yearHead { display: grid; padding: 10px 4px; border-bottom: 1px solid #e3e5e8; color: #333; font-size: 14px; line-height: 20px; }
+.yearHead small { color: #757575; font-size: 12px; }
+.yearValue { display: grid; place-items: center; padding: 12px 4px; font-size: 20px; }
+.total { display: grid; place-content: center; justify-items: center; gap: 6px; border-left: 1px solid #e3e5e8; color: #333; font-size: 14px; }
+.total strong { font-size: 26px; font-weight: 500; color: #101010; }
+.total strong.red { color: #ed1313; }
+
+/* ---------- S2-S4 */
+.items .formRow td { padding-top: 12px; font-weight: 600; color: #101010; }
+.payInfo {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 8px 16px;
+  margin: 12px 0 0;
+  padding: 16px;
+  border-radius: 8px;
+  background: #f6f6f4;
+}
+.payInfo dt { font-weight: 600; }
+.payInfo dd { display: flex; align-items: center; gap: 8px; margin: 0; }
+
+.status { display: grid; justify-items: center; gap: 12px; margin: 0 0 8px; text-align: center; font-size: 18px; }
+.status p { margin: 0; }
+.examBtn { min-width: 200px; }
+
+.result { display: grid; justify-items: center; gap: 4px; margin: 0 0 8px; color: #333; }
+.result strong { display: inline-flex; align-items: center; gap: 10px; font-size: 28px; font-weight: 600; }
+
+.cpeHead { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.cpeHead h2 { margin: 0; font: var(--es-h4); }
+.cpeBadge { padding: 2px 8px; border-radius: 4px; background: #f2f1e4; color: #686805; font-size: 13px; font-weight: 600; }
+.reviewedOn { margin-left: auto; color: #333; font-size: 16px; }
+.cpeHead + .roundCard { margin-top: 16px; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
+.back { min-width: 200px; }
+
+@media (max-width: 960px) {
+  .credit { grid-template-columns: 220px repeat(5, minmax(0, 1fr)) 110px; }
+}
+
+/* มือถือ: ตารางเรียงเป็นรายการ ปีละแถว (Figma 539:70524) */
+@media (max-width: 720px) {
+  .credit { display: block; }
+  .roundInfo { padding: 12px; background: transparent; border-bottom: 1px solid #e3e5e8; font-size: 14px; }
+  .years { display: block; }
+  .years li { display: flex; align-items: center; justify-content: space-between; padding: 6px 12px; border-left: 0; text-align: left; }
+  .yearHead { display: flex; gap: 8px; padding: 0; border: 0; font-size: 14px; }
+  .yearHead small { font-size: 14px; }
+  .yearValue { padding: 0; font-size: 14px; font-weight: 600; }
+  .total { display: flex; justify-content: space-between; padding: 10px 12px; border-left: 0; border-top: 1px solid #e3e5e8; background: #f6f6f4; }
+  .total strong { font-size: 16px; font-weight: 600; }
+  .roundHead { padding: 8px 12px; }
+  .reviewedOn { flex-basis: 100%; margin-left: 0; font-size: 14px; }
+}
+
+@media (max-width: 640px) {
+  .rules { font-size: 14px; line-height: 22px; }
+  .rules ol { padding-left: 18px; }
+  .payInfo { grid-template-columns: auto minmax(0, 1fr); padding: 12px; font-size: 14px; }
+  .payInfo dd { justify-content: flex-end; }
+  .status { font-size: 16px; }
+  .result strong { font-size: 18px; }
+  .result span { font-size: 14px; }
+  .back { display: none; }
+  .actions { justify-content: center; }
+}
