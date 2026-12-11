@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { Building2, CreditCard, Receipt, SquarePen, UserRound } from "lucide-react";
+import { Building2, CreditCard, Receipt, SquarePen, UserRound, Wallet } from "lucide-react";
 import shell from "./EServiceShell.module.css";
 import styles from "./PaymentCards.module.css";
 import { formatReceiptAddressLines, type JuristicReceiptInfo, type PharmacistReceiptInfo } from "./mockData";
@@ -15,23 +15,24 @@ export function PromptPayIcon({ size = 32 }: { size?: number }) {
 
 export function PaymentMethodCard() {
   return <section className={shell.card}>
-    <h2 className={`${shell.cardTitle} ThaiFont`}><CreditCard size={18} color="#686804" /> ช่องทางการชำระเงิน</h2>
+    <h2 className={`${shell.cardTitle} ThaiFont`}><CreditCard size={18} color="var(--es-olive)" /> ช่องทางการชำระเงิน</h2>
     <p className={`${styles.payMethod} ThaiFont`}><PromptPayIcon /> QR Prompt pay</p>
   </section>;
 }
 
-export function ReceiptCard({ mode, onModeChange, pharmacist, juristic, onEdit }: {
+export function ReceiptCard({ mode, onModeChange, pharmacist, juristic, onEdit, showWarning = true }: {
   mode: "pharmacist" | "juristic";
   /** ไม่ส่งมา = นิติบุคคลปิดใช้ (เช่น สภ.46) */
   onModeChange?: (mode: "pharmacist" | "juristic") => void;
   pharmacist: PharmacistReceiptInfo;
   juristic?: JuristicReceiptInfo;
   onEdit: () => void;
+  showWarning?: boolean;
 }) {
   const juristicMode = mode === "juristic" && juristic;
   const lines = formatReceiptAddressLines(juristicMode ? juristic : pharmacist);
   return <section className={`${shell.card} ${styles.receiptCard} ThaiFont`}>
-    <h2 className={styles.receiptTitle}><Receipt size={24} strokeWidth={1.5} color="#686805" /> ข้อมูลใบเสร็จรับเงิน</h2>
+    <h2 className={styles.receiptTitle}><Receipt size={24} strokeWidth={1.5} color="var(--es-olive)" /> ข้อมูลใบเสร็จรับเงิน</h2>
     <div className={styles.receiptChoices}>
       <button type="button" className={`${styles.receiptChoice} ${!juristicMode ? styles.receiptChoiceActive : ""}`}
         aria-pressed={!juristicMode} onClick={() => onModeChange?.("pharmacist")}>
@@ -59,6 +60,51 @@ export function ReceiptCard({ mode, onModeChange, pharmacist, juristic, onEdit }
         <SquarePen size={24} strokeWidth={1.5} /> เปลี่ยนที่อยู่
       </button>
     </div>
-    <p className={styles.receiptWarning}>ข้อมูลใบเสร็จรับเงินไม่สามารถเปลี่ยนภายหลังได้</p>
+    {showWarning && <p className={styles.receiptWarning}>ข้อมูลใบเสร็จรับเงินไม่สามารถเปลี่ยนภายหลังได้</p>}
   </section>;
+}
+
+export function PaymentInfoCard({
+  total,
+  paidAt = "04-01-2026 16:00",
+  refundStatus,
+  alternateMobileTitle = true,
+}: {
+  total: number;
+  paidAt?: string;
+  refundStatus?: string;
+  alternateMobileTitle?: boolean;
+}) {
+  return (
+    <section className={shell.card}>
+      <h2 className={`${shell.cardTitle} ThaiFont`}>
+        <Wallet size={18} color="var(--es-olive)" aria-hidden />{" "}
+        {alternateMobileTitle ? (
+          <>
+            <span className={shell.sap12DesktopOnly}>ข้อมูลชำระเงิน</span>
+            <span className={shell.sap12MobileOnly}>ช่องทางการชำระเงิน</span>
+          </>
+        ) : (
+          "ข้อมูลชำระเงิน"
+        )}
+      </h2>
+      <div className={`${shell.infoBox} ThaiFont`} style={{ marginTop: "0.75rem" }}>
+        <div className={shell.paymentFact}>
+          <span>ยอดชำระเงิน : </span>
+          <span>{total.toLocaleString("th-TH")} บาท</span>
+        </div>
+        <div className={shell.paymentFact}>
+          <span>ช่องทางชำระเงิน : </span>
+          <span className={shell.payWithIcon}>
+            <PromptPayIcon size={28} /> QR Prompt Pay
+          </span>
+        </div>
+        <div className={shell.paymentFact}>
+          <span>เวลาชำระเงิน : </span>
+          <span>{paidAt}</span>
+        </div>
+        {refundStatus && <div>สถานะคืนเงิน : {refundStatus}</div>}
+      </div>
+    </section>
+  );
 }

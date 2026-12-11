@@ -71,21 +71,21 @@ export default function PaymentStatusPage({
             <div className={`${styles.statusHero} ThaiFont`}>
               {status === "loading" && (
                 <>
-                  <Hourglass size={48} color="#c47a12" />
+                  <Hourglass size={48} color="var(--es-warning)" />
                   <h2>กำลังตรวจสอบการชำระเงิน</h2>
                   <p className={styles.muted}>กรุณารอสักครู่</p>
                 </>
               )}
               {status === "success" && (
                 <>
-                  <CheckCircle2 size={48} color="#3d6b1f" />
+                  <CheckCircle2 size={48} color="var(--es-success)" />
                   <h2>ชำระเงินเรียบร้อย</h2>
                   <p className={styles.muted}>ระบบจะนำท่านเข้าสู่หน้าสถานะโดยอัตโนมัติ</p>
                 </>
               )}
               {status === "fail-card" && (
                 <>
-                  <XCircle size={48} color="#c0392b" />
+                  <XCircle size={48} color="var(--es-error)" />
                   <h2>ไม่สามารถทำรายการได้</h2>
                   <p className={styles.muted}>ข้อมูลบัตรไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง</p>
                   <button
@@ -100,7 +100,7 @@ export default function PaymentStatusPage({
               )}
               {status === "fail-timeout" && (
                 <>
-                  <XCircle size={48} color="#c0392b" />
+                  <XCircle size={48} color="var(--es-error)" />
                   <h2>ชำระเงินไม่สำเร็จ</h2>
                   <p className={styles.muted}>QR PromptPay หมดเวลา กรุณาสร้างรายการใหม่</p>
                   <button
@@ -121,7 +121,7 @@ export default function PaymentStatusPage({
       {status === "loading" && (
         <div className={styles.overlay} role="dialog" aria-modal="true">
           <div className={styles.modal}>
-            <Hourglass size={42} color="#c47a12" />
+            <Hourglass size={42} color="var(--es-warning)" />
             <h2 className={`${styles.modalTitle} ThaiFont`}>กำลังตรวจสอบการชำระเงิน</h2>
             <p className={`${styles.modalDesc} ThaiFont`}>กรุณารอสักครู่</p>
           </div>

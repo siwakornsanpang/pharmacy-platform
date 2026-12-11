@@ -1,9 +1,14 @@
 "use client";
 
-import { PromptPayIcon } from "../PaymentCards";
+import { PaymentInfoCard } from "../PaymentCards";
+import {
+  HistoryBackLink,
+  ProcessingStatusBanner,
+  RequestItemsCard,
+  ShippingAddressCard,
+} from "../RequestSummaryCards";
 import { startTransition, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
-import { CircleCheck, CircleX, Hourglass, MapPin, MessageSquare, MessageSquareWarning, Pencil, Receipt, Wallet, XCircle } from "lucide-react";
+import { CircleCheck, CircleX, MessageSquare, MessageSquareWarning, XCircle } from "lucide-react";
 import { eServiceHref, type EServiceModule } from "../eServiceConfig";
 import EServiceShell from "../EServiceShell";
 import { SAP78_DECISION } from "../mockData";
@@ -96,20 +101,20 @@ export default function DetailPage({
   const decision = state === "approved" || state === "denied" ? SAP78_DECISION : null;
   const statusBanner = decision ? (
       <div className={`${styles.decision} ThaiFont`} role="status">
-        {state === "approved" ? <CircleCheck size={40} color="#3d9b35" strokeWidth={1.5} /> : <CircleX size={40} color="#ed1313" strokeWidth={1.5} />}
+        {state === "approved" ? <CircleCheck size={40} color="var(--es-success)" strokeWidth={1.5} /> : <CircleX size={40} color="var(--es-error)" strokeWidth={1.5} />}
         <strong>{state === "approved" ? decision.approvedTitle : decision.deniedTitle}</strong>
       </div>
     ) :
     state === "rejected" || state === "refund" ? (
-      <div className={`${styles.statusBanner} ThaiFont`} style={{ color: "#c0392b" }}>
+      <div className={`${styles.statusBanner} ThaiFont`} style={{ color: "var(--es-error)" }}>
         <XCircle size={18} />
         {state === "refund" ? "สถานะ - ไม่ผ่าน คืนเงิน" : "สถานะ - ไม่ผ่าน"}
       </div>
     ) : (
-      <div className={`${styles.statusBanner} ${isSap12 || isSap28 || isSap78 ? summary.status : ""} ThaiFont`}>
-        <Hourglass size={18} color="#c47a12" />
-        {isSap78 ? "อยู่ระหว่างดำเนินการ" : "กำลังดำเนินการ"} ใช้เวลาดำเนินการ 2-3 วัน
-      </div>
+      <ProcessingStatusBanner
+        label={isSap78 ? "อยู่ระหว่างดำเนินการ" : "กำลังดำเนินการ"}
+        plain={isSap12 || isSap28 || isSap78}
+      />
     );
 
   return (
@@ -143,13 +148,36 @@ export default function DetailPage({
         ]}
       >
         {submissionNotice && <div className={isSap12 || isSap21 || isSap22 || isSap28 || isSap78 ? undefined : styles.sap12MobileOnly}>
-          <ToastBanner mobileFlow={!isSap21 && !isSap78} message="ยื่นคำขอสำเร็จ" detail="รอดำเนินการภายใน 2-3 วัน" onDone={() => setSubmissionNotice(false)} />
+          <ToastBanner mobileFlow message="ยื่นคำขอสำเร็จ" detail="รอดำเนินการภายใน 2-3 วัน" onDone={() => setSubmissionNotice(false)} />
         </div>}
         {statusBanner}
 
+        {/* shortcut: ปุ่มสลับสถานะจำลองของ สภ.78 สำหรับตรวจ UI, ถอดออกเมื่อต่อ API ผลพิจารณาจริง */}
+        {isSap78 && (
+          <div className={`${styles.decisionDemo} ThaiFont`} role="group" aria-label="จำลองสถานะพิจารณา สภ.78">
+            {([
+              ["preparing", "อยู่ระหว่างดำเนินการ"],
+              ["approved", "อนุญาต"],
+              ["denied", "ไม่อนุญาต"],
+            ] as const).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                className={`${styles.decisionDemoBtn} ${state === value ? styles.decisionDemoBtnActive : ""}`}
+                aria-pressed={state === value}
+                onClick={() => setState(value)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+
         {decision && (
           <section className={`${styles.card} ${styles.decisionNote} ThaiFont`}>
-            {state === "approved" ? <MessageSquare size={22} color="#3d9b35" aria-hidden /> : <MessageSquareWarning size={22} color="#ed1313" aria-hidden />}
+            <span className={`${styles.decisionIcon} ${state === "denied" ? styles.decisionIconDenied : ""}`} aria-hidden>
+              {state === "approved" ? <MessageSquare size={22} color="var(--es-success)" /> : <MessageSquareWarning size={22} color="var(--es-error)" />}
+            </span>
             <div>
               <strong>{state === "approved" ? `เริ่มหยุดประกอบวิชาชีพวันที่ ${decision.startOn}` : "สาเหตุ"}</strong>
               <p>{state === "approved" ? decision.approvedNote : decision.deniedReason}</p>
@@ -166,70 +194,35 @@ export default function DetailPage({
           </div>
         )}
 
-        <section className={styles.card}>
-          <h2 className={`${styles.cardTitle} ThaiFont`}>
-            <Receipt size={18} color="#686804" /> หมายเลขคำขอ {module.requestNo}
-          </h2>
-          <div className={styles.tableWrap} style={{ marginTop: "0.75rem" }}>
-            <table className={`${styles.table} ${isSap28 ? summary.orderTable : ""}`}>
-              <thead>
-                <tr className="ThaiFont">
-                  <th>รายการ</th>
-                  <th style={{ width: 100, textAlign: "center" }}>จำนวน</th>
-                </tr>
-              </thead>
-              <tbody>
-                {displayedItems.map((item, index) => (
-                  <tr key={`${item}-${index}`} className="ThaiFont">
-                    <td className={isSap28 && index > 0 ? summary.orderItem : undefined}>{item}</td>
-                    <td style={{ textAlign: "center" }}>{isSap28 && index === 0 ? null : 1}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
+        <RequestItemsCard
+          requestNo={module.requestNo}
+          tableClassName={isSap21 || isSap28 || isSap78 ? summary.orderTable : undefined}
+          qtyAlign={isSap21 || isSap28 || isSap78 ? "right" : "center"}
+          rows={displayedItems.map((item, index) => ({
+            item,
+            qty: isSap28 && index === 0 ? null : 1,
+            cellClassName: isSap28 && index > 0 ? summary.orderItem : undefined,
+          }))}
+        />
 
-        <section className={styles.card}>
-          <div className={styles.cardHead}>
-            <h2 className={`${styles.cardTitle} ThaiFont`}>
-              <MapPin size={18} color="#686804" /> ที่อยู่จัดส่ง
-            </h2>
-            {!inlineHistory && !pickup && <button
-              type="button"
-              className={`${styles.linkBtn} ThaiFont`}
-              onClick={() => setEditing(true)}
-            >
-              <Pencil size={14} /> เปลี่ยนที่อยู่
-            </button>}
-          </div>
-          <div className={`${styles.infoBox} ThaiFont`}>
-            <div className={styles.shipInfoName}>
-              <strong>{addressName}</strong>
-              <span className={styles.savedCardSep} />
-              <span>{addressPhone}</span>
-            </div>
-            {addressLines.map((line) => (
-              <div key={line}>{line}</div>
-            ))}
-          </div>
-        </section>
+        <ShippingAddressCard
+          name={addressName}
+          phone={addressPhone}
+          lines={addressLines}
+          onEdit={!inlineHistory && !pickup ? () => setEditing(true) : undefined}
+        />
 
-        <section className={styles.card}>
-          <h2 className={`${styles.cardTitle} ThaiFont`}>
-            <Wallet size={18} color="#686804" /> <span className={styles.sap12DesktopOnly}>ข้อมูลชำระเงิน</span>
-            {module.slug !== "pharmacist-id-card" && <span className={styles.sap12MobileOnly}>ช่องทางการชำระเงิน</span>}
-          </h2>
-          <div className={`${styles.infoBox} ThaiFont`}>
-            <div className={styles.paymentFact}><span>ยอดชำระเงิน : </span><span>{displayedTotal.toLocaleString("th-TH")} บาท</span></div>
-            <div className={styles.paymentFact}><span>ช่องทางชำระเงิน : </span><span className={styles.payWithIcon}><PromptPayIcon size={28} /> QR Prompt Pay</span></div>
-            <div className={styles.paymentFact}><span>เวลาชำระเงิน : </span><span>04-01-2026 16:00</span></div>
-            {state === "refund" && <div>สถานะคืนเงิน : กำลังคืนเงิน</div>}
-          </div>
-        </section>
-        {inlineHistory && <Link href={historyHref} className={`${styles.btnOutline} ${mobileHistory ? summary.historyLink : styles.idCardHistory} ThaiFont`}>
-          กลับไปหน้าประวัติ
-        </Link>}
+        <PaymentInfoCard
+          total={displayedTotal}
+          refundStatus={state === "refund" ? "กำลังคืนเงิน" : undefined}
+          alternateMobileTitle={module.slug !== "pharmacist-id-card"}
+        />
+        {inlineHistory && (
+          <HistoryBackLink
+            href={historyHref}
+            className={mobileHistory ? summary.historyLink : styles.idCardHistory}
+          />
+        )}
       </EServiceShell>
 
       {editing && (

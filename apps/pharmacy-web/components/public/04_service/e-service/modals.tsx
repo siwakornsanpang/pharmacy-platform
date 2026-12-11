@@ -510,9 +510,9 @@ export function SavedAddressesModal({
             >
               <div className={styles.savedCardIcon}>
                 {addr.type === "work" ? (
-                  <Building2 size={20} color="#686804" />
+                  <Building2 size={20} color="var(--es-olive)" />
                 ) : (
-                  <Home size={20} color="#686804" />
+                  <Home size={20} color="var(--es-olive)" />
                 )}
               </div>
               <div className={styles.savedCardBody}>

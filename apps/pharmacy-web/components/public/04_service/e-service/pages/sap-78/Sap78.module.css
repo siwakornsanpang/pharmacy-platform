@@ -1,16 +1,19 @@
-.reasons { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
-.reasons > div { display: grid; gap: 8px; }
+.reasons { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.reasons > div { display: grid; gap: 8px; min-width: 0; }
 .reasonPanel { gap: 16px; }
 .evidencePanel { gap: 28px; }
 .check { display: flex; min-height: 36px; align-items: center; gap: 8px; font: var(--es-body1); }
-.check label { cursor: pointer; }
-.note { width: min(100%, 550px); min-height: 48px; }
-.note:disabled { background: #fafafa; }
+.check > :first-child { flex: none; }
+.check label { flex: 1; min-width: 0; cursor: pointer; overflow-wrap: break-word; }
+.note { box-sizing: border-box; width: min(100%, 550px); min-height: 48px; }
+.note::placeholder { color: var(--es-text-tertiary); }
+.note:disabled { background: var(--es-gray-50); }
 .mobileOnly { display: none; }
 
 @media (max-width: 640px) {
   .evidencePanel { gap: 16px; }
   .mobileOnly { display: inline; }
-  .reasons { gap: 10px; }
-  .note { width: 100%; }
+  .check { align-items: flex-start; min-height: 32px; padding: 4px; }
+  .check > :first-child { margin-top: 2px; }
+  .note { width: 100%; min-height: 42px; padding: 8px 10px; }
 }

@@ -3,42 +3,43 @@
 .payIcon { flex: none; border-radius: 6px; }
 .receiptCard { display: grid; gap: 16px; padding: 24px; }
 .receiptCard p { margin: 0; }
-.receiptTitle { display: flex; align-items: center; gap: 8px; margin: 0; font: 500 20px/28px "IBM Plex Sans Thai", sans-serif; color: #000; }
+.receiptTitle { display: flex; align-items: center; gap: 8px; margin: 0; font: var(--es-h3); color: var(--es-text-primary); }
 .receiptChoices { display: flex; flex-wrap: wrap; gap: 24px; }
 .receiptChoice {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   width: 200px; height: 56px; padding: 16px 20px;
-  border: 1px solid #cfd6dc; border-radius: 8px; background: #fff;
-  color: #686805; font: 500 20px/28px "IBM Plex Sans Thai", sans-serif; cursor: pointer;
+  border: 1px solid var(--es-border); border-radius: 8px; background: var(--es-white);
+  color: var(--es-olive); font: var(--es-h3); cursor: pointer;
 }
-.receiptChoiceActive { background: #f2f1e4; border-color: #686805; }
-.receiptChoice:disabled { color: #abb7c2; cursor: not-allowed; }
+.receiptChoiceActive { background: var(--es-olive-100); border-color: var(--es-olive); }
+.receiptChoice:disabled { color: var(--es-text-tertiary); cursor: not-allowed; }
 .receiptBox {
   display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
-  padding: 16px; border-radius: 8px; background: #f9f9f9;
-  color: #000; font: 400 18px/28px "IBM Plex Sans Thai", sans-serif;
+  padding: 16px; border-radius: 8px; background: var(--es-gray-50);
+  color: var(--es-text-primary); font: var(--es-body1);
 }
 .receiptBox > div { display: grid; gap: 4px; min-width: 0; }
 .receiptName { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .receiptName strong { font-weight: 500; }
-.receiptDivider { width: 1px; height: 24px; background: #cfd6dc; }
+.receiptDivider { width: 1px; height: 24px; background: var(--es-border); }
 .receiptEdit {
   display: inline-flex; flex: none; align-items: center; gap: 10px; padding: 0;
-  border: 0; background: transparent; color: #686805;
-  font: 600 16px/24px "IBM Plex Sans Thai", sans-serif; cursor: pointer;
+  border: 0; background: transparent; color: var(--es-olive);
+  font: var(--es-h5); cursor: pointer;
 }
-.receiptWarning { color: #ed1313; font: 400 18px/28px "IBM Plex Sans Thai", sans-serif; }
+.receiptWarning { color: var(--es-error); font: var(--es-body1); }
 
 @media (max-width: 640px) {
   .receiptCard { padding: 16px; }
+  .receiptTitle { font: var(--es-h3); }
   .receiptChoices { gap: 12px; }
   /* Figma mobile: ปุ่มบรรทัดเดียว ไอคอน 16px */
-  .receiptChoice { flex: 1 1 0; min-width: 0; width: auto; height: 40px; padding: 8px; gap: 6px; font-size: 16px; line-height: 24px; white-space: nowrap; }
+  .receiptChoice { flex: 1 1 0; min-width: 0; width: auto; height: 40px; padding: 8px; gap: 6px; font: var(--es-h4); white-space: nowrap; }
   .receiptChoice svg { width: 16px; height: 16px; flex: none; }
-  .receiptBox { flex-direction: column; gap: 8px; font-size: 16px; line-height: 24px; }
-  .receiptName { flex-wrap: nowrap; gap: 8px; }
-  .receiptName > * { white-space: nowrap; }
-  .receiptEdit { align-self: flex-end; gap: 6px; }
+  .receiptBox { flex-direction: column; gap: 8px; font: var(--es-body1); }
+  .receiptName { flex-wrap: wrap; gap: 4px 8px; }
+  .receiptName > span:last-child { white-space: nowrap; }
+  .receiptEdit { align-self: flex-end; gap: 6px; font: var(--es-h4); }
   .receiptEdit svg { width: 20px; height: 20px; }
-  .receiptWarning { font-size: 14px; line-height: 20px; }
+  .receiptWarning { font: var(--es-body2); }
 }

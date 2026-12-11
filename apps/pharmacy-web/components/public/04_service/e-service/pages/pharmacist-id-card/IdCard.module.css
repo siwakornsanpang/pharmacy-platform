@@ -1,5 +1,5 @@
 .content {
-  color: #101010;
+  color: var(--es-text-primary);
   padding-bottom: 20px;
 }
 
@@ -20,7 +20,7 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   margin-top: 24px;
   padding: 16px;
-  background: #f8f8f8;
+  background: var(--es-gray-50);
   border-radius: 8px;
 }
 
@@ -57,7 +57,7 @@
 .actions { grid-area: actions; display: flex; flex-wrap: wrap; justify-self: end; gap: 16px 32px; }
 .actions button { min-height: 56px; min-width: 200px; }
 .previewGrid { grid-area: preview; display: grid; grid-template-columns: minmax(0, 664fr) minmax(0, 464fr); gap: 24px; align-items: start; }
-.cardData { background: #f8f8f8; padding: 24px; border-radius: 24px; }
+.cardData { background: var(--es-gray-50); padding: 24px; border-radius: 24px; }
 .cardFields { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 16px; }
 .cardFields > div:last-child { grid-column: 1 / -1; }
 
@@ -71,7 +71,7 @@
   aspect-ratio: 664 / 422;
   background: #e2f0d9;
   border-radius: 24px;
-  color: #101010;
+  color: var(--es-text-primary);
   line-height: 1.5;
   font-size: 14px;
 }
@@ -92,7 +92,7 @@
   font-weight: 600;
 }
 .license { border: 1px solid #265d13; border-radius: 1.2cqw; padding: 1.15cqw; font-size: 2.7cqw; text-align: center; font-weight: 400; }
-.license strong { display: block; color: #101010; }
+.license strong { display: block; color: var(--es-text-primary); }
 .crest { left: 1.96%; top: 3.55%; width: 12.34%; height: 28.44%; object-fit: cover; mask-image: var(--crest-mask); mask-size: 100% 100%; }
 .cardName { left: 14.76%; top: 23.46%; font-size: 2.11cqw; }
 .chip { left: 11%; top: 38.15%; width: 13.4%; height: 18.48%; border-radius: 2.4cqw; background: #d9d9d9; }
@@ -113,8 +113,8 @@
   max-height: calc(100dvh - 28px);
   margin: auto;
   overflow: auto;
-  background: #fff;
-  color: #101010;
+  background: var(--es-white);
+  color: var(--es-text-primary);
   border: 1px solid #c9d2e5;
   border-radius: 16px;
   padding: 24px;
@@ -126,14 +126,14 @@
 .dialog h2 { margin: 0 32px 18px; }
 .photoOptions { display: flex; gap: 16px 32px; justify-content: center; border: 0; padding: 0; margin: 0; flex-wrap: wrap; }
 .photoOptions label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
-.photoOptions input { accent-color: #686805; }
+.photoOptions input { accent-color: var(--es-olive); }
 .photoHint { margin: 24px 0 18px; font-weight: 500; }
 .dialogAction { margin-top: 20px; width: min(200px, 100%); min-height: 56px; }
 .systemPhoto { min-height: 368px; display: grid; place-items: center; }
 .systemPhoto img { width: min(230px, 100%); aspect-ratio: 230 / 270; object-fit: cover; border-radius: 4px; }
 .drop {
   position: relative;
-  color: #686805;
+  color: var(--es-olive);
   border: 1px dashed #9f9e59;
   border-radius: 4px;
   background: #f2f1e3;
@@ -141,8 +141,8 @@
 }
 .drop { min-height: 324px; display: grid; align-content: center; justify-items: center; gap: 8px; margin: 0 24px 24px; padding: 20px; }
 .drop input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-.drop:focus-within { outline: 2px solid #686805; outline-offset: 3px; }
-.error { color: #bf2725; }
+.drop:focus-within { outline: 2px solid var(--es-olive); outline-offset: 3px; }
+.error { color: var(--es-error); }
 .infoDialog { width: min(450px, calc(100vw - 28px)); }
 .infoDialog > svg { margin: 40px auto 14px; }
 .infoDialog p { margin-bottom: 18px; }
@@ -157,7 +157,7 @@
   .content { padding-bottom: 0; }
   .content h2, .cardData h3, .dialog h2 { font: var(--es-h3); }
   .personal { grid-template-columns: minmax(0, 1fr); margin-top: 16px; }
-  .personal, .cardData { background: #f9f9f9; }
+  .personal, .cardData { background: var(--es-gray-50); }
   .personal dt, .cardFields dt, .reasonGrid label { font: var(--es-h4); }
   .personal dd, .cardFields dd { font: var(--es-body1); margin-top: 8px; }
   .reasonGrid { grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 16px; }
@@ -165,7 +165,7 @@
   .reasonGrid input[readonly] {
     padding-right: 32px;
     border-color: #edeff1;
-    color: #636363;
+    color: var(--es-text-secondary);
     background: #f5f4ed url("/images/public/service/id-card-select-arrow.svg") right 15px center no-repeat;
   }
 
@@ -181,11 +181,9 @@
     min-width: 0;
     min-height: 40px;
     padding: 0 10px;
-    border-color: #686805;
-    color: #686805;
-    font-size: 16px;
-    font-weight: 500;
-    line-height: 24px;
+    border-color: var(--es-olive);
+    color: var(--es-olive);
+    font: var(--es-h4);
   }
   .cardData { padding: 16px; }
   .cardFields { gap: 16px 21px; }
@@ -226,22 +224,20 @@
     width: 20px;
     height: 20px;
     flex: none;
-    border: 2px solid #cfd6dc;
+    border: 2px solid var(--es-border);
     border-radius: 50%;
   }
   .photoOptions input:checked {
     border: 0;
     background: url("/images/public/service/id-card-radio.svg") center no-repeat;
   }
-  .photoOptions input:focus-visible { outline: 2px solid #686805; outline-offset: 3px; }
+  .photoOptions input:focus-visible { outline: 2px solid var(--es-olive); outline-offset: 3px; }
   .photoHint { line-height: 24px; margin: 16px 0; }
   .dialog .dialogAction, .infoDialog a {
     width: 100%;
     min-height: 40px;
     padding-block: 0;
-    font-size: 16px;
-    font-weight: 500;
-    line-height: 24px;
+    font: var(--es-h4);
   }
   .dialog .dialogAction { margin-top: 16px; }
   .dialog .systemPhoto ~ .dialogAction { width: calc(100% - 16px); }
@@ -251,12 +247,11 @@
   .drop {
     margin: 0;
     padding: 12px 8px;
-    border-color: #a2a241;
-    background: #f2f1e4;
-    font-size: 14px;
-    line-height: 22px;
+    border-color: var(--es-olive-300);
+    background: var(--es-olive-100);
+    font: var(--es-body2);
   }
-  .drop small { font-size: 12px; line-height: 20px; }
+  .drop small { font: var(--es-body2); opacity: 0.85; }
   .drop > svg {
     width: 16px;
     height: 16px;
@@ -271,5 +266,5 @@
     stroke: transparent;
     background: url("/images/public/service/id-card-locked.svg") center no-repeat;
   }
-  .infoDialog p { margin: 16px 0; font-size: 16px; line-height: 24px; }
+  .infoDialog p { margin: 16px 0; font: var(--es-body1); }
 }

@@ -6,12 +6,6 @@
   gap: 16px;
 }
 
-.reasonPanel,
-.photoPanel,
-.evidence {
-  box-shadow: 0 4px 8px rgb(0 0 0 / 16%);
-}
-
 .reasons {
   gap: 8px;
   padding-inline-start: 0;
@@ -29,7 +23,7 @@
 .radioMark {
   appearance: none;
   margin: 2px 0 0;
-  background-color: #fff;
+  background-color: var(--es-white);
   border: 2px solid #afb1b6;
   border-radius: 50%;
 }
@@ -76,8 +70,8 @@
   max-height: calc(100% - 32px);
   margin: auto;
   padding: 0;
-  color: #101010;
-  background: #fff;
+  color: var(--es-text-primary);
+  background: var(--es-white);
   border: 0;
   border-radius: 16px;
   box-shadow: 0 0 8px rgb(0 90 238 / 20%);
@@ -139,8 +133,12 @@ dialog.dialog .sheet .sheetActions > * {
   }
 
   .license > * {
-    font-size: 18px;
-    line-height: 28px;
+    font: var(--es-body1);
+  }
+
+  .photoPanel {
+    gap: 16px;
+    box-shadow: var(--es-shadow-card);
   }
 
   .reasonDetail {
@@ -160,6 +158,7 @@ dialog.dialog .sheet .sheetActions > * {
     width: 100%;
     max-width: none;
     margin: auto 0 0;
+    border-radius: 24px 24px 0 0;
   }
 
   .sheet {

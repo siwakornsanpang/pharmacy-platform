@@ -1,25 +1,30 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   CheckCircle2,
   CircleCheck,
-  CirclePlus,
-  CreditCard,
-  Hourglass,
-  MessageSquareText,
-  ScrollText,
+  CircleChevronDown,
+  CircleChevronUp,
   CircleMinus,
+  CirclePlus,
+  CircleX,
+  MessageSquareText,
   Upload,
   XCircle,
 } from "lucide-react";
 import EServiceShell from "../../EServiceShell";
 import EsCheckbox from "../../EsCheckbox";
 import MemberProfileFields from "../../MemberProfileFields";
-import PromptPayCard from "../../PromptPayCard";
-import { PromptPayIcon, PaymentMethodCard, ReceiptCard } from "../../PaymentCards";
+import PromptPayCard, { PromptPayFlowModals, usePromptPayFlow } from "../../PromptPayCard";
+import { PaymentInfoCard, PaymentMethodCard, ReceiptCard } from "../../PaymentCards";
+import {
+  HistoryBackLink,
+  ProcessingStatusBanner,
+  RequestItemsCard,
+  mobileHistoryFooter,
+} from "../../RequestSummaryCards";
 import { eServiceHref, type EServiceModule } from "../../eServiceConfig";
 import { MOCK_JURISTIC_RECEIPT, MOCK_PHARMACIST_RECEIPT } from "../../mockData";
 import { ReceiptEditModal, ToastBanner } from "../../modals";
@@ -46,7 +51,6 @@ import {
   type Sap46Row,
 } from "./sap46Data";
 
-const money = (value: number) => value.toLocaleString("th-TH", { minimumFractionDigits: 2 });
 const itemLabel = (request: Sap46Request) => `${formatCredits(request.credits)} หน่วยกิต - ${request.title}`;
 
 function useRequests() {
@@ -80,6 +84,11 @@ type Selection = Record<string, Sap46Row[]>;
 
 function UploadButton({ index, value, onChange, invalid }: { index: number; value: string; onChange: (name: string) => void; invalid: boolean }) {
   const input = useRef<HTMLInputElement>(null);
+  const clearFile = () => {
+    if (input.current) input.current.value = "";
+    onChange("");
+  };
+
   return (
     <>
       <input
@@ -88,18 +97,46 @@ function UploadButton({ index, value, onChange, invalid }: { index: number; valu
         hidden
         accept=".pdf,.jpg,.jpeg,.png"
         aria-invalid={invalid || undefined}
-        onChange={(event) => onChange(event.target.files?.[0]?.name ?? value)}
+        onChange={(event) => {
+          const name = event.target.files?.[0]?.name;
+          event.target.value = "";
+          if (name) onChange(name);
+        }}
       />
-      <button
-        type="button"
-        className={`${styles.upload} ${value ? styles.uploaded : ""} ${invalid ? styles.invalid : ""} ThaiFont`}
-        onClick={() => input.current?.click()}
-        title={value || "อัปโหลดหลักฐาน"}
-        aria-label={`อัปโหลดหลักฐานลำดับที่ ${index + 1}${value ? `: ${value}` : ""}`}
-      >
-        {value ? <CircleCheck size={16} /> : <Upload size={16} />}
-        <span>{value || "อัปโหลด"}</span>
-      </button>
+      {value ? (
+        <div className={`${styles.uploadedBox} ${invalid ? styles.invalid : ""} ThaiFont`}>
+          <button
+            type="button"
+            className={`${styles.uploadTrigger} ThaiFont`}
+            onClick={() => input.current?.click()}
+            title={value}
+            aria-label={`อัปโหลดหลักฐานลำดับที่ ${index + 1}: ${value}`}
+          >
+            <CircleCheck size={16} aria-hidden />
+            <span>{value}</span>
+          </button>
+          <button
+            type="button"
+            className={styles.uploadRemove}
+            onClick={clearFile}
+            title="ลบไฟล์"
+            aria-label={`ลบหลักฐานลำดับที่ ${index + 1}`}
+          >
+            <CircleX size={16} aria-hidden />
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          className={`${styles.upload} ${invalid ? styles.invalid : ""} ThaiFont`}
+          onClick={() => input.current?.click()}
+          title="อัปโหลดหลักฐาน"
+          aria-label={`อัปโหลดหลักฐานลำดับที่ ${index + 1}`}
+        >
+          <Upload size={16} aria-hidden />
+          <span>อัปโหลด</span>
+        </button>
+      )}
     </>
   );
 }
@@ -117,9 +154,13 @@ function ActivityRows({
 }) {
   const update = (index: number, key: string, value: string) =>
     onChange(rows.map((row, i) => (i === index ? ({ ...row, [key]: value } as Sap46Row) : row)));
-  const detailColumns = activity.fields.length > 2 ? "minmax(0, 1fr)" : "minmax(0, 1.64fr)";
-  const topicColumn = activity.fields.length > 1 ? "minmax(0, 5fr)" : "minmax(0, 7fr)";
-  const columns = `48px ${topicColumn} ${activity.fields.slice(1).map(() => detailColumns).join(" ")} ${detailColumns} ${activity.fields.length === 3 ? detailColumns : "minmax(0, 1.64fr)"}`;
+  // สัดส่วนคอลัมน์ตาม Figma S1 (node 372:48766): 1-field 512/248/248, 2-field 500/164x3, 3-field 450/131.5x4
+  const columns =
+    activity.fields.length === 1
+      ? "48px minmax(0, 512fr) minmax(0, 248fr) minmax(0, 248fr)"
+      : activity.fields.length === 2
+        ? "48px minmax(0, 500fr) repeat(3, minmax(0, 164fr))"
+        : "48px minmax(0, 450fr) repeat(4, minmax(0, 131.5fr))";
 
   return (
     <div className={styles.rows}>
@@ -144,11 +185,12 @@ function ActivityRows({
             <span className={styles.mobileLabel}>ลำดับ </span>
             {index + 1}
           </span>
-          {activity.fields.map((field) => {
+          {activity.fields.map((field, fieldIndex) => {
             const invalid = showErrors && field.required && !row[field.key]?.trim();
             return (
-              <label key={field.key} className={styles.cell}>
+              <label key={field.key} className={`${styles.cell} ${fieldIndex === 0 ? styles.cellTopic : ""}`}>
                 <span className={styles.mobileLabel}>
+                  {fieldIndex === 0 && <span className={styles.mobileRowNum}>{index + 1}. </span>}
                   {field.label}
                   {field.required && <em>*</em>}
                 </span>
@@ -180,8 +222,10 @@ function ActivityRows({
               </label>
             );
           })}
-          <label className={styles.cell}>
-            <span className={styles.mobileLabel}>จำนวนหน่วยกิต</span>
+          <label className={`${styles.cell} ${styles.cellCredits} ${activity.fields.length !== 2 ? styles.cellCreditsFull : ""}`}>
+            <span className={styles.mobileLabel}>
+              จำนวนหน่วยกิต{activity.creditsRequired && <em>*</em>}
+            </span>
             {/* ระบบคำนวณให้ ผู้ยื่นไม่ต้องประเมินเอง (Figma note 409:33076) */}
             <input
               className={`${styles.input} ${styles.readonly} ThaiFont`}
@@ -190,7 +234,7 @@ function ActivityRows({
               aria-label={`จำนวนหน่วยกิต ลำดับที่ ${index + 1}`}
             />
           </label>
-          <div className={styles.cell}>
+          <div className={`${styles.cell} ${styles.cellEvidence}`}>
             <span className={styles.mobileLabel}>
               หลักฐาน{activity.evidenceRequired && <em>*</em>}
             </span>
@@ -226,6 +270,7 @@ function ActivityRows({
 export function Sap46ApplyPage({ module }: { module: EServiceModule }) {
   const router = useRouter();
   const [selection, setSelection] = useState<Selection>({});
+  const [collapsedRules, setCollapsedRules] = useState<Record<string, boolean>>({});
   const [showErrors, setShowErrors] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   useEffect(() => {
@@ -305,6 +350,7 @@ export function Sap46ApplyPage({ module }: { module: EServiceModule }) {
             {SAP46_ACTIVITIES.map((activity) => {
               const rows = selection[activity.id];
               const open = !!rows;
+              const rulesCollapsed = !!collapsedRules[activity.id];
               return (
                 <li key={activity.id} className={`${styles.activity} ${open ? styles.activityOpen : ""}`}>
                   <div className={styles.activityHead}>
@@ -318,7 +364,7 @@ export function Sap46ApplyPage({ module }: { module: EServiceModule }) {
                   </div>
                   {open && (
                     <>
-                      <dl className={styles.rules}>
+                      <dl className={`${styles.rules} ${rulesCollapsed ? styles.rulesCollapsed : ""}`}>
                         <dt>หลักเกณฑ์</dt>
                         <dd>
                           {activity.criteria.map((line) => (
@@ -332,6 +378,18 @@ export function Sap46ApplyPage({ module }: { module: EServiceModule }) {
                         <dt>หน่วยกิตที่รองรับ</dt>
                         <dd>{activity.cap}</dd>
                       </dl>
+                      <button
+                        type="button"
+                        className={`${styles.rulesToggle} ThaiFont`}
+                        aria-expanded={!rulesCollapsed}
+                        onClick={() => setCollapsedRules((current) => ({ ...current, [activity.id]: !current[activity.id] }))}
+                      >
+                        {rulesCollapsed ? (
+                          <><CircleChevronDown size={16} aria-hidden /> อ่านหลักเกณฑ์</>
+                        ) : (
+                          <><CircleChevronUp size={16} aria-hidden /> ดูน้อยลง</>
+                        )}
+                      </button>
                       <ActivityRows
                         activity={activity}
                         rows={rows}
@@ -358,88 +416,36 @@ export function Sap46ApplyPage({ module }: { module: EServiceModule }) {
 
 function RequestCard({ request, withPrice, withFees }: { request: Sap46Request; withPrice: boolean; withFees?: boolean }) {
   return (
-    <section className={`${shell.card} ${styles.requestCard}`}>
-      <h2 className={`${shell.cardTitle} ThaiFont`}>
-        <ScrollText size={24} color="#686805" strokeWidth={1.5} aria-hidden /> หมายเลขคำขอ {request.requestNo}
-      </h2>
-      <div className={shell.tableWrap}>
-        <table className={`${shell.table} ${styles.itemsTable}`}>
-          <thead>
-            <tr className="ThaiFont">
-              <th>รายการ</th>
-              <th className={styles.quantity}>จำนวน</th>
-              {withPrice && <th className={styles.price}>ราคา</th>}
-            </tr>
-          </thead>
-          <tbody>
-            <tr className={`ThaiFont ${styles.formRow}`}>
-              <td colSpan={withPrice ? 3 : 2}>{SAP46_FORM}</td>
-            </tr>
-            <tr className="ThaiFont">
-              <td className={styles.muted}>{itemLabel(request)}</td>
-              <td className={styles.quantity}>1</td>
-              {withPrice && <td className={styles.price}>{money(SAP46_FEE_PER_REQUEST)}</td>}
-            </tr>
-            {withFees && (
-              <>
-                <tr aria-hidden>
-                  <td colSpan={3} className={shell.paySepCell} />
-                </tr>
-                <tr className={`ThaiFont ${styles.feeRow}`}>
-                  <td>ค่าธรรมเนียม</td>
-                  <td className={styles.quantity}>1</td>
-                  <td className={styles.price}>{money(0)}</td>
-                </tr>
-                <tr className={`ThaiFont ${styles.feeRow}`}>
-                  <td>ค่าจัดส่ง</td>
-                  <td className={styles.quantity}>1</td>
-                  <td className={styles.price}>{money(0)}</td>
-                </tr>
-              </>
-            )}
-          </tbody>
-        </table>
-      </div>
-      {withFees && (
-        <p className={`${styles.requestTotal} ThaiFont`}>
-          <span>ยอดชำระรวม</span>
-          <span>{money(SAP46_FEE_PER_REQUEST)}</span>
-        </p>
-      )}
-    </section>
+    <RequestItemsCard
+      requestNo={request.requestNo}
+      withPrice={withPrice}
+      cardClassName={styles.requestCard}
+      tableClassName={styles.itemsTable}
+      qtyAlign="right"
+      iconVariant="scroll"
+      rows={[
+        { item: SAP46_FORM, bold: true },
+        { item: itemLabel(request), qty: 1, price: withPrice ? SAP46_FEE_PER_REQUEST : undefined, muted: true },
+      ]}
+      fees={withFees ? [
+        { label: "ค่าธรรมเนียม", qty: 1, price: 0 },
+        { label: "ค่าจัดส่ง", qty: 1, price: 0 },
+      ] : undefined}
+      total={withFees ? SAP46_FEE_PER_REQUEST : undefined}
+    />
   );
 }
 
 export function Sap46PaymentPage({ module }: { module: EServiceModule }) {
   const router = useRouter();
   const requests = useRequests();
-  const [phase, setPhase] = useState<"form" | "qr" | "checking" | "success">("form");
-  const [seconds, setSeconds] = useState(14 * 60 + 59);
   const [toast, setToast] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (phase !== "qr") return;
-    const tick = window.setInterval(() => setSeconds((s) => (s > 0 ? s - 1 : 0)), 1000);
-    const toCheck = window.setTimeout(() => setPhase("checking"), 5000);
-    return () => {
-      window.clearInterval(tick);
-      window.clearTimeout(toCheck);
-    };
-  }, [phase]);
-
-  useEffect(() => {
-    if (phase === "checking") {
-      const t = window.setTimeout(() => setPhase("success"), 1800);
-      return () => window.clearTimeout(t);
-    }
-    if (phase === "success") {
-      const t = window.setTimeout(() => {
-        if (requests) saveSap46Requests(requests);
-        router.push(eServiceHref(module.slug, "detail", { submitted: true }));
-      }, 1600);
-      return () => window.clearTimeout(t);
-    }
-  }, [phase, module.slug, requests, router]);
+  const { phase, seconds, start } = usePromptPayFlow({
+    onSuccess: () => {
+      if (requests) saveSap46Requests(requests);
+      router.push(eServiceHref(module.slug, "detail", { submitted: true }));
+    },
+  });
 
   const [receipt, setReceipt] = useState(MOCK_PHARMACIST_RECEIPT);
   const [editingReceipt, setEditingReceipt] = useState(false);
@@ -461,7 +467,7 @@ export function Sap46PaymentPage({ module }: { module: EServiceModule }) {
             if (requests) saveSap46Draft(requests);
             setToast("บันทึกแบบร่างแล้ว");
           }, disabled: phase !== "form" || !requests },
-          { label: "ชำระเงิน", variant: "primary", onClick: () => setPhase("qr"), disabled: phase !== "form" || !requests },
+          { label: "ชำระเงิน", variant: "primary", onClick: start, disabled: phase !== "form" || !requests },
         ]}
       >
         {toast && <ToastBanner mobileFlow message={toast} onDone={() => setToast(null)} />}
@@ -473,7 +479,7 @@ export function Sap46PaymentPage({ module }: { module: EServiceModule }) {
             {requests?.map((request) => <RequestCard key={request.requestNo} request={request} withPrice withFees />)}
             <PaymentMethodCard />
             {/* Figma: นิติบุคคลเป็นสถานะปิดใช้สำหรับ สภ.46 */}
-            <ReceiptCard mode="pharmacist" pharmacist={receipt} onEdit={() => setEditingReceipt(true)} />
+            <ReceiptCard mode="pharmacist" pharmacist={receipt} onEdit={() => setEditingReceipt(true)} showWarning={false} />
           </div>
         )}
       </EServiceShell>
@@ -492,73 +498,27 @@ export function Sap46PaymentPage({ module }: { module: EServiceModule }) {
           onSaveJuristic={() => setEditingReceipt(false)}
         />
       )}
-      {phase === "checking" && (
-        <div className={shell.overlay} role="dialog" aria-modal="true">
-          <div className={shell.modal}>
-            <Hourglass size={48} color="#c47a12" />
-            <h2 className={`${shell.modalTitle} ThaiFont`}>กำลังตรวจสอบการชำระเงิน</h2>
-            <p className={`${shell.modalDesc} ThaiFont`}>กรุณารอสักครู่</p>
-          </div>
-        </div>
-      )}
-      {phase === "success" && (
-        <div className={shell.overlay} role="dialog" aria-modal="true">
-          <div className={shell.modal}>
-            <CheckCircle2 size={52} color="#3d6b1f" />
-            <h2 className={`${shell.modalTitle} ThaiFont`}>ชำระเงินเรียบร้อย</h2>
-            <p className={`${shell.modalDesc} ThaiFont`}>ระบบจะนำท่านเข้าสู่หน้าสถานะโดยอัตโนมัติ</p>
-          </div>
-        </div>
-      )}
+      <PromptPayFlowModals phase={phase} />
     </>
   );
 }
 
 /* ------------------------------------------------------------- S3 / S4 */
 
-function PaymentInfo({ total }: { total: number }) {
-  return (
-    <section className={shell.card}>
-      <h2 className={`${shell.cardTitle} ThaiFont`}>
-        <CreditCard size={24} strokeWidth={1.5} color="#686805" aria-hidden /> ข้อมูลชำระเงิน
-      </h2>
-      <dl className={`${styles.payInfo} ThaiFont`}>
-        <dt>ยอดชำระเงิน :</dt>
-        <dd>{total.toLocaleString("th-TH")} บาท</dd>
-        <dt>ช่องทางชำระเงิน :</dt>
-        <dd>
-          <PromptPayIcon size={24} /> QR Prompt Pay
-        </dd>
-        <dt>เวลาชำระเงิน :</dt>
-        <dd>{SAP46_RESULTS.paidAt}</dd>
-      </dl>
-    </section>
-  );
-}
-
-function HistoryButton({ module }: { module: EServiceModule }) {
-  return (
-    <Link href={eServiceHref(module.slug, "history")} className={`${shell.btnOutline} ${styles.back} ThaiFont`}>
-      กลับไปหน้าประวัติ
-    </Link>
-  );
-}
-
 export function Sap46ReviewPage({ module, showSubmissionNotice = false }: { module: EServiceModule; showSubmissionNotice?: boolean }) {
   const requests = useRequests();
   const [notice, setNotice] = useState(showSubmissionNotice);
+  const historyHref = eServiceHref(module.slug, "history");
   return (
-    <EServiceShell module={module} activeStep="detail" requestNo={bandRequestNo(requests)} breadcrumbs={requestCrumbs(module, requests)}>
-      {notice && <ToastBanner mobileFlow message="ชำระเงินสำเร็จ · รอดำเนินการภายใน 2-3 วัน" onDone={() => setNotice(false)} />}
+    <EServiceShell module={module} activeStep="detail" requestNo={bandRequestNo(requests)} breadcrumbs={requestCrumbs(module, requests)} {...mobileHistoryFooter(module, historyHref)}>
+      {notice && <ToastBanner mobileFlow message="ยื่นคำขอสำเร็จ" detail="รอดำเนินการภายใน 2-3 วัน" onDone={() => setNotice(false)} />}
       <div className={`${styles.reviewStack} ThaiFont`}>
-        <p className={styles.reviewStatus} role="status">
-          <Hourglass size={24} strokeWidth={1.5} color="#ff8d28" aria-hidden /> กำลังดำเนินการ ใช้เวลาดำเนินการ 2-3 วัน
-        </p>
+        <ProcessingStatusBanner plain className={styles.reviewStatus} />
         {requests?.map((request) => (
           <RequestCard key={request.requestNo} request={request} withPrice={requests.length > 1} />
         ))}
-        {requests && <PaymentInfo total={requests.length * SAP46_FEE_PER_REQUEST} />}
-        <HistoryButton module={module} />
+        {requests && <PaymentInfoCard total={requests.length * SAP46_FEE_PER_REQUEST} paidAt={SAP46_RESULTS.paidAt} />}
+        <HistoryBackLink href={historyHref} className={styles.back} />
       </div>
     </EServiceShell>
   );
@@ -567,6 +527,7 @@ export function Sap46ReviewPage({ module, showSubmissionNotice = false }: { modu
 
 export function Sap46ResultPage({ module, state, requestNo }: { module: EServiceModule; state: Sap46ResultState; requestNo?: string }) {
   const all = useRequests();
+  const historyHref = eServiceHref(module.slug, "history");
   const request = all && (requestNo
     ? all.find((item) => item.requestNo === requestNo) ?? { ...SAP46_SAMPLE_REQUESTS[0], requestNo }
     : all[0]);
@@ -582,7 +543,7 @@ export function Sap46ResultPage({ module, state, requestNo }: { module: EService
   } : null;
 
   return (
-    <EServiceShell module={module} activeStep="result" requestNo={request?.requestNo} breadcrumbs={requestCrumbs(module, requests)}>
+    <EServiceShell module={module} activeStep="result" requestNo={request?.requestNo} breadcrumbs={requestCrumbs(module, requests)} {...mobileHistoryFooter(module, historyHref)}>
       <div className={`${styles.reviewStack} ThaiFont`}>
         {request && <>
           <div className={`${styles.result} ThaiFont`} role="status">
@@ -612,9 +573,9 @@ export function Sap46ResultPage({ module, state, requestNo }: { module: EService
           )}
 
           <RequestCard request={request} withPrice={false} />
-          <PaymentInfo total={SAP46_FEE_PER_REQUEST} />
+          <PaymentInfoCard total={SAP46_FEE_PER_REQUEST} paidAt={SAP46_RESULTS.paidAt} />
         </>}
-        <HistoryButton module={module} />
+        <HistoryBackLink href={historyHref} className={styles.back} />
       </div>
     </EServiceShell>
   );

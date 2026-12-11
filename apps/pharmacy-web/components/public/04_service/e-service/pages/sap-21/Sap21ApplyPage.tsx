@@ -7,6 +7,8 @@ import { useRef, useState } from "react";
 import EServiceShell from "../../EServiceShell";
 import FileUploadField, { UploadGrid, UploadSingle } from "../../FileUploadField";
 import MemberProfileFields from "../../MemberProfileFields";
+import PhotoCropEditor from "../../PhotoCropEditor";
+import RequestDialog from "../../RequestDialog";
 import { type EServiceModule } from "../../eServiceConfig";
 import shell from "../../EServiceShell.module.css";
 import styles from "../Sap22ApplyPage.module.css";
@@ -38,7 +40,7 @@ function MailingInstructions() {
   return <div className={styles.mail}>
     <strong>กรุณาจัดส่งใบอนุญาตฉบับจริงมายังสภาเภสัชกรรม</strong>
     <ul>
-      <li>ช่องทางแนะนำ ไปรษณีไทย EMS</li>
+      <li>ช่องทางแนะนำ ไปรษณีย์ไทย EMS</li>
       <li>กรุณาเขียนชื่อเภสัชกรและหมายเลขคำขอที่หน้าซองให้ชัดเจน</li>
     </ul>
     <p className={styles.mailingAddress}><strong>สำนักงานเลขาธิการ สภาเภสัชกรรม</strong><br />
@@ -51,6 +53,7 @@ function MailingInstructions() {
 export default function Sap21ApplyPage({ module }: { module: EServiceModule }) {
   const router = useRouter();
   const [application, setApplication] = useState(draft);
+  const [pendingPhoto, setPendingPhoto] = useState<File | null>(null);
   const nameDialog = useRef<HTMLDialogElement>(null);
   const [message, setMessage] = useState("");
   const { reason, otherReason, files } = application;
@@ -62,6 +65,11 @@ export default function Sap21ApplyPage({ module }: { module: EServiceModule }) {
     const validType = photo ? /\.(jpe?g|png)$/i.test(file.name) : /\.pdf$/i.test(file.name);
     if (!validType || file.size > 10 * 1024 * 1024 || file.size === 0) {
       setMessage(photo ? "กรุณาเลือกไฟล์ JPG หรือ PNG ขนาดไม่เกิน 10 MB" : "กรุณาเลือกไฟล์ PDF ขนาดไม่เกิน 10 MB");
+      return;
+    }
+    if (photo) {
+      setPendingPhoto(file);
+      setMessage("");
       return;
     }
     setApplication((current) => ({ ...current, files: { ...current.files, [id]: file } }));
@@ -102,7 +110,6 @@ export default function Sap21ApplyPage({ module }: { module: EServiceModule }) {
 
   return (
     <EServiceShell module={module} activeStep="apply" requestNo={module.requestNo}
-      breadcrumbs={[{ label: "หน้าแรก", href: "/home" }, { label: "งานบริการ", href: "/service" }, { label: "คำขอขึ้นทะเบียนและขอรับใบอนุญาต" }]}
       footerMeta={{ title: module.title }}
       footerActions={[
         { label: "บันทึกแบบร่าง", variant: "outline", onClick: () => {
@@ -111,6 +118,18 @@ export default function Sap21ApplyPage({ module }: { module: EServiceModule }) {
         } },
         { label: "ต่อไป", variant: "primary", onClick: goNext },
       ]}>
+      {pendingPhoto && (
+        <RequestDialog title="รูปภาพบนบัตรประจำตัว" onClose={() => setPendingPhoto(null)}>
+          <h2>รูปภาพบนบัตรประจำตัว</h2>
+          <PhotoCropEditor
+            initialFile={pendingPhoto}
+            onSave={(cropped) => {
+              setApplication((current) => ({ ...current, files: { ...current.files, photo: cropped } }));
+              setPendingPhoto(null);
+            }}
+          />
+        </RequestDialog>
+      )}
       <div className={styles.form}>
         <section className={styles.panel}>
           <h2>ข้อมูลส่วนตัว</h2>
@@ -174,12 +193,12 @@ export default function Sap21ApplyPage({ module }: { module: EServiceModule }) {
               <Image src="/images/public/service/sap12-photo-example.png" alt="ตัวอย่างรูปถ่ายติดใบอนุญาต" width={144} height={180} />
             </div>
           </div>
-          <UploadSingle>{uploadField("photo", "อัปโหลดไฟล์รูปถ่าย", true)}</UploadSingle>
+          <UploadSingle>{uploadField("photo", "อัปโหลดไฟล์รูปถ่าย")}</UploadSingle>
         </section>
 
         {lost && <section className={`${styles.panel} ${styles.evidence} ${local.evidence}`}>
           <h2>แนบหลักฐาน</h2>
-          <UploadGrid>{uploadField("identity", "สำเนาบัตรประชาชน", true)}</UploadGrid>
+          <UploadGrid>{uploadField("identity", "สำเนาบัตรประชาชน")}</UploadGrid>
         </section>}
         {message && <p role="status" className={styles.notice}>{message}</p>}
       </div>

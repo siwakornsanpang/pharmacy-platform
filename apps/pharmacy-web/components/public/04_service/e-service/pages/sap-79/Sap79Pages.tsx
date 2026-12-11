@@ -3,9 +3,15 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Hourglass, MessageSquareWarning, Pencil, Receipt, XCircle } from "lucide-react";
+import { CheckCircle2, MessageSquareMore, Pencil, XCircle } from "lucide-react";
 import MemberProfileFields from "../../MemberProfileFields";
 import EServiceShell from "../../EServiceShell";
+import {
+  HistoryBackLink,
+  ProcessingStatusBanner,
+  RequestItemsCard,
+  mobileHistoryFooter,
+} from "../../RequestSummaryCards";
 import { eServiceHref, type EServiceModule } from "../../eServiceConfig";
 import { SAP79_FORM, SAP79_REJECTION, SAP79_STOPPED_ON } from "../../mockData";
 import { ToastBanner } from "../../modals";
@@ -26,37 +32,14 @@ function requestCrumbs(module: EServiceModule) {
 
 function RequestItems({ module }: { module: EServiceModule }) {
   return (
-    <section className={shell.card}>
-      <h2 className={`${shell.cardTitle} ThaiFont`}>
-        <Receipt size={18} color="#686804" /> หมายเลขคำขอ {module.requestNo}
-      </h2>
-      <div className={shell.tableWrap} style={{ marginTop: "0.75rem" }}>
-        <table className={`${shell.table} ${summary.orderTable}`}>
-          <thead>
-            <tr className="ThaiFont"><th>รายการ</th><th style={{ width: 100, textAlign: "right" }}>จำนวน</th></tr>
-          </thead>
-          <tbody>
-            <tr className="ThaiFont"><td>{SAP79_FORM}</td><td style={{ textAlign: "right" }}>1</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-  );
-}
-
-function mobileHistory(module: EServiceModule) {
-  return {
-    mobileFooterOnly: true,
-    footerMeta: { title: module.title },
-    footerActions: [{ label: "กลับไปหน้าประวัติ", href: eServiceHref(module.slug, "history"), variant: "outline" as const }],
-  };
-}
-
-function HistoryButton({ module }: { module: EServiceModule }) {
-  return (
-    <Link href={eServiceHref(module.slug, "history")} className={`${shell.btnOutline} ${summary.historyLink} ThaiFont`}>
-      กลับไปหน้าประวัติ
-    </Link>
+    <RequestItemsCard
+      requestNo={module.requestNo}
+      cardClassName={styles.itemsCard}
+      tableClassName={`${summary.orderTable} ${styles.itemsTable}`}
+      qtyAlign="right"
+      iconVariant="scroll"
+      rows={[{ item: SAP79_FORM, qty: 1 }]}
+    />
   );
 }
 
@@ -114,39 +97,60 @@ export function Sap79ApplyPage({ module }: { module: EServiceModule }) {
 /** Figma S3: ตรวจสอบข้อมูล — รอเจ้าหน้าที่พิจารณา */
 export function Sap79ReviewPage({ module, showSubmissionNotice = false }: { module: EServiceModule; showSubmissionNotice?: boolean }) {
   const [notice, setNotice] = useState(showSubmissionNotice);
+  const historyHref = eServiceHref(module.slug, "history");
   return (
-    <EServiceShell module={module} activeStep="detail" requestNo={module.requestNo} breadcrumbs={requestCrumbs(module)} {...mobileHistory(module)}>
+    <EServiceShell module={module} activeStep="detail" requestNo={module.requestNo} breadcrumbs={requestCrumbs(module)} {...mobileHistoryFooter(module, historyHref)}>
       {notice && <ToastBanner mobileFlow message="ยื่นคำขอสำเร็จ" detail="รอดำเนินการภายใน 2-3 วัน" onDone={() => setNotice(false)} />}
-      <div className={`${shell.statusBanner} ${summary.status} ThaiFont`}>
-        <Hourglass size={18} color="#c47a12" /> กำลังดำเนินการ ใช้เวลาดำเนินการ 2-3 วัน
-      </div>
+      <ProcessingStatusBanner plain />
       <RequestItems module={module} />
       <div className={styles.actions}>
-        <HistoryButton module={module} />
+        <HistoryBackLink href={historyHref} />
       </div>
     </EServiceShell>
   );
 }
 
-/** Figma S4: ผลการดำเนินการ — อนุมัติ / ไม่อนุมัติ (สลับด้วย ?state=rejected) */
+/** Figma S4: ผลการดำเนินการ — อนุมัติ / ไม่อนุมัติ (สลับด้วย ?state=rejected หรือปุ่มจำลอง) */
 export function Sap79ResultPage({ module, approved }: { module: EServiceModule; approved: boolean }) {
+  const [isApproved, setIsApproved] = useState(approved);
+  const historyHref = eServiceHref(module.slug, "history");
   return (
-    <EServiceShell module={module} activeStep="result" requestNo={module.requestNo} breadcrumbs={requestCrumbs(module)} {...mobileHistory(module)}>
+    <EServiceShell module={module} activeStep="result" requestNo={module.requestNo} breadcrumbs={requestCrumbs(module)} {...mobileHistoryFooter(module, historyHref)}>
       <div className={`${styles.result} ThaiFont`} role="status">
         <span className={styles.resultLabel}>ผลสอบประเมินความรู้</span>
-        <strong className={approved ? styles.approved : styles.rejected}>
-          {approved ? <CheckCircle2 size={28} /> : <XCircle size={28} />}
-          {approved ? "อนุมัติ" : "ไม่อนุมัติ"}
+        <strong className={isApproved ? styles.approved : styles.rejected}>
+          {isApproved ? <CheckCircle2 size={28} /> : <XCircle size={28} />}
+          {isApproved ? "อนุมัติ" : "ไม่อนุมัติ"}
         </strong>
-        <span>
+        <span className={styles.resultStatus}>
           สถานะเภสัชกรของท่าน{" "}
-          <span className={approved ? styles.statusOk : styles.statusBad}>{approved ? "สถานะปกติ" : "พักใบประกอบ"}</span>
+          <span className={isApproved ? styles.statusOk : styles.statusBad}>{isApproved ? "สถานะปกติ" : "พักใบประกอบ"}</span>
         </span>
       </div>
 
-      {!approved && (
+      {/* shortcut: ปุ่มสลับสถานะจำลองของ สภ.79 สำหรับตรวจ UI, ถอดออกเมื่อต่อ API ผลพิจารณาจริง */}
+      <div className={`${shell.decisionDemo} ${styles.demoToggle} ThaiFont`} role="group" aria-label="จำลองผลพิจารณา สภ.79">
+        {([
+          [true, "อนุมัติ"],
+          [false, "ไม่อนุมัติ"],
+        ] as const).map(([value, label]) => (
+          <button
+            key={label}
+            type="button"
+            className={`${shell.decisionDemoBtn} ${isApproved === value ? shell.decisionDemoBtnActive : ""}`}
+            aria-pressed={isApproved === value}
+            onClick={() => setIsApproved(value)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {!isApproved && (
         <section className={`${shell.card} ${styles.reason}`}>
-          <MessageSquareWarning size={22} color="#ed1313" aria-hidden="true" />
+          <span className={styles.reasonIcon} aria-hidden="true">
+            <MessageSquareMore size={22} color="var(--es-error)" />
+          </span>
           <div className="ThaiFont">
             <strong>คำขอกลับมาใช้ใบประกอบวิชาชีพเภสัชกรรมไม่ผ่านการพิจารณา เนื่องจาก</strong>
             <p>{SAP79_REJECTION.reason}</p>
@@ -157,7 +161,7 @@ export function Sap79ResultPage({ module, approved }: { module: EServiceModule; 
 
       <RequestItems module={module} />
       <div className={styles.actions}>
-        <HistoryButton module={module} />
+        <HistoryBackLink href={historyHref} />
       </div>
     </EServiceShell>
   );

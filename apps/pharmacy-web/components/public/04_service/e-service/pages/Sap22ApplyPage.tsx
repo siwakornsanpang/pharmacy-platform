@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { Fragment, useState } from "react";
 import EServiceShell from "../EServiceShell";
 import FileUploadField, { UploadGrid, UploadSingle } from "../FileUploadField";
+import PhotoCropEditor from "../PhotoCropEditor";
+import RequestDialog from "../RequestDialog";
 import { eServiceHref, type EServiceModule } from "../eServiceConfig";
 import styles from "./Sap22ApplyPage.module.css";
 
@@ -85,6 +87,7 @@ function MailingInstructions() {
 export default function Sap22ApplyPage({ module }: { module: EServiceModule }) {
   const router = useRouter();
   const [application, setApplication] = useState(draft);
+  const [pendingPhoto, setPendingPhoto] = useState<File | null>(null);
   const [message, setMessage] = useState("");
   const { changes, license, reason, otherReason, files } = application;
   const replacement = license === "replacement";
@@ -102,6 +105,11 @@ export default function Sap22ApplyPage({ module }: { module: EServiceModule }) {
     const validType = photo ? /\.(jpe?g|png|pdf)$/i.test(file.name) : /\.pdf$/i.test(file.name);
     if (!validType || file.size > 10 * 1024 * 1024 || file.size === 0) {
       setMessage(photo ? "กรุณาเลือกไฟล์ JPG, PNG หรือ PDF ขนาดไม่เกิน 10 MB" : "กรุณาเลือกไฟล์ PDF ขนาดไม่เกิน 10 MB");
+      return;
+    }
+    if (photo && /\.(jpe?g|png)$/i.test(file.name)) {
+      setPendingPhoto(file);
+      setMessage("");
       return;
     }
     setApplication((current) => ({ ...current, files: { ...current.files, [id]: file } }));
@@ -166,6 +174,18 @@ export default function Sap22ApplyPage({ module }: { module: EServiceModule }) {
         } },
         { label: "ต่อไป", variant: "primary", onClick: goNext },
       ]}>
+      {pendingPhoto && (
+        <RequestDialog title="รูปภาพบนบัตรประจำตัว" onClose={() => setPendingPhoto(null)}>
+          <h2>รูปภาพบนบัตรประจำตัว</h2>
+          <PhotoCropEditor
+            initialFile={pendingPhoto}
+            onSave={(cropped) => {
+              setApplication((current) => ({ ...current, files: { ...current.files, photo: cropped } }));
+              setPendingPhoto(null);
+            }}
+          />
+        </RequestDialog>
+      )}
       <div className={styles.form}>
         <section className={styles.panel}>
           <h2>ข้อมูลส่วนตัว</h2>

@@ -1,7 +1,7 @@
 .form {
   display: grid;
   gap: 32px;
-  color: #111;
+  color: var(--es-text-primary);
   font: var(--es-body1);
 }
 
@@ -11,7 +11,7 @@
   min-width: 0;
   container-type: inline-size;
   padding: 24px;
-  background: #fff;
+  background: var(--es-white);
   border-radius: 24px;
   box-shadow: 0 4px 8px rgba(104, 104, 5, 0.16);
 }
@@ -33,7 +33,7 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 21px;
   padding: 16px;
-  background: #f9f9f9;
+  background: var(--es-gray-50);
   border-radius: 8px;
 }
 
@@ -66,8 +66,8 @@
 
 .editHead {
   padding-block: 12px;
-  color: #111;
-  background: #f2f1e4;
+  color: var(--es-text-primary);
+  background: var(--es-olive-100);
   border-radius: 8px 8px 0 0;
   font: var(--es-h5);
 }
@@ -77,7 +77,7 @@
 }
 
 .editRow:nth-child(odd) {
-  background: #f9f9f9;
+  background: var(--es-gray-50);
 }
 
 .choice {
@@ -93,7 +93,7 @@
   width: 20px;
   height: 20px;
   margin: 3px 0 0;
-  accent-color: #686805;
+  accent-color: var(--es-olive);
 }
 
 .editRow .choice {
@@ -106,8 +106,8 @@
   min-width: 0;
   min-height: 48px;
   padding: 8px 12px;
-  color: #111;
-  background: #fff;
+  color: var(--es-text-primary);
+  background: var(--es-white);
   border: 1px solid #a4a7ae;
   border-radius: 8px;
   font: inherit;
@@ -118,18 +118,18 @@
 }
 
 .field:disabled {
-  border-color: #cfd6dc;
+  border-color: var(--es-border);
   color: #757575;
 }
 
 .field:disabled::placeholder {
-  color: #abb7c2;
+  color: var(--es-text-tertiary);
 }
 
 select.field {
   appearance: none;
   padding-right: 34px;
-  background: #fff url("/images/public/service/sap22-select-arrow.svg") right 14px center no-repeat;
+  background: var(--es-white) url("/images/public/service/sap22-select-arrow.svg") right 14px center no-repeat;
 }
 
 .fieldLabel {
@@ -139,7 +139,7 @@ select.field {
 .license,
 .reasons {
   display: grid;
-  /* คอลัมน์ต้องหดได้ ไม่งั้นช่องอัปโหลด 500px ดันจอมือถือล้น */
+  /* à¸„à¸­à¸¥à¸±à¸¡à¸™à¹Œà¸•à¹‰à¸­à¸‡à¸«à¸”à¹„à¸”à¹‰ à¹„à¸¡à¹ˆà¸‡à¸±à¹‰à¸™à¸Šà¹ˆà¸­à¸‡à¸­à¸±à¸›à¹‚à¸«à¸¥à¸” 500px à¸”à¸±à¸™à¸ˆà¸­à¸¡à¸·à¸­à¸–à¸·à¸­à¸¥à¹‰à¸™ */
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   min-width: 0;
@@ -172,7 +172,7 @@ select.field {
 
 .mailingAddress {
   padding: 16px;
-  background: #f9f9f9;
+  background: var(--es-gray-50);
   border-radius: 8px;
 }
 
@@ -184,7 +184,7 @@ select.field {
 
 .required,
 .warning {
-  color: #bd1717;
+  color: var(--es-error);
 }
 
 .photoGuide {
@@ -257,10 +257,6 @@ select.field {
     border-radius: 16px;
   }
 
-  .panel h2 {
-    line-height: 20px;
-  }
-
   .editPanel {
     box-shadow: 0 4px 8px rgb(0 0 0 / .16);
   }
@@ -296,7 +292,7 @@ select.field {
   }
 
   .editRow:nth-child(even) {
-    background: #f9f9f9;
+    background: var(--es-gray-50);
   }
 
   .editRow .choice {
@@ -311,7 +307,7 @@ select.field {
     appearance: none;
     margin: 0;
     border: 2px solid #afb1b6;
-    background-color: #fff;
+    background-color: var(--es-white);
   }
 
   .choice input:focus-visible {
@@ -402,12 +398,11 @@ select.field {
 
   .required,
   .warning {
-    color: #ed1313;
+    color: var(--es-error);
   }
 
   .warning {
     font: var(--es-body2);
-    line-height: 18px;
   }
 
   .photoGuide {
@@ -437,6 +432,6 @@ select.field {
 
   .notice {
     bottom: 106px;
-    font-size: 14px;
+    font: var(--es-body2);
   }
 }

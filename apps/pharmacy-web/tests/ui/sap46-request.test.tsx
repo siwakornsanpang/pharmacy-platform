@@ -48,7 +48,9 @@ it("restores an activity draft and keeps each selected activity on a separate re
 
   render(<Sap46ReviewPage module={service} />);
   expect(await screen.findByText("400 บาท")).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "กลับไปหน้าประวัติ" })).toHaveAttribute("href", "/service/e-service/sap-46/history");
+  for (const link of screen.getAllByRole("link", { name: "กลับไปหน้าประวัติ" })) {
+    expect(link).toHaveAttribute("href", "/service/e-service/sap-46/history");
+  }
   cleanup();
 
   render(<HistoryPage module={service} />);

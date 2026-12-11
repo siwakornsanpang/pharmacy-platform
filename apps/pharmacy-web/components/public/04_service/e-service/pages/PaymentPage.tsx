@@ -4,14 +4,12 @@ import { Fragment, startTransition, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Building2,
-  CheckCircle2,
-  Hourglass,
   MapPin,
   Pencil,
   Receipt,
 } from "lucide-react";
 import { eServiceHref, type EServiceModule } from "../eServiceConfig";
-import PromptPayCard from "../PromptPayCard";
+import PromptPayCard, { PromptPayFlowModals, usePromptPayFlow } from "../PromptPayCard";
 import { PaymentMethodCard, ReceiptCard } from "../PaymentCards";
 import EServiceShell from "../EServiceShell";
 import {
@@ -39,7 +37,6 @@ import styles from "../EServiceShell.module.css";
 import summary from "./RequestSummary.module.css";
 
 type ShipMode = "council" | "mine";
-type PayPhase = "form" | "qr" | "checking" | "success";
 
 
 
@@ -64,8 +61,6 @@ export default function PaymentPage({ module, replacement = false, pickup = fals
   const [receiptMode, setReceiptMode] = useState<"pharmacist" | "juristic">(
     "pharmacist"
   );
-  const [payPhase, setPayPhase] = useState<PayPhase>("form");
-  const [qrSeconds, setQrSeconds] = useState(14 * 60 + 59);
   const [showSavedAddresses, setShowSavedAddresses] = useState(false);
   const [editingContact, setEditingContact] = useState<SavedAddress | null>(null);
   const [editingReceipt, setEditingReceipt] = useState(false);
@@ -92,38 +87,15 @@ export default function PaymentPage({ module, replacement = false, pickup = fals
       : null));
   }, [module.slug, module.title]);
 
-  /** QR แสดง 5 วิ แล้วเข้า loading */
-  useEffect(() => {
-    if (payPhase !== "qr") return;
-    const tick = window.setInterval(() => {
-      setQrSeconds((s) => (s > 0 ? s - 1 : 0));
-    }, 1000);
-    const toCheck = window.setTimeout(() => setPayPhase("checking"), 5000);
-    return () => {
-      window.clearInterval(tick);
-      window.clearTimeout(toCheck);
-    };
-  }, [payPhase]);
-
-  /** loading → success */
-  useEffect(() => {
-    if (payPhase !== "checking") return;
-    const t = window.setTimeout(() => setPayPhase("success"), 1800);
-    return () => window.clearTimeout(t);
-  }, [payPhase]);
-
-  /** success → จัดเตรียมเอกสาร */
-  useEffect(() => {
-    if (payPhase !== "success") return;
-    const t = window.setTimeout(() => {
+  const { phase: payPhase, seconds: qrSeconds, start: startPayment } = usePromptPayFlow({
+    onSuccess: () => {
       router.push(eServiceHref(module.slug, "detail", {
         replacement,
         pickup: shipToCouncil,
         submitted: mobileReceipt || isSap21 || isSap78,
       }));
-    }, 1600);
-    return () => window.clearTimeout(t);
-  }, [payPhase, module.slug, replacement, mobileReceipt, isSap21, isSap78, shipToCouncil, router]);
+    },
+  });
 
   const lines: PaymentLine[] = useMemo(() => {
     if (courseFlow) {
@@ -162,12 +134,6 @@ export default function PaymentPage({ module, replacement = false, pickup = fals
   const total = lines.reduce((sum, row) => sum + row.price, 0);
   const courseCount = lines.filter((l) => l.kind === "course").length;
 
-  const startPayment = () => {
-    if (payPhase !== "form") return;
-    setQrSeconds(14 * 60 + 59);
-    setPayPhase("qr");
-  };
-
   return (
     <>
       <EServiceShell
@@ -204,7 +170,7 @@ export default function PaymentPage({ module, replacement = false, pickup = fals
             <section className={styles.card}>
               <div className={styles.cardHead}>
                 <h2 className={`${styles.cardTitle} ThaiFont`}>
-                  <MapPin size={18} color="#686804" /> ที่อยู่จัดส่ง
+                  <MapPin size={18} color="var(--es-olive)" /> ที่อยู่จัดส่ง
                 </h2>
               </div>
               <div className={styles.choiceRow}>
@@ -257,12 +223,12 @@ export default function PaymentPage({ module, replacement = false, pickup = fals
                   </>
                 )}
               </div>
-              {(isIdCard || isSap21 || isSap78 || mobileReceipt) && <p className={`${styles.idCardWarning} ${mobileReceipt && !isSap28 ? styles.sap12MobileOnly : ""}`}>ที่อยู่จัดส่งไม่สามารถเปลี่ยนแปลงภายหลังได้</p>}
+              <p className={styles.idCardWarning}>ที่อยู่จัดส่งไม่สามารถเปลี่ยนแปลงภายหลังได้</p>
             </section>
 
             <section className={styles.card}>
               <h2 className={`${styles.cardTitle} ThaiFont`}>
-                <Receipt size={18} color="#686804" /> หมายเลขคำขอ {module.requestNo}
+                <Receipt size={18} color="var(--es-olive)" /> หมายเลขคำขอ {module.requestNo}
               </h2>
               {courseFlow && courseCount === 0 && (
                 <p className={`${styles.muted} ThaiFont`} style={{ marginTop: "0.75rem" }}>
@@ -339,27 +305,7 @@ export default function PaymentPage({ module, replacement = false, pickup = fals
         )}
       </EServiceShell>
 
-      {payPhase === "checking" && (
-        <div className={styles.overlay} role="dialog" aria-modal="true">
-          <div className={styles.modal}>
-            <Hourglass size={48} color="#c47a12" />
-            <h2 className={`${styles.modalTitle} ThaiFont`}>กำลังตรวจสอบการชำระเงิน</h2>
-            <p className={`${styles.modalDesc} ThaiFont`}>กรุณารอสักครู่</p>
-          </div>
-        </div>
-      )}
-
-      {payPhase === "success" && (
-        <div className={styles.overlay} role="dialog" aria-modal="true">
-          <div className={styles.modal}>
-            <CheckCircle2 size={52} color="#3d6b1f" />
-            <h2 className={`${styles.modalTitle} ThaiFont`}>ชำระเงินเรียบร้อย</h2>
-            <p className={`${styles.modalDesc} ThaiFont`}>
-              ระบบจะนำท่านเข้าสู่หน้าสถานะโดยอัตโนมัติ
-            </p>
-          </div>
-        </div>
-      )}
+      <PromptPayFlowModals phase={payPhase} />
 
       {showSavedAddresses && !editingContact && (
         <SavedAddressesModal

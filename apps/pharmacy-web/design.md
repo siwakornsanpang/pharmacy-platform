@@ -144,19 +144,40 @@ sap-22
 
 ### Text Styles กลางสำหรับทุกหน้าและทุกขั้นของ E-Service
 
-ทุกบริการใช้ฟอนต์ **IBM Plex Sans Thai** ตารางนี้ระบุชื่อ Text Style ตาม Figma พร้อมขนาดและน้ำหนักสำหรับแต่ละขนาดหน้าจอ [ไฟล์ออกแบบ E-Service](https://www.figma.com/design/tkDyYTq8mfDHGPXoEZP1SJ/?node-id=0-1)
+ทุกบริการใช้ฟอนต์ **IBM Plex Sans Thai** ตารางนี้ระบุชื่อ Text Style ตาม Figma พร้อมขนาด น้ำหนัก และ line-height สำหรับแต่ละขนาดหน้าจอ และชื่อ CSS token (`--es-*`) ที่กำหนดใน `EServiceShell.module.css` [ไฟล์ออกแบบ E-Service](https://www.figma.com/design/tkDyYTq8mfDHGPXoEZP1SJ/?node-id=0-1)
 
-| บทบาท | Text Style เดสก์ท็อป | ขนาด / น้ำหนัก | Text Style มือถือ | ขนาด / น้ำหนัก |
-|---|---|---|---|---|
-| H1 | `Desktop - H1` | 32 px / Bold (700) | ไม่มีใน Figma | — |
-| H2 | `Desktop - H2` | 24 px / SemiBold (600) | `Mobile-H2` | 20 px / SemiBold (600) |
-| H3 | `Desktop - H3` | 20 px / Medium (500) | `Mobile-H3` | 18 px / Medium (500) |
-| H4 | `Desktop - H4` | 18 px / Medium (500) | `Mobile-H4` | 16 px / Medium (500) |
-| H5 | `Desktop - H5` | 16 px / SemiBold (600) | `Mobile-H5` | 14 px / Medium (500) |
-| Body 1 | `Desktop - body1` | 18 px / Regular (400) | `Mobile-body1` | 16 px / Regular (400) |
-| Body 2 | `Desktop - body2` | 16 px / Regular (400) | `mobile - body 2` | 14 px / Regular (400) |
+| บทบาท | CSS Token | Text Style เดสก์ท็อป | ขนาด / Line-height / น้ำหนัก | Text Style มือถือ | ขนาด / Line-height / น้ำหนัก |
+|---|---|---|---|---|---|
+| H1 | `--es-h1` | `Desktop - H1` | 32 px / 150% / Bold (700) | ไม่มีใน Figma | — |
+| H2 | `--es-h2` | `Desktop - H2` | 24 px / 150% / SemiBold (600) | `Mobile-H2` | 20 px / 150% / SemiBold (600) |
+| H3 | `--es-h3` | `Desktop - H3` | 20 px / 28 px / Medium (500) | `Mobile-H3` | 18 px / 20 px / Medium (500) |
+| H4 | `--es-h4` | `Desktop - H4` | 18 px / 28 px / Medium (500) | `Mobile-H4` | 16 px / 24 px / Medium (500) |
+| H5 | `--es-h5` | `Desktop - H5` | 16 px / 24 px / SemiBold (600) | `Mobile-H5` | 14 px / 16 px / Medium (500) |
+| Body 1 | `--es-body1` | `Desktop - body1` | 18 px / 28 px / Regular (400) | `Mobile-body1` | 16 px / 24 px / Regular (400) |
+| Body 2 | `--es-body2` | `Desktop - body2` | 16 px / 28 px / Regular (400) | `mobile - body 2` | 14 px / 18 px / Regular (400) |
 
-เมื่อเลเยอร์ผูกกับ Text Style ให้ใช้สไตล์ตามเฟรมของขนาดหน้าจอนั้น หากเลเยอร์ไม่ได้ผูกสไตล์ ให้เทียบกับข้อความที่ทำหน้าที่เดียวกันในแบบ ใช้สไตล์เดียวกันกับองค์ประกอบที่ใช้ซ้ำ เช่น ชื่อขั้นใน Stepper เพื่อให้ขนาดและน้ำหนักสม่ำเสมอเมื่อเปลี่ยนขั้น
+### Color Styles และ Effect กลางสำหรับ E-Service
+
+ประกาศไว้บน `.page, .overlay` ใน `EServiceShell.module.css` เพื่อใช้ร่วมกันทุกหน้าและทุกโมดัลของ E-Service:
+
+| Figma Style | ค่าสี / Effect | CSS Token กลาง |
+|---|---|---|
+| `Primary / Olive Green - 500` | `#686805` | `--es-olive` |
+| `Primary / Olive Green - 300` | `#A2A241` | `--es-olive-300` |
+| `Primary / Olive Green - 100` | `#F2F1E4` | `--es-olive-100` (alias `--es-beige`) |
+| `Text - Primary` | `#000000` | `--es-text-primary` (alias `--es-ink`) |
+| `Text-Secondary` | `#636363` | `--es-text-secondary` (alias `--es-muted`) |
+| `Text-Tertiary` | `#ABB7C2` | `--es-text-tertiary` |
+| `Icon Default` | `#61646B` | `--es-icon-default` |
+| `Border` | `#CFD6DC` | `--es-border` (alias `--es-line`) |
+| `Error` / `Error Bg` | `#ED1313` / `#FFF5F3` | `--es-error`, `--es-error-bg` (alias `--es-danger`, `--es-danger-bg`) |
+| `Success` / `Success Bg` | `#4CC720` / `#F6FFF9` | `--es-success`, `--es-success-bg` |
+| `Warning` / `Warning Bg` | `#FF8D28` / `#FFF8EC` | `--es-warning`, `--es-warning-bg` |
+| `BG Color` / `BG brown` | `#FCFCFC` / `#FFFEF5` | `--es-bg`, `--es-bg-brown` |
+| `White` / `Gray 50` / `Gray-100` | `#FFFFFF` / `#F9F9F9` / `#F3F3F3` | `--es-white`, `--es-gray-50`, `--es-gray-100` |
+| `Shadow Modal` | `0 4px 16px #68680529` | `--es-shadow-card` |
+
+เมื่อเลเยอร์ผูกกับ Text Style หรือ Color Style ให้ใช้ token กลางตามขนาดหน้าจอนั้น หลีกเลี่ยงการ hardcode ค่า hex หรือ `font-size` ซ้ำในไฟล์ย่อย
 
 ## 5. หน้าที่ต้องรองรับตาม Wireframe
 

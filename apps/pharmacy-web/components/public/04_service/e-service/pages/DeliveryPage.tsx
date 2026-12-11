@@ -1,9 +1,13 @@
 "use client";
 
-import { PromptPayIcon } from "../PaymentCards";
+import { PaymentInfoCard } from "../PaymentCards";
+import {
+  HistoryBackLink,
+  RequestItemsCard,
+  ShippingAddressCard,
+} from "../RequestSummaryCards";
 import { startTransition, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
-import { CheckCircle2, Copy, MapPin, Receipt, Truck, Wallet } from "lucide-react";
+import { CheckCircle2, Copy, Truck } from "lucide-react";
 import { eServiceHref, type EServiceModule } from "../eServiceConfig";
 import EServiceShell from "../EServiceShell";
 import {
@@ -117,7 +121,7 @@ export default function DeliveryPage({
         <div className={`${styles.deliveryStatusBlock} ThaiFont`}>
           <div className={`${styles.deliveryStatusTitle} ${isSap28 || isSap78 ? summary.deliveryTitle : ""}`}>
             {(module.slug !== "pharmacist-id-card") && state === "shipping"
-              ? <Truck size={22} color="#636363" /> : <CheckCircle2 size={22} color="#3d6b1f" />}
+              ? <Truck size={22} color="var(--es-text-secondary)" /> : <CheckCircle2 size={22} color="var(--es-success)" />}
             {statusLabel}
           </div>
           {state !== "pickup" && (
@@ -151,60 +155,33 @@ export default function DeliveryPage({
           )}
         </div>
 
-        <section className={styles.card}>
-          <h2 className={`${styles.cardTitle} ThaiFont`}>
-            <Receipt size={18} color="#686804" /> หมายเลขคำขอ {module.requestNo}
-          </h2>
-          <div className={styles.tableWrap} style={{ marginTop: "0.75rem" }}>
-            <table className={`${styles.table} ${isSap28 ? summary.orderTable : ""}`}>
-              <thead>
-                <tr className="ThaiFont">
-                  <th>รายการ</th>
-                  <th style={{ width: 100, textAlign: "center" }}>จำนวน</th>
-                </tr>
-              </thead>
-              <tbody>
-                {displayedItems.map((item, index) => (
-                  <tr key={`${item}-${index}`} className="ThaiFont">
-                    <td className={isSap28 && index > 0 ? summary.orderItem : undefined}>{item}</td>
-                    <td style={{ textAlign: "center" }}>{isSap28 && index === 0 ? null : 1}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
+        <RequestItemsCard
+          requestNo={module.requestNo}
+          tableClassName={isSap21 || isSap28 || isSap78 ? summary.orderTable : undefined}
+          qtyAlign={isSap21 || isSap28 || isSap78 ? "right" : "center"}
+          rows={displayedItems.map((item, index) => ({
+            item,
+            qty: isSap28 && index === 0 ? null : 1,
+            cellClassName: isSap28 && index > 0 ? summary.orderItem : undefined,
+          }))}
+        />
 
-        <section className={styles.card}>
-          <h2 className={`${styles.cardTitle} ThaiFont`}>
-            <MapPin size={18} color="#686804" /> ที่อยู่จัดส่ง
-          </h2>
-          <div className={`${styles.infoBox} ThaiFont`} style={{ marginTop: "0.75rem" }}>
-            <div className={styles.shipInfoName}>
-              <strong>{addressName}</strong>
-              <span className={styles.savedCardSep} />
-              <span>{addressPhone}</span>
-            </div>
-            {addressLines.map((line) => (
-              <div key={line}>{line}</div>
-            ))}
-          </div>
-        </section>
+        <ShippingAddressCard
+          name={addressName}
+          phone={addressPhone}
+          lines={addressLines}
+        />
 
-        <section className={styles.card}>
-          <h2 className={`${styles.cardTitle} ThaiFont`}>
-            <Wallet size={18} color="#686804" /> <span className={styles.sap12DesktopOnly}>ข้อมูลชำระเงิน</span>
-            {module.slug !== "pharmacist-id-card" && <span className={styles.sap12MobileOnly}>ช่องทางการชำระเงิน</span>}
-          </h2>
-          <div className={`${styles.infoBox} ThaiFont`} style={{ marginTop: "0.75rem" }}>
-            <div className={styles.paymentFact}><span>ยอดชำระเงิน : </span><span>{displayedTotal.toLocaleString("th-TH")} บาท</span></div>
-            <div className={styles.paymentFact}><span>ช่องทางชำระเงิน : </span><span className={styles.payWithIcon}><PromptPayIcon size={28} /> QR Prompt Pay</span></div>
-            <div className={styles.paymentFact}><span>เวลาชำระเงิน : </span><span>04-01-2026 16:00</span></div>
-          </div>
-        </section>
-        {inlineHistory && <Link href={historyHref} className={`${styles.btnOutline} ${mobileHistory ? summary.historyLink : styles.idCardHistory} ThaiFont`}>
-          กลับไปหน้าประวัติ
-        </Link>}
+        <PaymentInfoCard
+          total={displayedTotal}
+          alternateMobileTitle={module.slug !== "pharmacist-id-card"}
+        />
+        {inlineHistory && (
+          <HistoryBackLink
+            href={historyHref}
+            className={mobileHistory ? summary.historyLink : styles.idCardHistory}
+          />
+        )}
       </EServiceShell>
 
       {toast && <ToastBanner message={toast} onDone={() => setToast(null)} />}
