@@ -108,18 +108,18 @@
   padding: 8px 12px;
   color: var(--es-text-primary);
   background: var(--es-white);
-  border: 1px solid #a4a7ae;
+  border: 1px solid var(--es-border);
   border-radius: 8px;
   font: inherit;
 }
 
 .field::placeholder {
-  color: #899aaa;
+  color: var(--es-text-tertiary);
 }
 
 .field:disabled {
   border-color: var(--es-border);
-  color: #757575;
+  color: var(--es-text-secondary);
 }
 
 .field:disabled::placeholder {
@@ -240,9 +240,9 @@ select.field {
   bottom: 124px;
   z-index: 1;
   padding: 12px 16px;
-  color: #3d3d14;
-  background: #f0efe2;
-  border: 1px solid #d9d7ab;
+  color: var(--es-olive-dark);
+  background: var(--es-olive-100);
+  border: 1px solid var(--es-olive-300);
   border-radius: 8px;
 }
 

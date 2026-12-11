@@ -18,6 +18,12 @@ export type RequestItemRow = {
   cellClassName?: string;
 };
 
+export function RequestItemLabel({ item, formCode }: { item: string; formCode?: string }) {
+  if (!formCode || !item.startsWith(`${formCode} `)) return item;
+
+  return <><span className={shell.requestItemCode}>{formCode}</span>{" "}{item.slice(formCode.length + 1)}</>;
+}
+
 export function RequestItemsCard({
   requestNo,
   rows,
@@ -28,6 +34,7 @@ export function RequestItemsCard({
   tableClassName,
   qtyAlign = "center",
   iconVariant = "receipt",
+  formCode,
 }: {
   requestNo: string;
   rows: RequestItemRow[];
@@ -38,6 +45,7 @@ export function RequestItemsCard({
   tableClassName?: string;
   qtyAlign?: "center" | "right";
   iconVariant?: "receipt" | "scroll";
+  formCode?: string;
 }) {
   const colSpan = withPrice ? 3 : 2;
   return (
@@ -55,8 +63,8 @@ export function RequestItemsCard({
           <thead>
             <tr className="ThaiFont">
               <th>รายการ</th>
-              <th style={{ width: 100, textAlign: qtyAlign }}>จำนวน</th>
-              {withPrice && <th style={{ width: 110, textAlign: "right" }}>ราคา</th>}
+              <th style={{ width: 120, textAlign: qtyAlign }}>จำนวน</th>
+              {withPrice && <th style={{ width: 130, textAlign: "right" }}>ราคา</th>}
             </tr>
           </thead>
           <tbody>
@@ -74,7 +82,7 @@ export function RequestItemsCard({
                         className={row.cellClassName ?? (row.muted ? summary.orderItem : undefined)}
                         style={row.bold ? { fontWeight: 600 } : undefined}
                       >
-                        {row.item}
+                        <RequestItemLabel item={row.item} formCode={formCode} />
                       </td>
                       <td style={{ textAlign: qtyAlign }}>{row.qty ?? null}</td>
                       {withPrice && (
@@ -103,19 +111,15 @@ export function RequestItemsCard({
                 ))}
               </>
             )}
-            {total !== undefined && withPrice && (
-              <tr className={`${shell.payTotalRow} ThaiFont`}>
-                <td colSpan={2}>
-                  <strong>ยอดชำระรวม</strong>
-                </td>
-                <td style={{ textAlign: "right" }}>
-                  <strong>{formatMoney(total)}</strong>
-                </td>
-              </tr>
-            )}
           </tbody>
         </table>
       </div>
+      {total !== undefined && withPrice && (
+        <div className={`${shell.payTotalBar} ThaiFont`}>
+          <strong>ยอดชำระรวม</strong>
+          <strong>{formatMoney(total)}</strong>
+        </div>
+      )}
     </section>
   );
 }

@@ -25,6 +25,7 @@ import { courseRequestLabel, getCourseFlow } from "../courseFlows";
 import { AddressEditModal, ToastBanner } from "../modals";
 import styles from "../EServiceShell.module.css";
 import summary from "./RequestSummary.module.css";
+import { getSap23DeliveryAddress } from "./sap-23/sap23DeliveryAddress";
 
 // approved/denied = ผลพิจารณาของคำขอที่ต้องอนุญาต เช่น สภ.78 (Figma 396:26385 / 395:26010)
 type DetailState = "preparing" | "edit-saved" | "edit-cancel" | "rejected" | "refund" | "approved" | "denied";
@@ -38,28 +39,35 @@ export default function DetailPage({
   showSubmissionNotice = false,
   replacement = false,
   pickup = false,
+  requestNo = module.requestNo,
 }: {
   module: EServiceModule;
   initialState?: DetailState;
   showSubmissionNotice?: boolean;
   replacement?: boolean;
   pickup?: boolean;
+  requestNo?: string;
 }) {
+  const isSap19 = module.slug === "sap-19";
   const isSap21 = module.slug === "sap-21";
   const isSap22 = module.slug === "sap-22";
+  const isSap23 = module.slug === "sap-23";
   const isSap28 = module.slug === "sap-28";
   const isSap78 = module.slug === "sap-78";
   const isSap12 = module.slug === "sap-12";
-  const mobileHistory = isSap12 || isSap21 || isSap28 || isSap78;
+  const mobileHistory = isSap12 || isSap19 || isSap21 || isSap23 || isSap28 || isSap78;
   const inlineHistory = module.slug === "pharmacist-id-card" || mobileHistory;
   const historyHref = eServiceHref(module.slug, "history", { replacement, pickup });
   const [state, setState] = useState<DetailState>(initialState);
   const [editing, setEditing] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [submissionNotice, setSubmissionNotice] = useState(showSubmissionNotice);
-  const [addressName, setAddressName] = useState(pickup ? COUNCIL_ADDRESS.title : USER_ADDRESS.name);
-  const [addressPhone, setAddressPhone] = useState(pickup ? COUNCIL_ADDRESS.phone : USER_ADDRESS.phone);
-  const [addressLines, setAddressLines] = useState(pickup ? COUNCIL_ADDRESS.lines : USER_ADDRESS.lines);
+  const selectedShippingAddress = isSap23 ? getSap23DeliveryAddress() : undefined;
+  const savedAddress = isSap23 ? selectedShippingAddress ?? MOCK_SAVED_ADDRESSES[0] : undefined;
+  const [editedAddress, setEditedAddress] = useState<{ name: string; phone: string; address: string }>();
+  const [addressName, setAddressName] = useState(pickup ? COUNCIL_ADDRESS.title : savedAddress?.name ?? USER_ADDRESS.name);
+  const [addressPhone, setAddressPhone] = useState(pickup ? COUNCIL_ADDRESS.phone : savedAddress?.phone ?? USER_ADDRESS.phone);
+  const [addressLines, setAddressLines] = useState(pickup ? COUNCIL_ADDRESS.lines : savedAddress ? [savedAddress.line1, savedAddress.line2] : USER_ADDRESS.lines);
   const sap22Lines = isSap22 ? getEServicePaymentLines(module.slug, [], replacement, pickup) : [];
   const [orderItems, setOrderItems] = useState<string[]>(() =>
     getCourseFlow(module.slug)
@@ -113,7 +121,7 @@ export default function DetailPage({
     ) : (
       <ProcessingStatusBanner
         label={isSap78 ? "อยู่ระหว่างดำเนินการ" : "กำลังดำเนินการ"}
-        plain={isSap12 || isSap28 || isSap78}
+        plain={isSap12 || isSap19 || isSap23 || isSap28 || isSap78}
       />
     );
 
@@ -124,12 +132,12 @@ export default function DetailPage({
         replacement={replacement}
         pickup={pickup}
         activeStep="detail"
-        requestNo={module.requestNo}
+        requestNo={requestNo}
         breadcrumbs={isSap12 ? undefined : [
           { label: "หน้าแรก", href: "/home" },
           { label: "งานบริการ", href: "/service" },
           { label: "ประวัติการยื่นคำขอ", href: historyHref },
-          { label: `หมายเลขคำขอ ${module.requestNo}` },
+          { label: `หมายเลขคำขอ ${requestNo}` },
         ]}
         mobileFooterOnly={mobileHistory}
         footerMeta={inlineHistory && !mobileHistory ? undefined : { title: module.title }}
@@ -147,7 +155,7 @@ export default function DetailPage({
           },
         ]}
       >
-        {submissionNotice && <div className={isSap12 || isSap21 || isSap22 || isSap28 || isSap78 ? undefined : styles.sap12MobileOnly}>
+        {submissionNotice && <div className={isSap12 || isSap19 || isSap21 || isSap22 || isSap23 || isSap28 || isSap78 ? undefined : styles.sap12MobileOnly}>
           <ToastBanner mobileFlow message="ยื่นคำขอสำเร็จ" detail="รอดำเนินการภายใน 2-3 วัน" onDone={() => setSubmissionNotice(false)} />
         </div>}
         {statusBanner}
@@ -195,9 +203,10 @@ export default function DetailPage({
         )}
 
         <RequestItemsCard
-          requestNo={module.requestNo}
-          tableClassName={isSap21 || isSap28 || isSap78 ? summary.orderTable : undefined}
-          qtyAlign={isSap21 || isSap28 || isSap78 ? "right" : "center"}
+          requestNo={requestNo}
+          formCode={isSap23 ? module.formCode : undefined}
+          tableClassName={isSap19 || isSap21 || isSap23 || isSap28 || isSap78 ? summary.orderTable : undefined}
+          qtyAlign={isSap19 || isSap21 || isSap23 || isSap28 || isSap78 ? "right" : "center"}
           rows={displayedItems.map((item, index) => ({
             item,
             qty: isSap28 && index === 0 ? null : 1,
@@ -206,9 +215,9 @@ export default function DetailPage({
         />
 
         <ShippingAddressCard
-          name={addressName}
-          phone={addressPhone}
-          lines={addressLines}
+          name={editedAddress?.name ?? addressName}
+          phone={editedAddress?.phone ?? addressPhone}
+          lines={editedAddress ? editedAddress.address.split("\n") : addressLines}
           onEdit={!inlineHistory && !pickup ? () => setEditing(true) : undefined}
         />
 
@@ -227,13 +236,18 @@ export default function DetailPage({
 
       {editing && (
         <AddressEditModal
+          address={editedAddress ?? (selectedShippingAddress && {
+            name: selectedShippingAddress.name,
+            phone: selectedShippingAddress.phone,
+            address: [selectedShippingAddress.line1, selectedShippingAddress.line2].join("\n"),
+          })}
           onClose={() => {
             setEditing(false);
             setState("edit-cancel");
             setToast("แก้ไขที่อยู่จัดส่ง - ไม่ได้บันทึก");
           }}
-          onSave={() => {
-            setAddressLines(["ที่อยู่จัดส่งที่บันทึกใหม่แล้ว"]);
+          onSave={(address) => {
+            setEditedAddress(address);
             setEditing(false);
             setState("edit-saved");
             setToast("แก้ไขที่อยู่จัดส่ง - บันทึกสำเร็จ");

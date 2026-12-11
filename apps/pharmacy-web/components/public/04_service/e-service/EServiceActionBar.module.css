@@ -49,4 +49,7 @@
   .actions { margin: 0; gap: 16px; }
   .bar .action { flex: 1; min-width: 0; width: auto; min-height: 40px; padding: 6px 12px; }
   .action[data-desktop-only] { display: none; }
+  [data-service="sap-29"][data-step="payment"] .bar .action[data-primary],
+  [data-service="sap-29"][data-step="result"] .bar .action { font: var(--es-action-emphasis); }
+  [data-service="sap-29"][data-step="result"] .bar .action { min-height: 56px; }
 }

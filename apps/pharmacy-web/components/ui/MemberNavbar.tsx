@@ -107,7 +107,9 @@ export default function MemberNavbar({ compact = false, mobileService }: { compa
                             </div>
                             <div className={styles.avatarWrapper}>
                                 <Image
-                                    src="/images/public/member/image.png"
+                                    src={mobileService === "sap-23" || mobileService === "sap-29"
+                                        ? "/images/public/service/sap12-nav-avatar.png"
+                                        : "/images/public/member/image.png"}
                                     alt="Avatar"
                                     width={40}
                                     height={40}

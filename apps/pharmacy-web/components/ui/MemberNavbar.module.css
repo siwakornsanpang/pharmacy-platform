@@ -24,6 +24,13 @@
     .sap12Menu summary::-webkit-details-marker { display: none; }
     .sap12Menu > div { position: absolute; right: 0; top: 44px; min-width: 190px; padding: 8px; display: grid; gap: 2px; background: #fff; border-radius: 10px; box-shadow: 0 4px 14px #0002; color: #444400; }
     .sap12Menu > div :is(a, button) { padding: 9px 10px; text-align: start; font-size: 15px; }
+    .navbar:is([data-service="sap-23"], [data-service="sap-29"]) {
+        .brandTitle, .brandSubtitle { font-size: 10px; line-height: 15px; letter-spacing: -.022em; }
+        .brandTitle { font-weight: 700; }
+        .brandSubtitle { opacity: 1; }
+        .sap12Crest { width: 24.58px; }
+        .sap12Menu summary { min-width: 24px; }
+    }
 }
 
 /* Top Banner — original green */
@@ -382,7 +389,7 @@
 }
 
 @media (min-width: 641px) {
-    .navbar:is([data-service="sap-12"], [data-service="sap-21"], [data-service="sap-28"], [data-service="sap-46"], [data-service="sap-78"], [data-service="sap-79"]) {
+    .navbar:is([data-service="sap-12"], [data-service="sap-21"], [data-service="sap-23"], [data-service="sap-28"], [data-service="sap-29"], [data-service="sap-46"], [data-service="sap-78"], [data-service="sap-79"]) {
         .topBanner {
             min-height: 88px;
             padding-inline: clamp(24px, 4.17vw, 60px);
@@ -394,5 +401,37 @@
         .topBanner .userGreeting { font-size: 16px; font-weight: 600; }
         .topBanner .userID { font-size: 14px; }
         .topBanner .logoutBtn { font: 500 16px/24px "IBM Plex Sans Thai", sans-serif; }
+    }
+
+    .navbar:is([data-service="sap-23"], [data-service="sap-29"]) {
+        .logo, .langSwitchIcon, .logoutBtn svg { display: none; }
+        .sap12Crest {
+            display: block;
+            width: 38.234px;
+            height: 56px;
+            object-fit: cover;
+            mask: url("/images/public/service/member-nav-crest-mask.svg") center / contain no-repeat;
+        }
+        .brandTitle, .brandSubtitle { letter-spacing: -.022em; }
+        .brandSubtitle, .userGreeting, .userID { opacity: 1; }
+        .navDivider {
+            width: 1px;
+            height: 56px;
+            margin: 0;
+            background: url("/images/public/service/member-nav-divider.svg") center no-repeat;
+        }
+        .actionsArea { gap: 16px; }
+        .langSwitch { gap: 8px; padding: 0; font-size: 20px; }
+        .langSwitch::before, .logoutBtn::before {
+            content: "";
+            width: 18px;
+            height: 18px;
+            background: url("/images/public/service/member-nav-globe.svg") center no-repeat;
+        }
+        .userInfo { gap: 10px; padding: 4px 4px 4px 16px; }
+        .userDetails { gap: 2px; }
+        .userAvatar { width: 48px; height: 48px; border: 1px solid currentColor; }
+        .logoutBtn { height: 40px; gap: 8px; border: 1px solid currentColor; }
+        .logoutBtn::before { background-image: url("/images/public/service/member-nav-logout.svg"); }
     }
 }

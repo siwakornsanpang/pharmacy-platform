@@ -7,6 +7,7 @@ type Action = {
   label: string;
   href?: string;
   onClick?: () => void;
+  submitForm?: string;
   variant?: "primary" | "ghost" | "outline";
   disabled?: boolean;
   desktopOnly?: boolean;
@@ -27,11 +28,11 @@ export default function EServiceActionBar({ meta, actions, mobileOnly }: EServic
           {meta.subtitle && <span>{meta.subtitle}</span>}
         </div>}
         {Boolean(actions?.length) && <div className={styles.actions}>
-          {actions?.map(({ label, href, onClick, variant, disabled, desktopOnly }) => {
+          {actions?.map(({ label, href, onClick, submitForm, variant, disabled, desktopOnly }) => {
             const props = { className: styles.action, "data-primary": variant === "primary" || undefined, "data-desktop-only": desktopOnly || undefined };
             return href && !disabled
               ? <Link key={label} href={href} {...props}>{label}</Link>
-              : <button key={label} type="button" disabled={disabled} onClick={onClick} {...props}>{label}</button>;
+              : <button key={label} type={submitForm ? "submit" : "button"} form={submitForm} disabled={disabled} onClick={onClick} {...props}>{label}</button>;
           })}
         </div>}
       </div>

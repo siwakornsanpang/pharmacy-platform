@@ -1,6 +1,10 @@
+import { TRANSFER_FORM } from "./pages/sap-29/sap29Data";
+
 export type EServiceStepId =
   | "apply"
   | "apply-manual"
+  | "transfer-current"
+  | "transfer-previous"
   | "evidence"
   | "payment"
   | "payment-status"
@@ -14,6 +18,9 @@ export type EServiceStep = {
   code: string;
   label: string;
   hrefSuffix: string;
+  /** Main step that represents this page in the compact progress bar. */
+  mobileGroup?: EServiceStepId;
+  mobileFillPercent?: number;
 } & (
   | { kind: "main" | "standalone" }
   | { kind: "subpage"; parentStep: EServiceStepId }
@@ -152,6 +159,25 @@ export const E_SERVICE_MODULES: EServiceModule[] = [
     ],
   },
   {
+    slug: "sap-29",
+    compactMobile: true,
+    formCode: "สภ.29",
+    title: TRANSFER_FORM,
+    shortTitle: TRANSFER_FORM,
+    description: "คำขอโอนย้ายหน่วยกิตการศึกษาต่อเนื่องทางเภสัชศาสตร์",
+    serviceApiNames: ["สภ.29", "คำขอโอนย้ายหน่วยกิตการศึกษาต่อเนื่อง"],
+    feeLabel: "ค่าบริการ 200 บาท",
+    requestNo: "2569/008",
+    steps: [
+      { id: "apply", code: "01", label: "ยื่นคำขอ", hrefSuffix: "/service/e-service/sap-29/apply", kind: "main", mobileFillPercent: 24.7 },
+      { id: "payment", code: "02", label: "ชำระเงิน", hrefSuffix: "/service/e-service/sap-29/payment", kind: "main", mobileFillPercent: 49.4 },
+      { id: "result", code: "03", label: "ผลการดำเนินการ", hrefSuffix: "/service/e-service/sap-29/result", kind: "main" },
+      { id: "transfer-current", code: "S1-A", label: "โอนย้ายภายในรอบ", hrefSuffix: "/service/e-service/sap-29/transfer-current", kind: "subpage", parentStep: "apply" },
+      { id: "transfer-previous", code: "S1-B", label: "โอนย้ายข้ามรอบ", hrefSuffix: "/service/e-service/sap-29/transfer-previous", kind: "subpage", parentStep: "apply" },
+      { id: "history", code: "S5", label: "ประวัติการยื่นคำขอ", hrefSuffix: "/service/e-service/sap-29/history", kind: "standalone" },
+    ],
+  },
+  {
     slug: "sap-46",
     compactMobile: true,
     formCode: "สภ.46",
@@ -183,7 +209,7 @@ export const E_SERVICE_MODULES: EServiceModule[] = [
     steps: [
       { id: "apply", code: "01", label: "ยื่นคำขอ", hrefSuffix: "/service/e-service/sap-70-1/apply", kind: "main" },
       { id: "payment", code: "02", label: "ชำระเงิน", hrefSuffix: "/service/e-service/sap-70-1/payment", kind: "main" },
-      { id: "detail", code: "03", label: "ตรวจสอบข้อมูล", hrefSuffix: "/service/e-service/sap-70-1/detail", kind: "main" },
+      { id: "detail", code: "03", label: "ตรวจสอบข้อมูล", hrefSuffix: "/service/e-service/sap-70-1/detail", kind: "main", mobileGroup: "result" },
       { id: "result", code: "04", label: "ผลการดำเนินการ", hrefSuffix: "/service/e-service/sap-70-1/result", kind: "main" },
       { id: "history", code: "S5", label: "ประวัติการยื่นคำขอ", hrefSuffix: "/service/e-service/sap-70-1/history", kind: "standalone" },
     ],
@@ -237,6 +263,22 @@ export const E_SERVICE_MODULES: EServiceModule[] = [
       ...wizardSteps("sap-21"),
       { id: "payment-status", kind: "subpage", parentStep: "payment", code: "S2-2", label: "สถานะชำระเงิน", hrefSuffix: "/service/e-service/sap-21/payment-status" },
       { id: "history", kind: "standalone", code: "S5", label: "ประวัติการยื่นคำขอ", hrefSuffix: "/service/e-service/sap-21/history" },
+    ],
+  },
+  {
+    slug: "sap-23",
+    compactMobile: true,
+    formCode: "สภ.23",
+    title: "สภ.23 คำขอใบแปลใบอนุญาตผู้ประกอบวิชาชีพเภสัชกรรม",
+    shortTitle: "สภ.23 คำขอใบแปลใบอนุญาตฯ",
+    description: "คำขอใบแปลใบอนุญาตผู้ประกอบวิชาชีพเภสัชกรรม",
+    serviceApiNames: ["สภ.23", "คำขอใบแปลใบอนุญาต"],
+    feeLabel: "ค่าบริการ 200 บาท",
+    requestNo: "2569/004",
+    steps: [
+      ...wizardSteps("sap-23"),
+      { id: "payment-status", kind: "subpage", parentStep: "payment", code: "S2-2", label: "สถานะชำระเงิน", hrefSuffix: "/service/e-service/sap-23/payment-status" },
+      { id: "history", kind: "standalone", code: "S5", label: "ประวัติการยื่นคำขอ", hrefSuffix: "/service/e-service/sap-23/history" },
     ],
   },
   {
@@ -302,11 +344,12 @@ export function getEServiceModule(slug: string): EServiceModule | undefined {
 export function eServiceHref(
   slug: string,
   step: EServiceStepId,
-  { replacement = false, state, submitted = false, pickup = false }: {
+  { replacement = false, state, submitted = false, pickup = false, requestNo }: {
     replacement?: boolean;
     state?: string;
     submitted?: boolean;
     pickup?: boolean;
+    requestNo?: string;
   } = {},
 ) {
   const query = new URLSearchParams();
@@ -314,6 +357,7 @@ export function eServiceHref(
   if (state) query.set("state", state);
   if (submitted) query.set("submitted", "1");
   if (pickup && step !== "apply" && step !== "apply-manual") query.set("pickup", "1");
+  if (requestNo) query.set("requestNo", requestNo);
   const suffix = query.size ? `?${query.toString()}` : "";
   return `/service/e-service/${slug}/${step}${suffix}`;
 }
@@ -332,8 +376,8 @@ export function resolveEServiceHref(
       )
     ) {
       // เข้า flow จริงทันที ไม่ผ่านหน้า hub เลือกหน้าจอ
-      if (mod.slug === "sap-33") {
-        return `/service/e-service/sap-33/apply`;
+      if (mod.slug === "sap-33" || mod.slug === "sap-29") {
+        return `/service/e-service/${mod.slug}/apply`;
       }
       if (mod.slug === "sap-78" || mod.slug === "sap-19" || mod.slug === "sap-70-1" || mod.slug === "sap-21" || mod.slug === "sap-22" || mod.slug === "sap-79" || mod.slug === "sap-28" || mod.slug === "sap-46") {
         return `/service/e-service/${mod.slug}/apply`;

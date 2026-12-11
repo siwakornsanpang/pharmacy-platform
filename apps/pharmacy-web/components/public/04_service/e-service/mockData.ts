@@ -1,3 +1,5 @@
+import { TRANSFER_FEE, TRANSFER_FORM } from "./pages/sap-29/sap29Data";
+
 export type CourseRow = {
   id: string;
   course: string;
@@ -16,7 +18,7 @@ export type HistoryRow = {
   paymentTone: "danger" | "success" | "warning" | "neutral" | "action";
   processStatus: string;
   processTone: "danger" | "success" | "warning" | "neutral";
-  moduleSlug: "sap-33" | "sap-19" | "sap-70-1" | "sap-21" | "sap-78" | "sap-22" | "sap-12" | "pharmacist-id-card" | "sap-79" | "sap-28" | "sap-46";
+  moduleSlug: "sap-33" | "sap-19" | "sap-70-1" | "sap-21" | "sap-78" | "sap-22" | "sap-23" | "sap-12" | "pharmacist-id-card" | "sap-79" | "sap-28" | "sap-29" | "sap-46";
   /** ลิงก์เฉพาะแถว (เช่น คำขอที่มีผลพิจารณาแล้ว) แทนหน้า detail */
   href?: string;
 };
@@ -305,38 +307,49 @@ export type JuristicReceiptInfo = ReceiptAddressFields & {
 
 export function formatReceiptAddressLines(a: ReceiptAddressFields) {
   return {
-    line1: `เลขที่ ${a.houseNo} หมู่บ้าน/อาคาร ${a.village} ตรอก/ซอย ${a.soi} ถนน ${a.road}`,
-    line2: `ตำบล ${a.subdistrict} อำเภอ ${a.district} จังหวัด ${a.province} ${a.zip}`,
+    line1: [
+      a.houseNo && `เลขที่ ${a.houseNo}`,
+      a.village && `หมู่บ้าน/อาคาร ${a.village}`,
+      a.moo && a.moo !== "-" && `หมู่ที่ ${a.moo}`,
+      a.soi && a.soi !== "-" && `ตรอก/ซอย ${a.soi}`,
+      a.road && `ถนน ${a.road}`,
+    ].filter(Boolean).join(" "),
+    line2: [
+      a.subdistrict && `ตำบล ${a.subdistrict}`,
+      a.district && `อำเภอ ${a.district}`,
+      a.province && `จังหวัด ${a.province}`,
+      a.zip,
+    ].filter(Boolean).join(" "),
   };
 }
 
-const DEFAULT_RECEIPT_ADDRESS: ReceiptAddressFields = {
-  houseNo: "123/12",
-  village: "หมู่บ้านแมวป่า",
-  moo: "-",
-  soi: "7",
-  road: "มิตรภาพ",
-  subdistrict: "ปากช่อง",
-  district: "ปากช่อง",
-  province: "นครราชสีมา",
-  zip: "30130",
+const EMPTY_RECEIPT_ADDRESS: ReceiptAddressFields = {
+  houseNo: "",
+  village: "",
+  moo: "",
+  soi: "",
+  road: "",
+  subdistrict: "",
+  district: "",
+  province: "",
+  zip: "",
 };
 
-export const MOCK_PHARMACIST_RECEIPT: PharmacistReceiptInfo = {
-  firstName: "สมชาย",
-  lastName: "รักชาติ",
-  phone: "081-2154-161",
-  taxId: "12231243142",
-  ...DEFAULT_RECEIPT_ADDRESS,
+export const EMPTY_PHARMACIST_RECEIPT: PharmacistReceiptInfo = {
+  firstName: "",
+  lastName: "",
+  phone: "",
+  taxId: "",
+  ...EMPTY_RECEIPT_ADDRESS,
 };
 
-export const MOCK_JURISTIC_RECEIPT: JuristicReceiptInfo = {
-  companyName: "บริษัท ตัวอย่าง จำกัด",
-  taxId: "12231243142",
-  contactFirstName: "สมชาย",
-  contactLastName: "รักชาติ",
-  phone: "044-2141-124",
-  ...DEFAULT_RECEIPT_ADDRESS,
+export const EMPTY_JURISTIC_RECEIPT: JuristicReceiptInfo = {
+  companyName: "",
+  taxId: "",
+  contactFirstName: "",
+  contactLastName: "",
+  phone: "",
+  ...EMPTY_RECEIPT_ADDRESS,
 };
 
 export const SAP12_APPLICATION_ITEMS = [
@@ -367,6 +380,20 @@ export const ID_CARD_HISTORY_ROW: HistoryRow = {
 };
 
 export function paymentLines(moduleSlug: string, replacement = false) {
+  if (moduleSlug === "sap-29") {
+    return [
+      { item: TRANSFER_FORM, qty: 1, price: TRANSFER_FEE },
+      { item: "ค่าธรรมเนียม", qty: 1, price: 0 },
+      { item: "ค่าจัดส่ง", qty: 1, price: 0 },
+    ];
+  }
+  if (moduleSlug === "sap-23") {
+    return [
+      { item: "สภ.23 คำขอใบแปลใบอนุญาตผู้ประกอบวิชาชีพเภสัชกรรม", qty: 1, price: 200 },
+      { item: "ค่าธรรมเนียม", qty: 1, price: 20 },
+      { item: "ค่าจัดส่ง", qty: 1, price: 50 },
+    ];
+  }
   if (moduleSlug === "pharmacist-id-card") {
     return [
       { item: ID_CARD_FORM, qty: 1, price: 300 },
@@ -551,6 +578,38 @@ export const SAP21_HISTORY_ROW: HistoryRow = {
   moduleSlug: "sap-21",
 };
 
+const SAP23_HISTORY_ROW: HistoryRow = {
+  id: "sap-23-wireframe",
+  requestNo: "2569/004",
+  date: "27 มีนาคม 2569 01:00",
+  form: "สภ.23 คำขอใบแปลใบอนุญาตฯ",
+  paymentStatus: "ชำระเงินแล้ว",
+  paymentTone: "success",
+  processStatus: "จัดส่งสำเร็จ",
+  processTone: "success",
+  moduleSlug: "sap-23",
+  href: "/service/e-service/sap-23/delivery?state=success",
+};
+
+const sap23ProgressRows: HistoryRow[] = [
+  {
+    ...SAP23_HISTORY_ROW,
+    id: "sap-23-preparing",
+    requestNo: "2569/013",
+    processStatus: "กำลังดำเนินการ",
+    processTone: "warning",
+    href: "/service/e-service/sap-23/detail?requestNo=2569%2F013",
+  },
+  {
+    ...SAP23_HISTORY_ROW,
+    id: "sap-23-shipping",
+    requestNo: "2569/014",
+    processStatus: "อยู่ระหว่างจัดส่งเอกสาร",
+    processTone: "warning",
+    href: "/service/e-service/sap-23/delivery?requestNo=2569%2F014",
+  },
+];
+
 export const SAP78_DECISION = {
   approvedTitle: "อนุญาตให้หยุดประกอบวิชาชีพเภสัชกรรมเป็นการชั่วคราว",
   deniedTitle: "ไม่อนุญาตให้หยุดประกอบวิชาชีพเภสัชกรรมเป็นการชั่วคราว",
@@ -573,6 +632,19 @@ export const SAP78_HISTORY_ROW: HistoryRow = {
 };
 
 /** ประวัติการยื่นคำขอเป็นของรวมทุกแบบฟอร์ม (Figma S5) ทุก URL /<slug>/history ใช้ชุดเดียวกัน */
+const sap29HistoryRow: HistoryRow = {
+  id: "sap-29-008",
+  requestNo: "2569/008",
+  date: "27 มีนาคม 2569 01:00",
+  form: TRANSFER_FORM,
+  paymentStatus: "ชำระเงินแล้ว",
+  paymentTone: "success",
+  processStatus: "ดำเนินการสำเร็จ",
+  processTone: "success",
+  moduleSlug: "sap-29",
+  href: "/service/e-service/sap-29/result",
+};
+
 export const ALL_HISTORY_ROWS: HistoryRow[] = [
   SAP12_HISTORY_ROW,
   ID_CARD_HISTORY_ROW,
@@ -583,5 +655,44 @@ export const ALL_HISTORY_ROWS: HistoryRow[] = [
   SAP28_HISTORY_ROW,
   SAP79_HISTORY_ROW,
   ...SAP46_HISTORY_ROWS,
+  SAP23_HISTORY_ROW,
+  sap29HistoryRow,
   ...MOCK_HISTORY,
+];
+
+const sap23RefundRow = MOCK_HISTORY.find((row) => row.paymentStatus === "คืนเงินเรียบร้อย");
+const sap23FirstPage: HistoryRow[] = [
+  SAP12_HISTORY_ROW,
+  ID_CARD_HISTORY_ROW,
+  { ...SAP19_HISTORY_ROW, processStatus: "กำลังจัดส่ง" },
+  SAP23_HISTORY_ROW,
+  SAP78_HISTORY_ROW,
+  SAP21_HISTORY_ROW,
+  SAP28_HISTORY_ROW,
+  ...(sap23RefundRow ? [{ ...sap23RefundRow, requestNo: "2569/009", href: "/service/e-service/sap-33/detail?state=refund" }] : []),
+  ...SAP46_HISTORY_ROWS,
+];
+
+export const SAP23_HISTORY_ROWS = [
+  ...sap23FirstPage,
+  ...sap23ProgressRows,
+  ...ALL_HISTORY_ROWS.filter((row) => !sap23FirstPage.some((primary) => primary.id === row.id)),
+];
+
+const sap29FirstPage: HistoryRow[] = [
+  SAP12_HISTORY_ROW,
+  ID_CARD_HISTORY_ROW,
+  { ...SAP19_HISTORY_ROW, processStatus: "กำลังจัดส่ง" },
+  SAP23_HISTORY_ROW,
+  SAP78_HISTORY_ROW,
+  SAP21_HISTORY_ROW,
+  { ...SAP28_HISTORY_ROW, processStatus: "รอดำเนินการ" },
+  sap29HistoryRow,
+  ...SAP46_HISTORY_ROWS,
+];
+
+export const SAP29_HISTORY_ROWS = [
+  ...sap29FirstPage,
+  ...sap23ProgressRows,
+  ...ALL_HISTORY_ROWS.filter((row) => !sap29FirstPage.some((primary) => primary.id === row.id)),
 ];

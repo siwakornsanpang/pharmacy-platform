@@ -8,6 +8,7 @@ import {
   Sap46ResultPage,
   Sap46ReviewPage,
 } from "../../components/public/04_service/e-service/pages/sap-46/Sap46Pages";
+import { loadSap46Requests } from "../../components/public/04_service/e-service/pages/sap-46/sap46Data";
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
@@ -24,20 +25,30 @@ it("restores an activity draft and keeps each selected activity on a separate re
   const next = screen.getByRole("button", { name: "ต่อไป" });
   expect(next).toBeDisabled();
   fireEvent.click(screen.getByText(/^1\. การนำเสนอผลงาน/));
+  const requiredTopic = screen.getByLabelText("หัวข้อ ลำดับที่ 1");
+  expect(requiredTopic).toHaveAttribute("placeholder", "กรุณาระบุหัวข้อ");
+  expect(requiredTopic).toHaveValue("");
   fireEvent.click(next);
+  expect(requiredTopic).toHaveAttribute("aria-invalid", "true");
   expect(push).not.toHaveBeenCalled();
 
   fireEvent.click(screen.getByText(/^1\. การนำเสนอผลงาน/));
   fireEvent.click(screen.getByText(/^2\. การเป็นวิทยากร/));
   fireEvent.click(screen.getByText(/^6\. การศึกษาต่อ/));
+  fireEvent.change(screen.getByLabelText("หลักสูตร ลำดับที่ 1"), { target: { value: "เภสัชกรรมคลินิก" } });
   fireEvent.change(screen.getByRole("combobox", { name: "บัณฑิตศึกษา ลำดับที่ 1" }), { target: { value: "part" } });
   fireEvent.click(screen.getByRole("button", { name: "บันทึกแบบร่าง" }));
   cleanup();
 
   render(<Sap46ApplyPage module={service} />);
   expect(await screen.findByRole("combobox", { name: "บัณฑิตศึกษา ลำดับที่ 1" })).toHaveValue("part");
+  expect(screen.getByLabelText("หลักสูตร ลำดับที่ 1")).toHaveValue("เภสัชกรรมคลินิก");
   fireEvent.click(screen.getByRole("button", { name: "ต่อไป" }));
   expect(push).toHaveBeenCalledWith("/service/e-service/sap-46/payment");
+  expect(loadSap46Requests()).toMatchObject([
+    { rows: [{ topic: "" }] },
+    { rows: [{ topic: "เภสัชกรรมคลินิก" }] },
+  ]);
   cleanup();
 
   render(<Sap46PaymentPage module={service} />);

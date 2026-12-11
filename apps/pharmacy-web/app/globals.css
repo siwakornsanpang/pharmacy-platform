@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 :root {
+  --es-font: "IBM Plex Sans Thai", sans-serif;
   --brand-primary: #737300;
   --brand-primary-dark: #454500;
   --brand-primary-light: #8a9040;
@@ -53,8 +54,28 @@ body {
   font-family: var(--font-kanit), sans-serif;
 }
 
+/* The shared navigation and footer sit outside the route layout. */
+body:has([data-e-service-route]) {
+  --font-kanit: var(--es-font);
+  --font-sans: var(--es-font);
+  font-family: var(--es-font);
+}
+
+body:has([data-e-service-route]) :is(input, textarea, select, button, dialog) {
+  font-family: var(--es-font);
+}
+
 main:has([data-service="sap-12"]) { padding-bottom: 0; }
 main:has([data-service="sap-12"]) ~ footer { display: none; }
+
+main:has([data-service="sap-23"], [data-service="sap-29"], [data-sap29-transfer]) {
+  padding-bottom: 0;
+}
+
+main:has([data-service="sap-23"], [data-service="sap-29"], [data-sap29-transfer]) ~ footer,
+header:has(+ main [data-sap29-transfer]) {
+  display: none;
+}
 
 /* Hide scrollbar for nav buttons row */
 .no-scrollbar::-webkit-scrollbar {

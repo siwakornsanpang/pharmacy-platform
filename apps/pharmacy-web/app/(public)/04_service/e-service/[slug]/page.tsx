@@ -34,10 +34,10 @@ export default async function EServiceModulePage({ params }: Props) {
   if (!module) notFound();
 
   // สภ.33 / สภ.22 เข้าหน้ายื่นคำขอเลย ไม่ผ่าน hub เลือกหน้า
-  if (slug === "pharmacist-id-card" || slug === "sap-12" || slug === "sap-33" || slug === "sap-79" || slug === "sap-28" || slug === "sap-46") {
+  if (slug === "pharmacist-id-card" || slug === "sap-12" || slug === "sap-33" || slug === "sap-79" || slug === "sap-28" || slug === "sap-46" || slug === "sap-29") {
     redirect(`/service/e-service/${slug}/apply`);
   }
-  if (slug === "sap-22" || slug === "sap-21" || slug === "sap-78") {
+  if (slug === "sap-22" || slug === "sap-21" || slug === "sap-23" || slug === "sap-78") {
     redirect(`/service/e-service/${slug}/apply`);
   }
 

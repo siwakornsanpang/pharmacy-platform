@@ -8,7 +8,7 @@
 .orderTable.orderTable :is(th, td) { border-bottom: 0; }
 .orderTable.orderTable th { background: var(--es-gray-50); font: var(--es-body2); }
 .orderTable.orderTable tbody tr:first-child td { font: var(--es-h4); }
-.orderItem { color: var(--es-text-secondary); font: var(--es-body1); }
+.orderTable .orderItem { color: var(--es-text-secondary); font: var(--es-body1); }
 
 .historyLink.historyLink {
   min-height: 56px;

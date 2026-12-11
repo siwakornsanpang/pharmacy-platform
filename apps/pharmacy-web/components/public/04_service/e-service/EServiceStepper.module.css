@@ -38,10 +38,16 @@
   font-weight: 500;
 }
 
-.stepCircleActive, .stepCircleDone {
+.stepCircleActive {
   background: var(--es-olive);
   border-color: var(--es-olive);
   color: var(--es-white);
+}
+
+.stepCircleDone {
+  background: var(--es-olive-100);
+  border-color: var(--es-olive);
+  color: var(--es-olive);
 }
 
 .stepLabel {
@@ -61,7 +67,7 @@
   background: var(--es-border);
 }
 
-.stepLineDone { background: var(--es-olive); }
+.stepLineDone { background: var(--es-olive-300); }
 .mobileProgress { display: none; }
 
 @media (max-width: 640px) {
@@ -82,6 +88,14 @@
   }
 
   .mobileProgress strong { font: var(--es-h4); }
+
+  :is([data-service="sap-19"], [data-service="sap-23"], [data-service="sap-29"], [data-service="sap-70-1"]) .mobileProgress div {
+    line-height: 1.75rem;
+  }
+
+  :is([data-service="sap-19"], [data-service="sap-23"], [data-service="sap-29"], [data-service="sap-70-1"]) .mobileProgress strong {
+    font-weight: 600;
+  }
 
   .mobileTrack {
     display: block;

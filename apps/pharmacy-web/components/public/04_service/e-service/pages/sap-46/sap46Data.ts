@@ -29,8 +29,8 @@ export type Sap46Activity = {
 const range = (from: number, to: number) =>
   Array.from({ length: to - from + 1 }, (_, i) => ({ value: String(from + i), label: String(from + i) }));
 
-const topic = (placeholder = "กรุณาระบุหัวข้อ", required = true): Sap46Field => ({ key: "topic", label: "หัวข้อ", kind: "text", placeholder, required });
-const course: Sap46Field = { key: "topic", label: "หลักสูตร", kind: "text", placeholder: "ระบุชื่อหลักสูตร", required: true };
+const topic = (required = true): Sap46Field => ({ key: "topic", label: "หัวข้อ", kind: "text", placeholder: "กรุณาระบุหัวข้อ", required });
+const course: Sap46Field = { key: "topic", label: "หลักสูตร", kind: "text", placeholder: "ระบุสถานที่ปฏิบัติงาน", required: true };
 const num = (row: Sap46Row, key: string) => Number(row[key]) || 0;
 
 const PUBLICATION_RATES: Record<string, number> = {
@@ -65,7 +65,7 @@ export const SAP46_ACTIVITIES: Sap46Activity[] = [
     evidence: "กำหนดการประชุมและหนังสือเชิญเป็นวิทยากร",
     cap: "ไม่เกิน 5 หน่วยกิตต่อปีการศึกษาต่อเนื่อง",
     fields: [
-      topic("กรุณาระบุหัวข้อ", false),
+      topic(false),
       { key: "speakers", label: "จำนวนวิทยากร", kind: "select", options: range(1, 10), required: true },
       { key: "hours", label: "จำนวนชั่วโมง", kind: "select", options: range(1, 8), required: true },
     ],
@@ -90,7 +90,7 @@ export const SAP46_ACTIVITIES: Sap46Activity[] = [
     evidence: "บทความวิชาการที่ได้รับการตีพิมพ์",
     cap: "ไม่เกิน 5 หน่วยกิตต่อปีการศึกษาต่อเนื่อง",
     fields: [
-      topic("กรุณาระบุหัวข้อ", false),
+      topic(false),
       {
         key: "role",
         label: "ตำแหน่ง",
@@ -121,7 +121,7 @@ export const SAP46_ACTIVITIES: Sap46Activity[] = [
     ],
     evidence: "สื่อที่ได้รับการเผยแพร่ และข้อมูลของช่องทางที่เผยแพร่",
     cap: "ไม่เกิน 5 หน่วยกิตต่อปีการศึกษาต่อเนื่อง",
-    fields: [topic("กรุณาระบุหัวข้อ", false)],
+    fields: [topic(false)],
     creditsRequired: false,
     evidenceRequired: false,
     rowCredits: () => 0.5,

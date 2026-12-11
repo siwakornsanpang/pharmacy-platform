@@ -10,6 +10,7 @@ import EsCheckbox from "../EsCheckbox";
 import MemberProfileFields from "../MemberProfileFields";
 import { MOCK_COURSES } from "../mockData";
 import { loadSap33Selection, saveSap33Selection } from "../selectionStorage";
+import useMobileEService from "../useMobileEService";
 import { COURSE_FLOWS } from "../courseFlows";
 import styles from "./Sap33ApplyPage.module.css";
 
@@ -208,7 +209,8 @@ export default function Sap33ApplyPage({ module }: { module: EServiceModule }) {
   const flow = COURSE_FLOWS[module.slug] ?? COURSE_FLOWS["sap-33"];
   const courses = flow.courses;
   const options = filterOptions(courses);
-  const searchLabel = flow.searchLabel;
+  const mobile = useMobileEService();
+  const searchLabel = mobile && module.slug === "sap-28" ? COURSE_FLOWS["sap-33"].searchLabel : flow.searchLabel;
   const [filters, setFilters] = useState<FilterOptions>(() => ({ start: "", end: "", ...options }));
   const filterButton = useRef<HTMLButtonElement>(null);
 

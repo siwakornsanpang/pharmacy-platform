@@ -8,12 +8,13 @@ type Props = {
   steps: EServiceStep[];
   activeStep?: EServiceStepId;
   stepHref?: (step: EServiceStep) => string;
+  paddedFirstStep?: boolean;
 };
 
 // Fill positions from the four-step mobile design.
 const fourStepFill = [24.7, 50, 68.9, 100];
 
-export default function EServiceStepper({ steps, activeStep, stepHref }: Props) {
+export default function EServiceStepper({ steps, activeStep, stepHref, paddedFirstStep = false }: Props) {
   const page = steps.find((step) => step.id === activeStep);
   if (!page || page.kind === "standalone") return null;
 
@@ -22,9 +23,14 @@ export default function EServiceStepper({ steps, activeStep, stepHref }: Props) 
   const currentIndex = mainSteps.findIndex((step) => step.id === currentId);
   if (currentIndex < 0) return null;
 
-  const progress = mainSteps.length === fourStepFill.length
-    ? fourStepFill[currentIndex]
-    : ((currentIndex + 1) / mainSteps.length) * 100;
+  const mobileSteps = mainSteps.filter((step) => !step.mobileGroup);
+  const mobileId = mainSteps[currentIndex].mobileGroup ?? currentId;
+  const mobileIndex = mobileSteps.findIndex((step) => step.id === mobileId);
+  const mobileLabel = mobileSteps[mobileIndex].label;
+  const fillPositions = mobileSteps.length === 3 && mobileSteps.length !== mainSteps.length
+    ? [24.7, 49.4, 100]
+    : mobileSteps.length === 4 ? fourStepFill : undefined;
+  const progress = mobileSteps[mobileIndex].mobileFillPercent ?? fillPositions?.[mobileIndex] ?? ((mobileIndex + 1) / mobileSteps.length) * 100;
 
   return (
     <>
@@ -44,7 +50,7 @@ export default function EServiceStepper({ steps, activeStep, stepHref }: Props) 
               aria-label={`ขั้นที่ ${number} จาก ${mainSteps.length} ${step.label}`}
             >
               <span className={`${styles.stepCircle} ${circleStyle}`} aria-hidden="true">
-                {done ? <Check size={16} strokeWidth={3} /> : active ? number : String(number).padStart(2, "0")}
+                {done ? <Check size={20} strokeWidth={2.5} /> : active && number === 1 && !paddedFirstStep ? number : String(number).padStart(2, "0")}
               </span>
               <span className={`${styles.stepLabel} ${active ? styles.stepLabelActive : ""}`}>
                 {step.label}
@@ -57,9 +63,9 @@ export default function EServiceStepper({ steps, activeStep, stepHref }: Props) 
         );
       })}
     </nav>
-    <div className={styles.mobileProgress} role="progressbar" aria-label={mainSteps[currentIndex].label}
-      aria-valuenow={currentIndex + 1} aria-valuemin={0} aria-valuemax={mainSteps.length}>
-      <div><span>{currentIndex + 1} / {mainSteps.length}</span> <strong>{mainSteps[currentIndex].label}</strong></div>
+    <div className={styles.mobileProgress} role="progressbar" aria-label={mobileLabel}
+      aria-valuenow={mobileIndex + 1} aria-valuemin={0} aria-valuemax={mobileSteps.length}>
+      <div><span>{mobileIndex + 1} / {mobileSteps.length}</span> <strong>{mobileLabel}</strong></div>
       <span className={styles.mobileTrack} aria-hidden="true"
         style={{ "--step-fill": `${progress}%` } as CSSProperties} />
     </div>

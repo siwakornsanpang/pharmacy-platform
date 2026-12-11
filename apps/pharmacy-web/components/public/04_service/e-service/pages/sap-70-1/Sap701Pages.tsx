@@ -1,17 +1,27 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, CircleCheck, CreditCard, Hourglass, ScrollText, SquarePen, XCircle } from "lucide-react";
+import { Building2, CircleCheck, MapPin, SquarePen, XCircle } from "lucide-react";
 import EServiceShell from "../../EServiceShell";
-import PromptPayCard from "../../PromptPayCard";
-import { PromptPayIcon, PaymentMethodCard, ReceiptCard } from "../../PaymentCards";
+import EsCheckbox from "../../EsCheckbox";
+import MemberProfileFields from "../../MemberProfileFields";
+import PromptPayCard, { PromptPayFlowModals, usePromptPayFlow } from "../../PromptPayCard";
+import { PaymentInfoCard, PaymentMethodCard, ReceiptCard } from "../../PaymentCards";
+import {
+  HistoryBackLink,
+  ProcessingStatusBanner,
+  RequestItemsCard,
+  mobileHistoryFooter,
+} from "../../RequestSummaryCards";
 import { eServiceHref, type EServiceModule } from "../../eServiceConfig";
-import { MOCK_JURISTIC_RECEIPT, MOCK_PHARMACIST_RECEIPT } from "../../mockData";
+import { COUNCIL_ADDRESS, EMPTY_JURISTIC_RECEIPT, EMPTY_PHARMACIST_RECEIPT } from "../../mockData";
 import { ReceiptEditModal, ToastBanner } from "../../modals";
 import shell from "../../EServiceShell.module.css";
 import form from "../Sap22ApplyPage.module.css";
+import summary from "../RequestSummary.module.css";
 import styles from "./Sap701.module.css";
 import {
   SAP701_ADJUSTED,
@@ -28,14 +38,6 @@ import {
   type Sap701ReviewState,
 } from "./sap701Data";
 
-const profile = [
-  ["ชื่อภาษาไทย", "ภก. สมชาย รักชาติ"],
-  ["ชื่อภาษาอังกฤษ", "Mr.Somchai Rakchat"],
-  ["เลขประจำตัวสภ.", "ภ.1234"],
-  ["เลขบัตรประจำตัวประชาชน", "1 5021 31549 878"],
-] as const;
-
-const money = (value: number) => value.toLocaleString("th-TH", { minimumFractionDigits: 2 });
 const credit = (value: number) => value.toFixed(1);
 
 /** เลือกรอบไว้ระหว่างเปิดแท็บ (ยังไม่มี API บันทึกแบบร่าง) */
@@ -136,17 +138,10 @@ export function Sap701ApplyPage({ module }: { module: EServiceModule }) {
           <div className={styles.panelHead}>
             <h2>ข้อมูลส่วนตัว</h2>
             <a href="#sap701-round" className={styles.moreLink}>
-              <SquarePen size={18} aria-hidden /> ตรวจสอบข้อมูลเพิ่มเติม
+              <SquarePen size={24} aria-hidden /> ตรวจสอบข้อมูลเพิ่มเติม
             </a>
           </div>
-          <dl className={form.profile}>
-            {profile.map(([label, value]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
+          <MemberProfileFields className={form.profile} />
         </section>
 
         <section className={form.panel} aria-labelledby="sap701-round">
@@ -175,17 +170,18 @@ export function Sap701ApplyPage({ module }: { module: EServiceModule }) {
 
           <div className={`${styles.roundCard} ${selected === round.id ? styles.roundSelected : ""}`}>
             <div className={styles.roundHead}>
-              <label className={styles.check}>
-                <input
-                  type="checkbox"
+              <div className={styles.check}>
+                <EsCheckbox
+                  id={`sap701-${round.id}`}
                   checked={selected === round.id}
-                  onChange={(event) => {
-                    setSelected(event.target.checked ? round.id : null);
+                  aria-label={round.label}
+                  onChange={() => {
+                    setSelected((current) => (current === round.id ? null : round.id));
                     setMessage("");
                   }}
                 />
-                {round.label}
-              </label>
+                <label htmlFor={`sap701-${round.id}`}>{round.label}</label>
+              </div>
               {!passes && <span className={styles.red}>ไม่ผ่านเกณฑ์</span>}
             </div>
             <CreditTable round={round} highlightShortfall />
@@ -203,103 +199,79 @@ export function Sap701ApplyPage({ module }: { module: EServiceModule }) {
 
 /* ------------------------------------------------------------------ S2 */
 
-function RequestCard({ withPrice, detailed }: { withPrice: boolean; detailed: boolean }) {
+function RequestCard({ requestNo, withPrice, detailed }: { requestNo: string; withPrice: boolean; detailed: boolean }) {
   return (
-    <section className={shell.card}>
-      <h2 className={`${shell.cardTitle} ThaiFont`}>
-        <ScrollText size={18} color="#686804" /> หมายเลขคำขอ {SAP701_REQUEST_NO}
+    <RequestItemsCard
+      requestNo={requestNo}
+      withPrice={withPrice}
+      cardClassName={styles.itemsCard}
+      tableClassName={`${summary.orderTable} ${styles.itemsTable}`}
+      qtyAlign="right"
+      iconVariant="scroll"
+      rows={
+        detailed
+          ? [
+              { item: SAP701_FORM, bold: true },
+              ...SAP701_FEES.map((row) => ({
+                item: row.item,
+                qty: row.qty,
+                price: withPrice ? row.price : undefined,
+                muted: true,
+                cellClassName: styles.mutedItem,
+              })),
+            ]
+          : [{ item: SAP701_FORM, qty: 1 }]
+      }
+      fees={
+        withPrice
+          ? [
+              { label: "ค่าธรรมเนียม", qty: 1, price: 0 },
+              { label: "ค่าจัดส่ง", qty: 1, price: 0 },
+            ]
+          : undefined
+      }
+      total={withPrice ? SAP701_TOTAL : undefined}
+    />
+  );
+}
+
+function MobilePickupAddress() {
+  return (
+    <section className={`${shell.card} ${styles.pickupCard} ThaiFont`}>
+      <h2 className={shell.cardTitle}>
+        <MapPin size={18} color="var(--es-olive)" aria-hidden /> ที่อยู่จัดส่ง
       </h2>
-      <div className={shell.tableWrap}>
-        <table className={`${shell.table} ${styles.items}`}>
-          <thead>
-            <tr className="ThaiFont">
-              <th>รายการ</th>
-              <th className={withPrice ? styles.center : styles.right}>จำนวน</th>
-              {withPrice && <th className={styles.right}>ราคา</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {detailed ? (
-              <>
-                <tr className={`ThaiFont ${styles.formRow}`}>
-                  <td colSpan={withPrice ? 3 : 2}>{SAP701_FORM}</td>
-                </tr>
-                {SAP701_FEES.map((row) => (
-                  <tr key={row.item} className="ThaiFont">
-                    <td className={styles.muted}>{row.item}</td>
-                    <td className={withPrice ? styles.center : styles.right}>{row.qty}</td>
-                    {withPrice && <td className={styles.right}>{money(row.price)}</td>}
-                  </tr>
-                ))}
-              </>
-            ) : (
-              <tr className="ThaiFont">
-                <td>{SAP701_FORM}</td>
-                <td className={styles.right}>1</td>
-              </tr>
-            )}
-            {withPrice && (
-              <>
-                <tr aria-hidden>
-                  <td colSpan={3} className={shell.paySepCell} />
-                </tr>
-                <tr className={`ThaiFont ${styles.feeRow}`}>
-                  <td>ค่าธรรมเนียม</td>
-                  <td className={styles.center}>1</td>
-                  <td className={styles.right}>{money(0)}</td>
-                </tr>
-                <tr className={`ThaiFont ${styles.feeRow}`}>
-                  <td>ค่าจัดส่ง</td>
-                  <td className={styles.center}>1</td>
-                  <td className={styles.right}>{money(0)}</td>
-                </tr>
-                <tr className={`${shell.payTotalRow} ThaiFont`}>
-                  <td colSpan={2}>
-                    <strong>ยอดชำระรวม</strong>
-                  </td>
-                  <td className={styles.right}>
-                    <strong>{money(SAP701_TOTAL)}</strong>
-                  </td>
-                </tr>
-              </>
-            )}
-          </tbody>
-        </table>
+      <div className={`${shell.choiceRow} ${styles.pickupOptions}`}>
+        <button type="button" className={`${shell.choice} ${shell.choiceActive}`} aria-pressed="true">
+          <Building2 size={16} aria-hidden /> รับเองที่สภา
+        </button>
+        <button type="button" className={shell.choice} disabled>
+          <MapPin size={16} aria-hidden /> ที่อยู่ของฉัน
+        </button>
       </div>
+      <div className={`${shell.infoBox} ${styles.pickupInfo}`}>
+        <p className={shell.shipInfoName}>
+          <strong>{COUNCIL_ADDRESS.title}</strong>
+          <span className={shell.savedCardSep} aria-hidden />
+          <span>{COUNCIL_ADDRESS.phone}</span>
+        </p>
+        <p>{COUNCIL_ADDRESS.lines.join(" ")}</p>
+      </div>
+      <p className={`${shell.idCardWarning} ${styles.pickupWarning}`}>
+        ที่อยู่จัดส่งไม่สามารถเปลี่ยนแปลงภายหลังได้
+      </p>
     </section>
   );
 }
 
-const SAP701_REQUEST_NO = "2569/012";
-
 export function Sap701PaymentPage({ module }: { module: EServiceModule }) {
   const router = useRouter();
-  const [phase, setPhase] = useState<"form" | "qr" | "checking" | "success">("form");
-  const [seconds, setSeconds] = useState(14 * 60 + 59);
   const [toast, setToast] = useState<string | null>(null);
-  const [receipt, setReceipt] = useState(MOCK_PHARMACIST_RECEIPT);
+  const { phase, seconds, start } = usePromptPayFlow({
+    onSuccess: () => router.push(eServiceHref(module.slug, "detail", { submitted: true })),
+  });
+  const [receipt, setReceipt] = useState(EMPTY_PHARMACIST_RECEIPT);
   const [editingReceipt, setEditingReceipt] = useState(false);
-
-  useEffect(() => {
-    if (phase !== "qr") return;
-    const tick = window.setInterval(() => setSeconds((s) => (s > 0 ? s - 1 : 0)), 1000);
-    const toCheck = window.setTimeout(() => setPhase("checking"), 5000);
-    return () => {
-      window.clearInterval(tick);
-      window.clearTimeout(toCheck);
-    };
-  }, [phase]);
-
-  useEffect(() => {
-    if (phase === "checking") {
-      const t = window.setTimeout(() => setPhase("success"), 1800);
-      return () => window.clearTimeout(t);
-    }
-    if (phase === "success") {
-      const t = window.setTimeout(() => router.push(eServiceHref(module.slug, "detail", { submitted: true })), 1600);
-      return () => window.clearTimeout(t);
-    }
-  }, [phase, module.slug, router]);
 
   return (
     <>
@@ -311,7 +283,7 @@ export function Sap701PaymentPage({ module }: { module: EServiceModule }) {
         footerMeta={{ title: module.title }}
         footerActions={[
           { label: "บันทึกแบบร่าง", variant: "outline", onClick: () => setToast("บันทึกแบบร่างแล้ว"), disabled: phase !== "form" },
-          { label: "ชำระเงิน", variant: "primary", onClick: () => setPhase("qr"), disabled: phase !== "form" },
+          { label: "ชำระเงิน", variant: "primary", onClick: start, disabled: phase !== "form" },
         ]}
       >
         {toast && <ToastBanner mobileFlow message={toast} onDone={() => setToast(null)} />}
@@ -319,7 +291,8 @@ export function Sap701PaymentPage({ module }: { module: EServiceModule }) {
           <PromptPayCard seconds={seconds} />
         ) : (
           <>
-            <RequestCard withPrice detailed />
+            <MobilePickupAddress />
+            <RequestCard requestNo={module.requestNo} withPrice detailed />
             <PaymentMethodCard />
             <ReceiptCard mode="pharmacist" pharmacist={receipt} onEdit={() => setEditingReceipt(true)} />
           </>
@@ -330,7 +303,7 @@ export function Sap701PaymentPage({ module }: { module: EServiceModule }) {
         <ReceiptEditModal
           mode="pharmacist"
           pharmacist={receipt}
-          juristic={MOCK_JURISTIC_RECEIPT}
+          juristic={EMPTY_JURISTIC_RECEIPT}
           onClose={() => setEditingReceipt(false)}
           onSavePharmacist={(data) => {
             setReceipt(data);
@@ -340,64 +313,12 @@ export function Sap701PaymentPage({ module }: { module: EServiceModule }) {
           onSaveJuristic={() => setEditingReceipt(false)}
         />
       )}
-      {phase === "checking" && (
-        <div className={shell.overlay} role="dialog" aria-modal="true">
-          <div className={shell.modal}>
-            <Hourglass size={48} color="#c47a12" />
-            <h2 className={`${shell.modalTitle} ThaiFont`}>กำลังตรวจสอบการชำระเงิน</h2>
-            <p className={`${shell.modalDesc} ThaiFont`}>กรุณารอสักครู่</p>
-          </div>
-        </div>
-      )}
-      {phase === "success" && (
-        <div className={shell.overlay} role="dialog" aria-modal="true">
-          <div className={shell.modal}>
-            <CheckCircle2 size={52} color="#3d6b1f" />
-            <h2 className={`${shell.modalTitle} ThaiFont`}>ชำระเงินเรียบร้อย</h2>
-            <p className={`${shell.modalDesc} ThaiFont`}>ระบบจะนำท่านเข้าสู่หน้าสถานะโดยอัตโนมัติ</p>
-          </div>
-        </div>
-      )}
+      <PromptPayFlowModals phase={phase} />
     </>
   );
 }
 
 /* ------------------------------------------------------------- S3 / S4 */
-
-function PaymentInfo() {
-  return (
-    <section className={shell.card}>
-      <h2 className={`${shell.cardTitle} ThaiFont`}>
-        <CreditCard size={18} color="#686804" /> ข้อมูลชำระเงิน
-      </h2>
-      <dl className={`${styles.payInfo} ThaiFont`}>
-        <dt>ยอดชำระเงิน :</dt>
-        <dd>{SAP701_TOTAL.toLocaleString("th-TH")} บาท</dd>
-        <dt>ช่องทางชำระเงิน :</dt>
-        <dd>
-          <PromptPayIcon size={24} /> QR Prompt Pay
-        </dd>
-        <dt>เวลาชำระเงิน :</dt>
-        <dd>{SAP701_REVIEW.paidAt}</dd>
-      </dl>
-    </section>
-  );
-}
-
-function Actions({ module, demos }: { module: EServiceModule; demos: { href: string; label: string }[] }) {
-  return (
-    <div className={styles.actions}>
-      <Link href={eServiceHref(module.slug, "history")} className={`${shell.btnOutline} ${styles.back} ThaiFont`}>
-        กลับไปหน้าประวัติ
-      </Link>
-      {demos.map((demo) => (
-        <Link key={demo.href} href={demo.href} className={`${shell.btnGhost} ${styles.demo} ThaiFont`}>
-          ตัวอย่างหน้า {demo.label}
-        </Link>
-      ))}
-    </div>
-  );
-}
 
 export function Sap701ReviewPage({
   module,
@@ -408,93 +329,134 @@ export function Sap701ReviewPage({
   state: Sap701ReviewState;
   showSubmissionNotice?: boolean;
 }) {
-  const [toast, setToast] = useState<string | null>(showSubmissionNotice ? "ยื่นคำขอสำเร็จ · รอดำเนินการภายใน 2-3 วัน" : null);
+  const [notice, setNotice] = useState(showSubmissionNotice);
+  const [toast, setToast] = useState<string | null>(null);
+  const historyHref = eServiceHref(module.slug, "history");
   return (
     <EServiceShell
       module={module}
       activeStep="detail"
       requestNo={module.requestNo}
       breadcrumbs={crumbs(module, true)}
-      footerMeta={{ title: module.title }}
-      footerActions={[{ label: "กลับไปหน้าประวัติ", variant: "outline", href: eServiceHref(module.slug, "history") }]}
-      mobileFooterOnly
+      {...mobileHistoryFooter(module, historyHref)}
     >
+      {notice && <ToastBanner mobileFlow message="ยื่นคำขอสำเร็จ" detail="รอดำเนินการภายใน 2-3 วัน" onDone={() => setNotice(false)} />}
       {toast && <ToastBanner mobileFlow message={toast} onDone={() => setToast(null)} />}
       {state === "waiting" ? (
-        <div className={`${shell.statusBanner} ThaiFont`}>
-          <Hourglass size={18} color="#c47a12" /> กำลังดำเนินการ ใช้เวลาดำเนินการ 2-3 วัน
-        </div>
+        <ProcessingStatusBanner plain />
       ) : (
         <div className={`${styles.status} ThaiFont`} role="status">
-          <CircleCheck size={40} className={styles.green} aria-hidden />
+          <CircleCheck size={48} className={styles.green} aria-hidden />
           <p>อนุญาตให้สอบประเมินความรู้ระหว่างวันที่ {SAP701_REVIEW.examWindow}</p>
           {/* ระบบสอบอยู่นอกเว็บนี้ และส่งอีเมลแจ้งเภสัชกรเหมือนเดิม (Figma note 410:33764) */}
-          <button type="button" className={`${shell.btnOutline} ${styles.examBtn} ThaiFont`} onClick={() => setToast("ส่งลิงก์ข้อสอบไปที่อีเมลของท่านแล้ว (ตัวอย่าง)")}>
+          <button
+            type="button"
+            className={`${shell.btnOutline} ${styles.examBtn} ThaiFont`}
+            onClick={() => {
+              setNotice(false);
+              setToast("ส่งลิงก์ข้อสอบไปที่อีเมลของท่านแล้ว (ตัวอย่าง)");
+            }}
+          >
             รับข้อสอบ
           </button>
         </div>
       )}
-      <RequestCard withPrice={false} detailed />
-      <PaymentInfo />
-      <Actions
-        module={module}
-        demos={[
-          state === "waiting"
-            ? { href: eServiceHref(module.slug, "detail"), label: "อนุญาตให้สอบ" }
-            : { href: eServiceHref(module.slug, "detail", { state: "waiting" }), label: "รอตรวจสอบ" },
-          { href: eServiceHref(module.slug, "result"), label: "ผลการดำเนินการ" },
-        ]}
-      />
+
+      {/* shortcut: ปุ่มสลับสถานะจำลองของ สภ.70/1 สำหรับตรวจ UI, ถอดออกเมื่อต่อ API จริง */}
+      <div className={`${shell.decisionDemo} ThaiFont`} role="group" aria-label="จำลองสถานะตรวจสอบ สภ.70/1">
+        <Link
+          href={eServiceHref(module.slug, "detail", { state: "waiting" })}
+          className={`${shell.decisionDemoBtn} ${styles.demoLink} ${state === "waiting" ? shell.decisionDemoBtnActive : ""}`}
+          aria-current={state === "waiting" ? "page" : undefined}
+        >
+          รอตรวจสอบ
+        </Link>
+        <Link
+          href={eServiceHref(module.slug, "detail")}
+          className={`${shell.decisionDemoBtn} ${styles.demoLink} ${state === "approved" ? shell.decisionDemoBtnActive : ""}`}
+          aria-current={state === "approved" ? "page" : undefined}
+        >
+          อนุญาตให้สอบ
+        </Link>
+        <Link href={eServiceHref(module.slug, "result")} className={`${shell.decisionDemoBtn} ${styles.demoLink}`}>
+          ผลการดำเนินการ
+        </Link>
+      </div>
+
+      <RequestCard requestNo={module.requestNo} withPrice={false} detailed />
+      <PaymentInfoCard total={SAP701_TOTAL} paidAt={SAP701_REVIEW.paidAt} />
+      <div className={styles.actions}>
+        <HistoryBackLink href={historyHref} />
+      </div>
     </EServiceShell>
   );
 }
 
 export function Sap701ResultPage({ module, state }: { module: EServiceModule; state: Sap701ResultState }) {
+  const historyHref = eServiceHref(module.slug, "history");
   return (
     <EServiceShell
       module={module}
       activeStep="result"
       requestNo={module.requestNo}
       breadcrumbs={crumbs(module, true)}
-      footerMeta={{ title: module.title }}
-      footerActions={[{ label: "กลับไปหน้าประวัติ", variant: "outline", href: eServiceHref(module.slug, "history") }]}
-      mobileFooterOnly
+      {...mobileHistoryFooter(module, historyHref)}
     >
       <div className={`${styles.result} ThaiFont`} role="status">
         <span>ผลสอบประเมินความรู้</span>
         {state === "passed" ? (
           <strong className={styles.green}>
-            <CircleCheck size={28} aria-hidden /> ผ่าน
+            <CircleCheck className={styles.desktopResultIcon} size={36} aria-hidden />
+            <Image unoptimized className={styles.mobileResultImage} src="/images/public/service/sap70-result-passed.svg" width={24} height={24} alt="" />
+            ผ่าน
           </strong>
         ) : (
           <strong className={styles.red}>
-            <XCircle size={28} aria-hidden /> สิ้นสุดระยะเวลาการสอบ
+            <XCircle className={styles.desktopResultIcon} size={36} aria-hidden />
+            <Image unoptimized className={styles.mobileResultImage} src="/images/public/service/sap70-result-expired.svg" width={24} height={24} alt="" />
+            สิ้นสุดระยะเวลาการสอบ
           </strong>
         )}
       </div>
 
+      {/* shortcut: ปุ่มสลับสถานะจำลองของ สภ.70/1 สำหรับตรวจ UI, ถอดออกเมื่อต่อ API จริง */}
+      <div className={`${shell.decisionDemo} ${styles.resultDemo} ThaiFont`} role="group" aria-label="จำลองผลสอบ สภ.70/1">
+        <Link
+          href={eServiceHref(module.slug, "result")}
+          className={`${shell.decisionDemoBtn} ${styles.demoLink} ${state === "passed" ? shell.decisionDemoBtnActive : ""}`}
+          aria-current={state === "passed" ? "page" : undefined}
+        >
+          ผ่าน
+        </Link>
+        <Link
+          href={eServiceHref(module.slug, "result", { state: "expired" })}
+          className={`${shell.decisionDemoBtn} ${styles.demoLink} ${state === "expired" ? shell.decisionDemoBtnActive : ""}`}
+          aria-current={state === "expired" ? "page" : undefined}
+        >
+          สิ้นสุดระยะเวลาการสอบ
+        </Link>
+      </div>
+
       <section className={shell.card}>
         <div className={styles.cpeHead}>
-          <span className={styles.cpeBadge}>CPE</span>
+          <span className={styles.cpeBadge}>
+            <span className={styles.desktopResultIcon}>CPE</span>
+            <Image unoptimized className={styles.mobileResultImage} src="/images/public/service/sap70-cpe.svg" width={31.2975} height={12.996} alt="CPE" />
+          </span>
           <h2 className="ThaiFont">ผลการปรับหน่วยกิต</h2>
           <span className={styles.reviewedOn}>วันที่พิจารณา: {SAP701_REVIEW.reviewedOn}</span>
         </div>
-        <div className={styles.roundCard}>
+        <div className={`${styles.roundCard} ${styles.roundSelected}`}>
           <div className={styles.roundHead}>{SAP701_ROUND.label}</div>
           <CreditTable round={state === "passed" ? SAP701_ADJUSTED : SAP701_ROUND} highlightShortfall={false} />
         </div>
       </section>
 
-      <RequestCard withPrice={false} detailed={false} />
-      <PaymentInfo />
-      <Actions
-        module={module}
-        demos={[
-          state === "passed"
-            ? { href: eServiceHref(module.slug, "result", { state: "expired" }), label: "สิ้นสุดระยะเวลาการสอบ" }
-            : { href: eServiceHref(module.slug, "result"), label: "ผ่าน" },
-        ]}
-      />
+      <RequestCard requestNo={module.requestNo} withPrice={false} detailed={false} />
+      <PaymentInfoCard total={SAP701_TOTAL} paidAt={SAP701_REVIEW.paidAt} />
+      <div className={styles.actions}>
+        <HistoryBackLink href={historyHref} />
+      </div>
     </EServiceShell>
   );
 }

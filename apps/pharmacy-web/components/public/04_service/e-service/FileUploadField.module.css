@@ -65,7 +65,8 @@
   padding: 8px 12px;
   color: var(--es-olive);
   background: var(--es-olive-100);
-  border: 1px dashed var(--es-olive-300);
+  border: 1px dashed var(--es-olive);
+  border-radius: 4px;
   font: var(--es-body2);
   text-align: center;
   cursor: pointer;
@@ -99,7 +100,10 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 0 16px;
+  height: auto;
+  min-height: 60px;
+  padding: 12px 16px;
+  border-radius: 8px;
   background: var(--es-white);
   border: 1px solid var(--es-border);
 }
@@ -190,7 +194,7 @@
     height: 88px;
   }
 
-  /* Figma mobile (เช่น สภ.19 582:47645): ช่องที่มีไฟล์/ThaiD เตี้ยกว่าช่องอัปโหลด คอลัมน์เดียวจึงไม่ต้องสูงเท่ากัน */
+  /* Figma mobile: ช่องที่แนบไฟล์แล้วเตี้ยกว่าช่องอัปโหลด คอลัมน์เดียวจึงไม่ต้องสูงเท่ากัน */
   .file {
     height: auto;
     min-height: 50px;
@@ -208,4 +212,24 @@
   .title {
     font: var(--es-h4);
   }
+
+  :is([data-service="sap-19"], [data-service="sap-23"]) .drop {
+    height: auto;
+    min-height: 84px;
+    gap: 0;
+    padding: 12px 8px;
+    border-color: var(--es-olive-300);
+    border-radius: 8px;
+    font: 400 14px/22px var(--es-font);
+  }
+
+  :is([data-service="sap-19"], [data-service="sap-23"]) .drop small {
+    opacity: 1;
+    font: 400 12px/20px var(--es-font);
+  }
+
+  [data-service="sap-23"] .drop,
+  [data-service="sap-23"] .drop small { font-family: var(--es-font); }
+  [data-service="sap-23"] .drop { min-height: 82px; padding-block: 11px; }
+  [data-service="sap-23"] .file { min-height: 48px; padding: 6px 8px; }
 }

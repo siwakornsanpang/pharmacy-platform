@@ -9,6 +9,7 @@ import {
   X,
 } from "lucide-react";
 import {
+  formatReceiptAddressLines,
   MOCK_SAVED_ADDRESSES,
   type JuristicReceiptInfo,
   type PharmacistReceiptInfo,
@@ -24,21 +25,25 @@ const PROVINCE_OPTIONS = [
   "ปทุมธานี",
 ];
 
-function AddressFieldGrid({
+function AddressFields({
   form,
   onChange,
+  receipt = false,
 }: {
   form: ReceiptAddressFields;
   onChange: (key: keyof ReceiptAddressFields, value: string) => void;
+  receipt?: boolean;
 }) {
   return (
-    <div className={styles.fieldGrid3}>
+    <>
       <div className={styles.field}>
         <label className="ThaiFont">
           เลขที่ <span className={styles.requiredStar}>*</span>
         </label>
         <input
           className="ThaiFont"
+          required
+          placeholder={receipt ? "123/12" : "บ้านเลขที่"}
           value={form.houseNo}
           onChange={(e) => onChange("houseNo", e.target.value)}
         />
@@ -47,6 +52,7 @@ function AddressFieldGrid({
         <label className="ThaiFont">หมู่บ้าน/อาคาร</label>
         <input
           className="ThaiFont"
+          placeholder={receipt ? "หมู่บ้านแมวป่า" : "ชื่อหมู่บ้านหรืออาคาร"}
           value={form.village}
           onChange={(e) => onChange("village", e.target.value)}
         />
@@ -55,6 +61,7 @@ function AddressFieldGrid({
         <label className="ThaiFont">หมู่ที่</label>
         <input
           className="ThaiFont"
+          placeholder="หมู่ที่"
           value={form.moo}
           onChange={(e) => onChange("moo", e.target.value)}
         />
@@ -63,6 +70,7 @@ function AddressFieldGrid({
         <label className="ThaiFont">ตรอก/ซอย</label>
         <input
           className="ThaiFont"
+          placeholder={receipt ? "7" : "ชื่อตรอกหรือซอย"}
           value={form.soi}
           onChange={(e) => onChange("soi", e.target.value)}
         />
@@ -73,6 +81,8 @@ function AddressFieldGrid({
         </label>
         <input
           className="ThaiFont"
+          required
+          placeholder={receipt ? "มิตรภาพ" : "ชื่อถนน"}
           value={form.road}
           onChange={(e) => onChange("road", e.target.value)}
         />
@@ -83,6 +93,8 @@ function AddressFieldGrid({
         </label>
         <input
           className="ThaiFont"
+          required
+          placeholder={receipt ? "ปากช่อง" : "ตำบลหรือแขวง"}
           value={form.subdistrict}
           onChange={(e) => onChange("subdistrict", e.target.value)}
         />
@@ -93,6 +105,8 @@ function AddressFieldGrid({
         </label>
         <input
           className="ThaiFont"
+          required
+          placeholder={receipt ? "ปากช่อง" : "อำเภอหรือเขต"}
           value={form.district}
           onChange={(e) => onChange("district", e.target.value)}
         />
@@ -103,9 +117,14 @@ function AddressFieldGrid({
         </label>
         <select
           className="ThaiFont"
+          required
           value={form.province}
           onChange={(e) => onChange("province", e.target.value)}
         >
+          <option value="" disabled>เลือกจังหวัด</option>
+          {form.province && !PROVINCE_OPTIONS.includes(form.province) && (
+            <option value={form.province}>{form.province}</option>
+          )}
           {PROVINCE_OPTIONS.map((p) => (
             <option key={p}>{p}</option>
           ))}
@@ -117,11 +136,13 @@ function AddressFieldGrid({
         </label>
         <input
           className="ThaiFont"
+          required
+          placeholder={receipt ? "30130" : "รหัสไปรษณีย์"}
           value={form.zip}
           onChange={(e) => onChange("zip", e.target.value)}
         />
       </div>
-    </div>
+    </>
   );
 }
 
@@ -129,59 +150,87 @@ export function Overlay({
   children,
   onClose,
   maxWidth,
+  onSubmit,
 }: {
   children: React.ReactNode;
   onClose?: () => void;
   maxWidth?: number;
+  onSubmit?: React.SubmitEventHandler<HTMLFormElement>;
 }) {
+  const style = maxWidth ? { maxWidth } : undefined;
+  const content = (
+    <>
+      {onClose && (
+        <button
+          type="button"
+          className={styles.modalClose}
+          aria-label="ปิด"
+          onClick={onClose}
+        >
+          <X size={18} />
+        </button>
+      )}
+      {children}
+    </>
+  );
   return (
     <div className={styles.overlay} role="dialog" aria-modal="true">
-      <div className={styles.modalWide} style={maxWidth ? { maxWidth } : undefined}>
-        {onClose && (
-          <button
-            type="button"
-            className={styles.modalClose}
-            aria-label="ปิด"
-            onClick={onClose}
-          >
-            <X size={18} />
-          </button>
-        )}
-        {children}
-      </div>
+      {onSubmit ? (
+        <form className={styles.modalWide} style={style} onSubmit={onSubmit}>
+          {content}
+        </form>
+      ) : (
+        <div className={styles.modalWide} style={style}>
+          {content}
+        </div>
+      )}
     </div>
   );
 }
 
+type ShippingAddressFields = { name: string; phone: string; address: string };
+
 export function AddressEditModal({
   title = "แก้ไขที่อยู่จัดส่ง",
+  address,
   onClose,
   onSave,
 }: {
   title?: string;
+  address?: ShippingAddressFields;
   onClose: () => void;
-  onSave: () => void;
+  onSave: (data: ShippingAddressFields) => void;
 }) {
   return (
-    <Overlay onClose={onClose}>
+    <Overlay onClose={onClose} onSubmit={(e) => {
+      e.preventDefault();
+      const fields = new FormData(e.currentTarget);
+      onSave({
+        name: String(fields.get("recipientName") ?? ""),
+        phone: String(fields.get("phone") ?? ""),
+        address: String(fields.get("address") ?? ""),
+      });
+    }}>
       <h2 className={`${styles.modalTitle} ThaiFont`} style={{ textAlign: "left", marginTop: 0 }}>
         {title}
       </h2>
       <div className={styles.fieldGrid}>
         <div className={styles.field}>
           <label className="ThaiFont">ชื่อผู้รับ</label>
-          <input className="ThaiFont" defaultValue="คุณสมชาย รักชาติ" />
+          <input className="ThaiFont" name="recipientName" defaultValue={address?.name} placeholder="คุณสมชาย รักชาติ" />
         </div>
         <div className={styles.field}>
           <label className="ThaiFont">เบอร์โทรศัพท์</label>
-          <input className="ThaiFont" defaultValue="081-2154-161" />
+          <input className="ThaiFont" name="phone" defaultValue={address?.phone} placeholder="081-2154-161" />
         </div>
         <div className={`${styles.field} ${styles.fieldWide}`}>
           <label className="ThaiFont">ที่อยู่</label>
           <textarea
             className="ThaiFont"
+            name="address"
             rows={3}
-            defaultValue="เลขที่ 123/12 หมู่บ้านแมวป่า ตรอก/ซอย 7 ถนนมิตรภาพ ตำบลปากช่อง อำเภอปากช่อง จังหวัดนครราชสีมา 30130"
+            defaultValue={address?.address}
+            placeholder="เลขที่ 123/12 หมู่บ้านแมวป่า ตรอก/ซอย 7 ถนนมิตรภาพ ตำบลปากช่อง อำเภอปากช่อง จังหวัดนครราชสีมา 30130"
           />
         </div>
       </div>
@@ -189,7 +238,7 @@ export function AddressEditModal({
         <button type="button" className={`${styles.btnOutline} ThaiFont`} onClick={onClose}>
           ยกเลิก
         </button>
-        <button type="button" className={`${styles.btnPrimary} ThaiFont`} onClick={onSave}>
+        <button type="submit" className={`${styles.btnPrimary} ThaiFont`}>
           บันทึก
         </button>
       </div>
@@ -272,7 +321,11 @@ export function ReceiptEditModal({
     setJuristicForm((prev) => ({ ...prev, [key]: value }));
 
   return (
-    <Overlay onClose={onClose}>
+    <Overlay onClose={onClose} onSubmit={(e) => {
+      e.preventDefault();
+      if (mode === "pharmacist") onSavePharmacist(pharmacistForm);
+      else onSaveJuristic(juristicForm);
+    }}>
       <h2
         className={`${styles.modalTitle} ThaiFont`}
         style={{ textAlign: "left", marginTop: 0 }}
@@ -289,6 +342,7 @@ export function ReceiptEditModal({
               <label className="ThaiFont">ชื่อ</label>
               <input
                 className="ThaiFont"
+                placeholder="สมชาย"
                 value={pharmacistForm.firstName}
                 onChange={(e) => setPharmacist("firstName", e.target.value)}
               />
@@ -297,6 +351,7 @@ export function ReceiptEditModal({
               <label className="ThaiFont">นามสกุล</label>
               <input
                 className="ThaiFont"
+                placeholder="รักชาติ"
                 value={pharmacistForm.lastName}
                 onChange={(e) => setPharmacist("lastName", e.target.value)}
               />
@@ -305,6 +360,7 @@ export function ReceiptEditModal({
               <label className="ThaiFont">เบอร์โทรศัพท์</label>
               <input
                 className="ThaiFont"
+                placeholder="081-2154-161"
                 value={pharmacistForm.phone}
                 onChange={(e) => setPharmacist("phone", e.target.value)}
               />
@@ -314,6 +370,7 @@ export function ReceiptEditModal({
             <label className="ThaiFont">หมายเลขประจำตัวผู้เสียภาษี</label>
             <input
               className="ThaiFont"
+              placeholder="12231243142"
               value={pharmacistForm.taxId}
               onChange={(e) => setPharmacist("taxId", e.target.value)}
             />
@@ -326,6 +383,7 @@ export function ReceiptEditModal({
               <label className="ThaiFont">ชื่อบริษัท / นิติบุคคล</label>
               <input
                 className="ThaiFont"
+                placeholder="บริษัท ตัวอย่าง จำกัด"
                 value={juristicForm.companyName}
                 onChange={(e) => setJuristic("companyName", e.target.value)}
               />
@@ -334,6 +392,7 @@ export function ReceiptEditModal({
               <label className="ThaiFont">หมายเลขประจำตัวผู้เสียภาษี</label>
               <input
                 className="ThaiFont"
+                placeholder="12231243142"
                 value={juristicForm.taxId}
                 onChange={(e) => setJuristic("taxId", e.target.value)}
               />
@@ -344,6 +403,7 @@ export function ReceiptEditModal({
               <label className="ThaiFont">ชื่อผู้ติดต่อ</label>
               <input
                 className="ThaiFont"
+                placeholder="สมชาย"
                 value={juristicForm.contactFirstName}
                 onChange={(e) => setJuristic("contactFirstName", e.target.value)}
               />
@@ -352,6 +412,7 @@ export function ReceiptEditModal({
               <label className="ThaiFont">นามสกุลผู้ติดต่อ</label>
               <input
                 className="ThaiFont"
+                placeholder="รักชาติ"
                 value={juristicForm.contactLastName}
                 onChange={(e) => setJuristic("contactLastName", e.target.value)}
               />
@@ -360,6 +421,7 @@ export function ReceiptEditModal({
               <label className="ThaiFont">เบอร์โทรศัพท์</label>
               <input
                 className="ThaiFont"
+                placeholder="044-2141-124"
                 value={juristicForm.phone}
                 onChange={(e) => setJuristic("phone", e.target.value)}
               />
@@ -370,14 +432,13 @@ export function ReceiptEditModal({
 
       <div className={styles.modalDivider} />
       <h3 className={`${styles.modalSectionTitle} ThaiFont`}>ที่อยู่ผู้ประกอบการ</h3>
-      <AddressFieldGrid
-        form={mode === "pharmacist" ? pharmacistForm : juristicForm}
-        onChange={(key, value) =>
-          mode === "pharmacist"
-            ? setPharmacist(key, value)
-            : setJuristic(key, value)
-        }
-      />
+      <div className={styles.fieldGrid3}>
+        <AddressFields
+          form={mode === "pharmacist" ? pharmacistForm : juristicForm}
+          onChange={mode === "pharmacist" ? setPharmacist : setJuristic}
+          receipt
+        />
+      </div>
 
       <div className={styles.modalStickyFooter}>
         <button
@@ -388,15 +449,8 @@ export function ReceiptEditModal({
           ยกเลิก
         </button>
         <button
-          type="button"
+          type="submit"
           className={`${styles.btnPrimary} ThaiFont`}
-          onClick={() => {
-            if (mode === "pharmacist") {
-              onSavePharmacist(pharmacistForm);
-            } else {
-              onSaveJuristic(juristicForm);
-            }
-          }}
         >
           บันทึก
         </button>
@@ -613,7 +667,19 @@ export function ContactAddressEditModal({
     setForm((prev) => ({ ...prev, [key]: value }));
 
   return (
-    <Overlay onClose={onClose}>
+    <Overlay onClose={onClose} onSubmit={(e) => {
+      e.preventDefault();
+      const tags: SavedAddress["tags"] = isDefault ? ["default", type] : [type];
+      onSave({
+        ...address,
+        ...form,
+        ...formatReceiptAddressLines(form),
+        name: `คุณ${form.firstName} ${form.lastName}`,
+        type,
+        isDefault,
+        tags,
+      });
+    }}>
       <h2
         className={`${styles.modalTitle} ThaiFont`}
         style={{ textAlign: "left", marginTop: 0 }}
@@ -645,7 +711,7 @@ export function ContactAddressEditModal({
             className="ThaiFont"
             value={form.firstName}
             onChange={(e) => set("firstName", e.target.value)}
-            placeholder="กรุณาระบุชื่อ"
+            placeholder="กรุณาระบชื่อหน่วยงาน"
           />
         </div>
         <div className={styles.field}>
@@ -654,106 +720,19 @@ export function ContactAddressEditModal({
             className="ThaiFont"
             value={form.lastName}
             onChange={(e) => set("lastName", e.target.value)}
-            placeholder="กรุณาระบุนามสกุล"
+            placeholder="กรุณาระบชื่อหน่วยงาน"
           />
         </div>
         <div className={styles.field}>
           <label className="ThaiFont">เบอร์โทรศัพท์</label>
           <input
             className="ThaiFont"
+            placeholder="เบอร์โทรศัพท์"
             value={form.phone}
             onChange={(e) => set("phone", e.target.value)}
           />
         </div>
-        <div className={styles.field}>
-          <label className="ThaiFont">
-            เลขที่ <span className={styles.requiredStar}>*</span>
-          </label>
-          <input
-            className="ThaiFont"
-            value={form.houseNo}
-            onChange={(e) => set("houseNo", e.target.value)}
-          />
-        </div>
-        <div className={styles.field}>
-          <label className="ThaiFont">หมู่บ้าน/อาคาร</label>
-          <input
-            className="ThaiFont"
-            value={form.village}
-            onChange={(e) => set("village", e.target.value)}
-          />
-        </div>
-        <div className={styles.field}>
-          <label className="ThaiFont">หมู่ที่</label>
-          <input
-            className="ThaiFont"
-            value={form.moo}
-            onChange={(e) => set("moo", e.target.value)}
-          />
-        </div>
-        <div className={styles.field}>
-          <label className="ThaiFont">ตรอก/ซอย</label>
-          <input
-            className="ThaiFont"
-            value={form.soi}
-            onChange={(e) => set("soi", e.target.value)}
-          />
-        </div>
-        <div className={styles.field}>
-          <label className="ThaiFont">
-            ถนน <span className={styles.requiredStar}>*</span>
-          </label>
-          <input
-            className="ThaiFont"
-            value={form.road}
-            onChange={(e) => set("road", e.target.value)}
-          />
-        </div>
-        <div className={styles.field}>
-          <label className="ThaiFont">
-            ตำบล/แขวง <span className={styles.requiredStar}>*</span>
-          </label>
-          <input
-            className="ThaiFont"
-            value={form.subdistrict}
-            onChange={(e) => set("subdistrict", e.target.value)}
-          />
-        </div>
-        <div className={styles.field}>
-          <label className="ThaiFont">
-            อำเภอ/เขต <span className={styles.requiredStar}>*</span>
-          </label>
-          <input
-            className="ThaiFont"
-            value={form.district}
-            onChange={(e) => set("district", e.target.value)}
-          />
-        </div>
-        <div className={styles.field}>
-          <label className="ThaiFont">
-            จังหวัด <span className={styles.requiredStar}>*</span>
-          </label>
-          <select
-            className="ThaiFont"
-            value={form.province}
-            onChange={(e) => set("province", e.target.value)}
-          >
-            <option>นครราชสีมา</option>
-            <option>กรุงเทพมหานคร</option>
-            <option>นนทบุรี</option>
-            <option>ปทุมธานี</option>
-          </select>
-        </div>
-        <div className={styles.field}>
-          <label className="ThaiFont">
-            รหัสไปรษณีย์ <span className={styles.requiredStar}>*</span>
-          </label>
-          <input
-            className="ThaiFont"
-            value={form.zip}
-            onChange={(e) => set("zip", e.target.value)}
-          />
-        </div>
+        <AddressFields form={form} onChange={set} />
       </div>
 
       <label className={`${styles.toggleRow} ThaiFont`}>
@@ -777,26 +756,8 @@ export function ContactAddressEditModal({
           ยกเลิก
         </button>
         <button
-          type="button"
+          type="submit"
           className={`${styles.btnPrimary} ThaiFont`}
-          onClick={() => {
-            const line1 = `เลขที่ ${form.houseNo} หมู่บ้าน/อาคาร ${form.village} ตรอก/ซอย ${form.soi} ถนน ${form.road}`;
-            const line2 = `ตำบล ${form.subdistrict} อำเภอ ${form.district} จังหวัด ${form.province} ${form.zip}`;
-            const tags: SavedAddress["tags"] = [
-              ...(isDefault ? (["default"] as const) : []),
-              type === "home" ? "home" : "work",
-            ];
-            onSave({
-              ...address,
-              ...form,
-              name: `คุณ${form.firstName} ${form.lastName}`,
-              type,
-              isDefault,
-              tags,
-              line1,
-              line2,
-            });
-          }}
         >
           บันทึก
         </button>

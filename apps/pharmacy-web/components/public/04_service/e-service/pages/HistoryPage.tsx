@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight, Filter, MoreHorizontal, Search } from "lucide-react";
 import { eServiceHref, type EServiceModule, type EServiceStepId } from "../eServiceConfig";
 import EServiceShell from "../EServiceShell";
-import { ALL_HISTORY_ROWS, type HistoryRow } from "../mockData";
+import { ALL_HISTORY_ROWS, SAP23_HISTORY_ROWS, SAP29_HISTORY_ROWS, type HistoryRow } from "../mockData";
 import { FilterModal } from "../modals";
 import styles from "../EServiceShell.module.css";
 
@@ -36,11 +36,12 @@ export default function HistoryPage({ module, replacement = false, pickup = fals
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return ALL_HISTORY_ROWS.filter((row) => {
+    const history = module.slug === "sap-23" ? SAP23_HISTORY_ROWS : module.slug === "sap-29" ? SAP29_HISTORY_ROWS : ALL_HISTORY_ROWS;
+    return history.filter((row) => {
       if (q && !`${row.requestNo} ${row.form}`.toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [query]);
+  }, [module.slug, query]);
   const [compactHistory, setCompactHistory] = useState(false);
   useEffect(() => {
     if (!isSap12 || !window.matchMedia) return;
@@ -92,7 +93,7 @@ export default function HistoryPage({ module, replacement = false, pickup = fals
                     setQuery(e.target.value);
                     setPage(1);
                   }}
-                  placeholder="ค้นหาหมายเลขคำขอหรือแบบฟอร์ม"
+                  placeholder="ค้นหาหมายเลขคำขอหรือแบบฟอร์มคำขอ"
                 />
               </label>
               <button

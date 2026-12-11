@@ -20,7 +20,7 @@ export function PaymentMethodCard() {
   </section>;
 }
 
-export function ReceiptCard({ mode, onModeChange, pharmacist, juristic, onEdit, showWarning = true }: {
+export function ReceiptCard({ mode, onModeChange, pharmacist, juristic, onEdit, showWarning = true, mobileAddressTitle }: {
   mode: "pharmacist" | "juristic";
   /** ไม่ส่งมา = นิติบุคคลปิดใช้ (เช่น สภ.46) */
   onModeChange?: (mode: "pharmacist" | "juristic") => void;
@@ -28,11 +28,21 @@ export function ReceiptCard({ mode, onModeChange, pharmacist, juristic, onEdit, 
   juristic?: JuristicReceiptInfo;
   onEdit: () => void;
   showWarning?: boolean;
+  mobileAddressTitle?: boolean;
 }) {
   const juristicMode = mode === "juristic" && juristic;
-  const lines = formatReceiptAddressLines(juristicMode ? juristic : pharmacist);
+  const receipt = juristicMode ? juristic : pharmacist;
+  const lines = formatReceiptAddressLines(receipt);
+  const pharmacistName = [pharmacist.firstName, pharmacist.lastName].filter(Boolean).join(" ");
+  const name = juristicMode ? juristic.companyName : pharmacistName && `คุณ${pharmacistName}`;
+  const contact = juristicMode && [juristic.contactFirstName, juristic.contactLastName].filter(Boolean).join(" ");
   return <section className={`${shell.card} ${styles.receiptCard} ThaiFont`}>
-    <h2 className={styles.receiptTitle}><Receipt size={24} strokeWidth={1.5} color="var(--es-olive)" /> ข้อมูลใบเสร็จรับเงิน</h2>
+    <h2 className={styles.receiptTitle}>
+      <span className={mobileAddressTitle ? styles.desktopReceiptTitle : styles.receiptTitleLabel}>
+        <Receipt size={24} strokeWidth={1.5} color="var(--es-olive)" aria-hidden /> ข้อมูลใบเสร็จรับเงิน
+      </span>
+      {mobileAddressTitle && <span className={styles.mobileReceiptTitle}>ที่อยู่จัดส่ง</span>}
+    </h2>
     <div className={styles.receiptChoices}>
       <button type="button" className={`${styles.receiptChoice} ${!juristicMode ? styles.receiptChoiceActive : ""}`}
         aria-pressed={!juristicMode} onClick={() => onModeChange?.("pharmacist")}>
@@ -46,15 +56,16 @@ export function ReceiptCard({ mode, onModeChange, pharmacist, juristic, onEdit, 
     </div>
     <div className={styles.receiptBox}>
       <div>
-        <p className={styles.receiptName}>
-          <strong>{juristicMode ? juristic.companyName : `คุณ${pharmacist.firstName} ${pharmacist.lastName}`}</strong>
-          <span className={styles.receiptDivider} aria-hidden />
-          <span>{juristicMode ? juristic.phone : pharmacist.phone}</span>
-        </p>
-        <p>หมายเลขประจำตัวผู้เสียภาษี {juristicMode ? juristic.taxId : pharmacist.taxId}</p>
-        {juristicMode && <p>ผู้ติดต่อ คุณ{juristic.contactFirstName} {juristic.contactLastName}</p>}
-        <p>{lines.line1}</p>
-        <p>{lines.line2}</p>
+        {(name || receipt.phone) && <p className={styles.receiptName}>
+          {name && <strong>{name}</strong>}
+          {name && receipt.phone && <span className={styles.receiptDivider} aria-hidden />}
+          {receipt.phone && <span>{receipt.phone}</span>}
+        </p>}
+        {receipt.taxId && <p>หมายเลขประจำตัวผู้เสียภาษี {receipt.taxId}</p>}
+        {contact && <p>ผู้ติดต่อ คุณ{contact}</p>}
+        {lines.line1 && <p>{lines.line1}</p>}
+        {lines.line2 && <p>{lines.line2}</p>}
+        {!(name || receipt.phone || receipt.taxId || contact || lines.line1 || lines.line2) && <p>ยังไม่ได้ระบุข้อมูลใบเสร็จรับเงิน</p>}
       </div>
       <button type="button" className={styles.receiptEdit} onClick={onEdit}>
         <SquarePen size={24} strokeWidth={1.5} /> เปลี่ยนที่อยู่
@@ -96,7 +107,7 @@ export function PaymentInfoCard({
         <div className={shell.paymentFact}>
           <span>ช่องทางชำระเงิน : </span>
           <span className={shell.payWithIcon}>
-            <PromptPayIcon size={28} /> QR Prompt Pay
+            <PromptPayIcon size={24} /> QR Prompt Pay
           </span>
         </div>
         <div className={shell.paymentFact}>

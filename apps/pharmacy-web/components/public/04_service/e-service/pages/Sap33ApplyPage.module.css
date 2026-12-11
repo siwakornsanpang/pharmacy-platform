@@ -279,8 +279,6 @@
   font: var(--es-body1);
 }
 
-.dateField button[aria-haspopup="dialog"] span[data-placeholder] { color: var(--es-text-primary); }
-
 .dateField:last-child div[role="dialog"] {
   inset-inline: auto 0;
 }
@@ -525,8 +523,6 @@
     font: var(--es-h4);
     font-weight: 600;
   }
-
-  .dateField button[aria-haspopup="dialog"] span[data-placeholder] { color: #454545; }
 
   .selectButton,
   .filterActions button,

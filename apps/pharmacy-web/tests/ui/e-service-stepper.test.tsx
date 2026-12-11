@@ -17,6 +17,21 @@ async function openPage(slug: string, step: string) {
 const mainPages = ["apply", "payment", "detail", "delivery"];
 const stepperName = { name: "ขั้นตอนคำขอ" };
 
+it.each([
+  ["apply", 1, "ยื่นคำขอ"],
+  ["payment", 2, "ชำระเงิน"],
+  ["detail", 3, "ผลการดำเนินการ"],
+  ["result", 3, "ผลการดำเนินการ"],
+] as const)("maps sap-70-1/%s to its mobile progress group", async (step, position, label) => {
+  await openPage("sap-70-1", step);
+  const progress = screen.getByRole("progressbar", { name: label });
+  expect(progress).toHaveAttribute("aria-valuenow", String(position));
+  expect(progress).toHaveAttribute("aria-valuemax", "3");
+  const nav = within(screen.getByRole("navigation", stepperName));
+  expect(nav.getAllByRole("link")).toHaveLength(4);
+  expect(nav.getByRole("link", { current: "step" })).toHaveAttribute("href", `/service/e-service/sap-70-1/${step}`);
+});
+
 describe.each(["sap-22", "sap-33"])("%s stepper", (slug) => {
   const pages = mainPages.map((path) => ({ path, parent: path }));
   pages.push({ path: "payment-status", parent: "payment" });

@@ -4,14 +4,16 @@
 .receiptCard { display: grid; gap: 16px; padding: 24px; }
 .receiptCard p { margin: 0; }
 .receiptTitle { display: flex; align-items: center; gap: 8px; margin: 0; font: var(--es-h3); color: var(--es-text-primary); }
+.receiptTitleLabel, .desktopReceiptTitle { display: contents; }
+.mobileReceiptTitle { display: none; }
 .receiptChoices { display: flex; flex-wrap: wrap; gap: 24px; }
 .receiptChoice {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   width: 200px; height: 56px; padding: 16px 20px;
   border: 1px solid var(--es-border); border-radius: 8px; background: var(--es-white);
-  color: var(--es-olive); font: var(--es-h3); cursor: pointer;
+  color: var(--es-text-tertiary); font: var(--es-h3); cursor: pointer;
 }
-.receiptChoiceActive { background: var(--es-olive-100); border-color: var(--es-olive); }
+.receiptChoiceActive { background: var(--es-olive-100); border-color: var(--es-olive); color: var(--es-olive); }
 .receiptChoice:disabled { color: var(--es-text-tertiary); cursor: not-allowed; }
 .receiptBox {
   display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
@@ -29,9 +31,17 @@
 }
 .receiptWarning { color: var(--es-error); font: var(--es-body1); }
 
+@media (min-width: 641px) {
+  :is([data-service="sap-23"], [data-service="sap-29"]) .receiptBox > div { gap: 0; }
+  :is([data-service="sap-23"], [data-service="sap-29"]) .receiptName { margin-bottom: 4px; }
+}
+
 @media (max-width: 640px) {
+  [data-service="sap-29"] .receiptName { margin-bottom: 4px; }
   .receiptCard { padding: 16px; }
   .receiptTitle { font: var(--es-h3); }
+  .desktopReceiptTitle { display: none; }
+  .mobileReceiptTitle { display: contents; }
   .receiptChoices { gap: 12px; }
   /* Figma mobile: ปุ่มบรรทัดเดียว ไอคอน 16px */
   .receiptChoice { flex: 1 1 0; min-width: 0; width: auto; height: 40px; padding: 8px; gap: 6px; font: var(--es-h4); white-space: nowrap; }
@@ -42,4 +52,42 @@
   .receiptEdit { align-self: flex-end; gap: 6px; font: var(--es-h4); }
   .receiptEdit svg { width: 20px; height: 20px; }
   .receiptWarning { font: var(--es-body2); }
+
+  :is([data-service="sap-23"], [data-service="sap-29"]) .payMethod { gap: 16px; margin-top: 16px; }
+  :is([data-service="sap-23"], [data-service="sap-29"]) .receiptTitle { min-height: 24px; }
+  :is([data-service="sap-23"], [data-service="sap-29"]) .receiptChoices { gap: 16px; }
+  :is([data-service="sap-23"], [data-service="sap-29"]) .receiptBox { gap: 10px; }
+  :is([data-service="sap-23"], [data-service="sap-29"]) .receiptBox > div { display: block; }
+  [data-service="sap-23"] .receiptBox .receiptName { margin-bottom: 4px; }
+  :is([data-service="sap-23"], [data-service="sap-29"]) .receiptBox p:not(.receiptName) { display: inline; }
+  :is([data-service="sap-23"], [data-service="sap-29"]) .receiptBox p:not(.receiptName, :last-child)::after { content: " "; }
+  :is([data-service="sap-23"], [data-service="sap-29"]) .receiptTitle svg,
+  :is([data-service="sap-23"], [data-service="sap-29"]) .receiptChoice svg,
+  :is([data-service="sap-23"], [data-service="sap-29"]) .receiptEdit svg { display: none; }
+  :is([data-service="sap-23"], [data-service="sap-29"]) .receiptTitle::before {
+    content: "";
+    flex: none;
+    width: 18px;
+    height: 18px;
+    background: url("/images/public/service/sap23-mobile-address.svg") center no-repeat;
+  }
+  :is([data-service="sap-23"], [data-service="sap-29"]) .receiptChoice::before {
+    content: "";
+    flex: none;
+    width: 16px;
+    height: 16px;
+    background-color: currentColor;
+    mask: url("/images/public/service/sap23-mobile-pharmacist.svg") center no-repeat;
+  }
+  :is([data-service="sap-23"], [data-service="sap-29"]) .receiptChoice:last-child::before {
+    mask-image: url("/images/public/service/sap23-mobile-business.svg");
+  }
+  :is([data-service="sap-23"], [data-service="sap-29"]) .receiptEdit { font-weight: 600; }
+  :is([data-service="sap-23"], [data-service="sap-29"]) .receiptEdit::before {
+    content: "";
+    flex: none;
+    width: 24px;
+    height: 24px;
+    background: url("/images/public/service/sap23-mobile-edit-address.svg") center no-repeat;
+  }
 }

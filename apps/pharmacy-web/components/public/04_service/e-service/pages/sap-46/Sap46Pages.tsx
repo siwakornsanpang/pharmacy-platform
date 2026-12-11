@@ -26,7 +26,7 @@ import {
   mobileHistoryFooter,
 } from "../../RequestSummaryCards";
 import { eServiceHref, type EServiceModule } from "../../eServiceConfig";
-import { MOCK_JURISTIC_RECEIPT, MOCK_PHARMACIST_RECEIPT } from "../../mockData";
+import { EMPTY_JURISTIC_RECEIPT, EMPTY_PHARMACIST_RECEIPT } from "../../mockData";
 import { ReceiptEditModal, ToastBanner } from "../../modals";
 import shell from "../../EServiceShell.module.css";
 import styles from "./Sap46.module.css";
@@ -447,7 +447,7 @@ export function Sap46PaymentPage({ module }: { module: EServiceModule }) {
     },
   });
 
-  const [receipt, setReceipt] = useState(MOCK_PHARMACIST_RECEIPT);
+  const [receipt, setReceipt] = useState(EMPTY_PHARMACIST_RECEIPT);
   const [editingReceipt, setEditingReceipt] = useState(false);
 
   return (
@@ -488,7 +488,7 @@ export function Sap46PaymentPage({ module }: { module: EServiceModule }) {
         <ReceiptEditModal
           mode="pharmacist"
           pharmacist={receipt}
-          juristic={MOCK_JURISTIC_RECEIPT}
+          juristic={EMPTY_JURISTIC_RECEIPT}
           onClose={() => setEditingReceipt(false)}
           onSavePharmacist={(data) => {
             setReceipt(data);

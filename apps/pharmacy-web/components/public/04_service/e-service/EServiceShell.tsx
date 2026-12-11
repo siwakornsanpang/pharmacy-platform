@@ -46,7 +46,12 @@ export default function EServiceShell({
   const current = module.steps.find((step) => step.id === activeStep);
   const mainSteps = module.steps.filter((step) => step.kind === "main");
   const index = mainSteps.findIndex((step) => step.id === (current?.kind === "subpage" ? current.parentStep : current?.id));
-  const stepHref = (step: EServiceStepId) => eServiceHref(module.slug, step, { replacement, pickup });
+  const alternateRequestNo = module.slug === "sap-23" && requestNo !== module.requestNo ? requestNo : undefined;
+  const stepHref = (step: EServiceStepId) => eServiceHref(module.slug, step, {
+    replacement,
+    pickup,
+    requestNo: step === "detail" || step === "delivery" ? alternateRequestNo : undefined,
+  });
   const backHref = activeStep === "payment-status" ? stepHref("payment")
     : index > 0 ? stepHref(mainSteps[index - 1].id) : "/service";
 
@@ -59,7 +64,6 @@ export default function EServiceShell({
       data-step={activeStep}
       data-compact-flow={compact || undefined}
     >
-      {compact && <link rel="stylesheet" href="/fonts/id-card/faces.css" precedence="default" />}
       {compact && <Link href={backHref} className={styles.mobileBack}>
         <Image unoptimized src="/images/public/service/sap12-mobile-back.svg" width={24} height={24} alt="" />
         กลับ
@@ -95,7 +99,8 @@ export default function EServiceShell({
         {showStepper && <EServiceStepper
           steps={module.steps}
           activeStep={activeStep}
-          stepHref={replacement || pickup ? (step) => stepHref(step.id) : undefined}
+          paddedFirstStep={module.slug === "sap-29"}
+          stepHref={replacement || pickup || alternateRequestNo ? (step) => stepHref(step.id) : undefined}
         />}
         {children}
       </div>

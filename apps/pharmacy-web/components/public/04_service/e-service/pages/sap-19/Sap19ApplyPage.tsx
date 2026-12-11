@@ -3,19 +3,14 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import EServiceShell from "../../EServiceShell";
+import EsCheckbox from "../../EsCheckbox";
 import FileUploadField, { UploadGrid } from "../../FileUploadField";
+import MemberProfileFields from "../../MemberProfileFields";
 import { type EServiceModule } from "../../eServiceConfig";
 import styles from "../Sap22ApplyPage.module.css";
 import local from "./Sap19.module.css";
 
 // สภ.19 คำขอหนังสือรับรองการขึ้นทะเบียนเป็นผู้ประกอบวิชาชีพเภสัชกรรม (Figma S1 629:41868)
-const profile = [
-  ["ชื่อภาษาไทย", "ภก. สมชาย รักชาติ"],
-  ["ชื่อภาษาอังกฤษ", "Mr.Somchai Rakchat"],
-  ["เลขประจำตัวสภ.", "ภ.1234"],
-  ["เลขบัตรประจำตัวประชาชน", "1 5021 31549 878"],
-] as const;
-
 type Application = { english: boolean; reason: string; files: Record<string, File> };
 let draft: Application = { english: false, reason: "", files: {} };
 
@@ -55,6 +50,8 @@ export default function Sap19ApplyPage({ module }: { module: EServiceModule }) {
 
   function goNext() {
     if (!reason.trim()) return setMessage("กรุณาระบุสาเหตุ");
+    if (!files.idCard) return setMessage("กรุณาแนบสำเนาบัตรประจำตัวประชาชน");
+    if (!files.houseReg) return setMessage("กรุณาแนบสำเนาทะเบียนบ้าน");
     if (!files.license) return setMessage("กรุณาแนบสำเนาใบอนุญาตเป็นผู้ประกอบวิชาชีพเภสัชกรรม");
     draft = application;
     router.push("/service/e-service/sap-19/payment");
@@ -74,34 +71,35 @@ export default function Sap19ApplyPage({ module }: { module: EServiceModule }) {
       <div className={styles.form}>
         <section className={styles.panel}>
           <h2>ข้อมูลส่วนตัว</h2>
-          <dl className={styles.profile}>
-            {profile.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
-          </dl>
+          <MemberProfileFields className={`${styles.profile} ${local.profile}`} />
         </section>
 
-        <section className={styles.panel}>
+        <section className={`${styles.panel} ${local.formPanel}`}>
           <fieldset className={local.group}>
             <legend>ภาษา<span className={styles.required}>*</span></legend>
-            <label className={local.check}>
-              <input type="checkbox" checked={english}
-                onChange={(event) => setApplication((current) => ({ ...current, english: event.target.checked }))} />
-              ฉบับภาษาอังกฤษ
-            </label>
+            <div className={local.check}>
+              <EsCheckbox
+                id="sap19-english"
+                checked={english}
+                aria-label="ฉบับภาษาอังกฤษ"
+                onChange={() => setApplication((current) => ({ ...current, english: !current.english }))}
+              />
+              <label htmlFor="sap19-english" className={local.checkLabel}>ฉบับภาษาอังกฤษ</label>
+            </div>
           </fieldset>
           <hr className={local.divider} />
           <div className={local.group}>
             <label htmlFor="sap19-reason" className={local.heading}>สาเหตุ<span className={styles.required}>*</span></label>
-            <input id="sap19-reason" className={styles.field} placeholder="ระบุสาเหตุ" value={reason}
+            <input id="sap19-reason" className={`${styles.field} ${local.reasonInput}`} placeholder="ระบุสาเหตุ" value={reason}
               onChange={(event) => setApplication((current) => ({ ...current, reason: event.target.value }))} />
           </div>
         </section>
 
-        <section className={`${styles.panel} ${styles.evidence}`}>
+        <section className={`${styles.panel} ${styles.evidence} ${local.formPanel}`}>
           <h2>แนบหลักฐาน</h2>
           <UploadGrid>
-            {/* บัตรประชาชนและทะเบียนบ้านดึงจาก ThaiD อัตโนมัติ (Figma) */}
-            <FileUploadField label="สำเนาบัตรประจำตัวประชาชน" required fileName="สำเนาบัตรประชาชน.pdf" verifiedBy="ThaiD" />
-            <FileUploadField label="สำเนาทะเบียนบ้าน" required fileName="สำเนาทะเบียนบ้าน.pdf" verifiedBy="ThaiD" />
+            {uploadField("idCard", "สำเนาบัตรประจำตัวประชาชน", true)}
+            {uploadField("houseReg", "สำเนาทะเบียนบ้าน", true)}
             {uploadField("license", "สำเนาใบอนุญาตเป็นผู้ประกอบวิชาชีพเภสัชกรรม", true)}
             {uploadField("other", "เอกสารอื่น ๆ (ถ้ามี)", false)}
           </UploadGrid>

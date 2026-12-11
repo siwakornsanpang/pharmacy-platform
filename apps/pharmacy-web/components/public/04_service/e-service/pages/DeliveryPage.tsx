@@ -22,6 +22,7 @@ import { courseRequestLabel, getCourseFlow } from "../courseFlows";
 import { ToastBanner } from "../modals";
 import styles from "../EServiceShell.module.css";
 import summary from "./RequestSummary.module.css";
+import { getSap23DeliveryAddress } from "./sap-23/sap23DeliveryAddress";
 
 /** Figma S4: จัดส่งสำเร็จ + EMS */
 export default function DeliveryPage({
@@ -29,18 +30,22 @@ export default function DeliveryPage({
   state = "success",
   replacement = false,
   pickup = false,
+  requestNo = module.requestNo,
 }: {
   module: EServiceModule;
   state?: "pickup" | "shipping" | "success";
   replacement?: boolean;
   pickup?: boolean;
+  requestNo?: string;
 }) {
+  const isSap19 = module.slug === "sap-19";
   const isSap21 = module.slug === "sap-21";
   const isSap22 = module.slug === "sap-22";
+  const isSap23 = module.slug === "sap-23";
   const isSap28 = module.slug === "sap-28";
   const isSap78 = module.slug === "sap-78";
   const isSap12 = module.slug === "sap-12";
-  const mobileHistory = isSap12 || isSap21 || isSap28 || isSap78;
+  const mobileHistory = isSap12 || isSap19 || isSap21 || isSap23 || isSap28 || isSap78;
   const inlineHistory = module.slug === "pharmacist-id-card" || mobileHistory;
   const historyHref = eServiceHref(module.slug, "history", { replacement, pickup });
   const [toast, setToast] = useState<string | null>(null);
@@ -67,28 +72,22 @@ export default function DeliveryPage({
     return paymentLines(module.slug).reduce((sum, row) => sum + row.price, 0);
   }, [module.slug, orderItems.length]);
 
-  const shipToCouncil = state === "pickup" || (isSap21 || isSap22 || isSap28 || isSap78 ? pickup : state === "success");
+  const shipToCouncil = state === "pickup" || (isSap19 || isSap21 || isSap22 || isSap23 || isSap28 || isSap78 ? pickup : state === "success");
   const sap22Lines = isSap22 ? getEServicePaymentLines(module.slug, [], replacement, shipToCouncil) : [];
   const displayedItems = isSap22 ? sap22Lines.filter((row) => row.kind === "header").map((row) => row.item) : orderItems;
   const displayedTotal = isSap22 ? sap22Lines.reduce((sum, row) => sum + row.price, 0) : payTotal;
-  const addressName = shipToCouncil
-    ? COUNCIL_ADDRESS.title
-    : (MOCK_SAVED_ADDRESSES.find((a) => a.isDefault) ?? MOCK_SAVED_ADDRESSES[0]).name;
-  const addressPhone = shipToCouncil
-    ? COUNCIL_ADDRESS.phone
-    : (MOCK_SAVED_ADDRESSES.find((a) => a.isDefault) ?? MOCK_SAVED_ADDRESSES[0]).phone;
-  const addressLines = shipToCouncil
-    ? COUNCIL_ADDRESS.lines
-    : [
-        (MOCK_SAVED_ADDRESSES.find((a) => a.isDefault) ?? MOCK_SAVED_ADDRESSES[0]).line1,
-        (MOCK_SAVED_ADDRESSES.find((a) => a.isDefault) ?? MOCK_SAVED_ADDRESSES[0]).line2,
-      ];
+  const savedAddress = (isSap23 ? getSap23DeliveryAddress() : undefined)
+    ?? MOCK_SAVED_ADDRESSES.find((address) => address.isDefault)
+    ?? MOCK_SAVED_ADDRESSES[0];
+  const addressName = shipToCouncil ? COUNCIL_ADDRESS.title : savedAddress.name;
+  const addressPhone = shipToCouncil ? COUNCIL_ADDRESS.phone : savedAddress.phone;
+  const addressLines = shipToCouncil ? COUNCIL_ADDRESS.lines : [savedAddress.line1, savedAddress.line2];
 
   const statusLabel =
     state === "pickup"
       ? "พร้อมรับที่สภา"
       : state === "shipping"
-        ? isSap21 || isSap28 || isSap78 ? "อยู่ระหว่างจัดส่งเอกสาร" : "อยู่ระหว่างจัดส่ง"
+        ? isSap19 || isSap21 || isSap23 || isSap28 || isSap78 ? "อยู่ระหว่างจัดส่งเอกสาร" : "อยู่ระหว่างจัดส่ง"
         : "จัดส่งสำเร็จ";
 
   return (
@@ -98,7 +97,7 @@ export default function DeliveryPage({
         replacement={replacement}
         pickup={pickup}
         activeStep="delivery"
-        requestNo={module.requestNo}
+        requestNo={requestNo}
         breadcrumbs={isSap12 ? undefined : [
           { label: "หน้าแรก", href: "/home" },
           { label: "งานบริการ", href: "/service" },
@@ -106,7 +105,7 @@ export default function DeliveryPage({
             label: "ประวัติการยื่นคำขอ",
             href: historyHref,
           },
-          { label: `หมายเลขคำขอ ${module.requestNo}` },
+          { label: `หมายเลขคำขอ ${requestNo}` },
         ]}
         mobileFooterOnly={mobileHistory}
         footerMeta={inlineHistory && !mobileHistory ? undefined : { title: module.title }}
@@ -119,7 +118,7 @@ export default function DeliveryPage({
         ]}
       >
         <div className={`${styles.deliveryStatusBlock} ThaiFont`}>
-          <div className={`${styles.deliveryStatusTitle} ${isSap28 || isSap78 ? summary.deliveryTitle : ""}`}>
+          <div className={`${styles.deliveryStatusTitle} ${isSap19 || isSap23 || isSap28 || isSap78 ? summary.deliveryTitle : ""}`}>
             {(module.slug !== "pharmacist-id-card") && state === "shipping"
               ? <Truck size={22} color="var(--es-text-secondary)" /> : <CheckCircle2 size={22} color="var(--es-success)" />}
             {statusLabel}
@@ -156,9 +155,10 @@ export default function DeliveryPage({
         </div>
 
         <RequestItemsCard
-          requestNo={module.requestNo}
-          tableClassName={isSap21 || isSap28 || isSap78 ? summary.orderTable : undefined}
-          qtyAlign={isSap21 || isSap28 || isSap78 ? "right" : "center"}
+          requestNo={requestNo}
+          formCode={isSap23 ? module.formCode : undefined}
+          tableClassName={isSap19 || isSap21 || isSap23 || isSap28 || isSap78 ? summary.orderTable : undefined}
+          qtyAlign={isSap19 || isSap21 || isSap23 || isSap28 || isSap78 ? "right" : "center"}
           rows={displayedItems.map((item, index) => ({
             item,
             qty: isSap28 && index === 0 ? null : 1,

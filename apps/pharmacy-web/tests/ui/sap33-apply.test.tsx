@@ -31,7 +31,7 @@ it("applies a certificate filter only when confirmed and retains selected course
 });
 
 it("restores focus and discards unconfirmed choices when the mobile filter is cancelled", async () => {
-  vi.stubGlobal("matchMedia", () => ({ matches: true }));
+  vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
   const dialog = HTMLDialogElement.prototype;
   const show = vi.fn(function (this: HTMLDialogElement) {
     this.open = true;
@@ -69,7 +69,7 @@ it("restores focus and discards unconfirmed choices when the mobile filter is ca
 it("includes a multi-day course when the applied date falls on its final day", async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(2026, 2, 28, 12));
-  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
   render(await EServiceStepPage({
     params: Promise.resolve({ slug: "sap-33", step: "apply" }),
     searchParams: Promise.resolve({}),

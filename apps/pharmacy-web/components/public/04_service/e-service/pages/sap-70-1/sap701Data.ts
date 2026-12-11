@@ -28,13 +28,13 @@ export const SAP701_ROUND: CreditRound = {
   ],
 };
 
-/** S4: หน่วยกิตหลังปรับจากผลสอบผ่าน (Figma mobile 654:73830) */
+/** S4: หน่วยกิตหลังปรับจากผลสอบผ่าน (ทุกปี >= 10 และรวม 100 หน่วยกิต) */
 export const SAP701_ADJUSTED: CreditRound = {
   ...SAP701_ROUND,
   years: [
-    { year: 2564, credits: 22 },
+    { year: 2564, credits: 20 },
     { year: 2565, credits: 15 },
-    { year: 2566, credits: 8 },
+    { year: 2566, credits: 10 },
     { year: 2567, credits: 30 },
     { year: 2568, credits: 25 },
   ],

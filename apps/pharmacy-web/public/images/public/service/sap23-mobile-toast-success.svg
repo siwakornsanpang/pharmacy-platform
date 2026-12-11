@@ -1,0 +1,12 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Icon">
+<path id="Rectangle 5" d="M0 12C0 6.34315 0 3.51472 1.75736 1.75736C3.51472 0 6.34315 0 12 0V0C17.6569 0 20.4853 0 22.2426 1.75736C24 3.51472 24 6.34315 24 12V12C24 17.6569 24 20.4853 22.2426 22.2426C20.4853 24 17.6569 24 12 24V24C6.34315 24 3.51472 24 1.75736 22.2426C0 20.4853 0 17.6569 0 12V12Z" fill="url(#paint0_linear_0_232)"/>
+<path id="Vector" d="M8.5 12.5L10.5 14.5L15.5 9.5" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_232" x1="12" y1="0" x2="12" y2="24" gradientUnits="userSpaceOnUse">
+<stop stop-color="#48CA93"/>
+<stop offset="1" stop-color="#48BACA"/>
+</linearGradient>
+</defs>
+</svg>

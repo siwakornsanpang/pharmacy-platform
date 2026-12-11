@@ -5,15 +5,22 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import EServiceShell from "../../EServiceShell";
 import type { EServiceModule } from "../../eServiceConfig";
+import useMobileEService from "../../useMobileEService";
 import styles from "./Sap12.module.css";
 
 type Draft = { fields: Record<string, string>; working: boolean; addressSource: string };
 const draftKey = "eservice:sap-12:member-draft";
 const initialDraft: Draft = { fields: {}, working: true, addressSource: "other" };
 const addressFields = [
-  ["number", "เลขที่"], ["building", "หมู่บ้าน/อาคาร"], ["village", "หมู่ที่"],
-  ["lane", "ตรอก/ซอย"], ["road", "ถนน"], ["subdistrict", "ตำบล/แขวง"],
-  ["district", "อำเภอ/เขต"], ["province", "จังหวัด"], ["postal", "รหัสไปรษณีย์"],
+  ["number", "เลขที่", "กรุณาระบุเลขที่"],
+  ["building", "หมู่บ้าน/อาคาร", "กรุณาระบุหมู่บ้าน/อาคาร"],
+  ["village", "หมู่ที่", "กรุณาระบุหมู่ที่"],
+  ["lane", "ตรอก/ซอย", "กรุณาระบุตรอก/ซอย"],
+  ["road", "ถนน", "กรุณาระบุถนน"],
+  ["subdistrict", "ตำบล/แขวง", "กรุณาระบุตำบล/แขวง"],
+  ["district", "อำเภอ/เขต", "กรุณาระอำเภอ/เขต"],
+  ["province", "จังหวัด", "กรุณาระบุจังหวัด"],
+  ["postal", "รหัสไปรษณีย์", "กรุณารหัสไปรษณีย์"],
 ] as const;
 
 function loadDraft(): Draft {
@@ -29,6 +36,8 @@ function loadDraft(): Draft {
 export default function VerifyMemberPage({ module }: { module: EServiceModule }) {
   const [draft, setDraft] = useState(initialDraft);
   const [message, setMessage] = useState("");
+  const mobile = useMobileEService();
+  const selectionHint = mobile ? undefined : "กรุณาเลือก";
   const router = useRouter();
   const { userName } = useAuth();
   const memberName = /^(ภก\.|ภญ\.)\s+(\S+)\s+(.+)$/.exec(userName);
@@ -60,7 +69,7 @@ export default function VerifyMemberPage({ module }: { module: EServiceModule })
     router.push("/service/e-service/sap-12/evidence");
   }
 
-  function field(name: string, label: string, options: { required?: boolean; type?: string; wide?: boolean; source?: string; suggestions?: string[] } = {}) {
+  function field(name: string, label: string, options: { required?: boolean; type?: string; wide?: boolean; source?: string; placeholder?: string; suggestions?: string[] } = {}) {
     return (
       <label key={name} className={options.wide ? styles.wide : undefined}>
         <span>{label}{options.required && <span className={styles.asterisk}>*</span>}</span>
@@ -68,7 +77,7 @@ export default function VerifyMemberPage({ module }: { module: EServiceModule })
           type={options.type ?? "text"}
           value={memberFields[name] ?? draft.fields[options.source ?? name] ?? ""}
           list={options.suggestions ? `sap12-${name}` : undefined}
-          placeholder={options.type === "date" ? undefined : options.suggestions ? "กรุณาเลือก" : `กรุณาระบุ${label}`}
+          placeholder={options.type === "date" ? undefined : options.placeholder ?? label}
           onChange={(event) => setField(name, event.target.value)}
           required={options.required}
           readOnly={Boolean(options.source || memberFields[name])}
@@ -80,10 +89,16 @@ export default function VerifyMemberPage({ module }: { module: EServiceModule })
   }
 
   function address(prefix: string, required: boolean, source?: string) {
-    return addressFields.map(([name, label]) => field(`${prefix}.${name}`, label, {
-      required: required && !source && !["building", "village", "lane"].includes(name),
-      source: source ? `${source}.${name}` : undefined,
-    }));
+    return addressFields.map(([name, label, hint]) => {
+      const useFallback = mobile && (prefix === "registered" || name === "district");
+      const desktopContactSubdistrict = !mobile && prefix === "contact" && name === "subdistrict";
+      const placeholder = desktopContactSubdistrict ? "กรุณาระตำบล/แขวง" : hint;
+      return field(`${prefix}.${name}`, label, {
+        placeholder: useFallback ? undefined : placeholder,
+        required: required && !source && !["building", "village", "lane"].includes(name),
+        source: source ? `${source}.${name}` : undefined,
+      });
+    });
   }
 
   return (
@@ -102,7 +117,7 @@ export default function VerifyMemberPage({ module }: { module: EServiceModule })
           <h2>ข้อมูลสมาชิก</h2>
           <div className={styles.three}>
             <label><span>คำนำหน้าภาษาไทย</span><select disabled={Boolean(memberFields.prefix)} value={memberFields.prefix ?? draft.fields.prefix ?? ""} onChange={(e) => setField("prefix", e.target.value)} required>
-              <option value="">กรุณาเลือก</option><option>ภก.</option><option>ภญ.</option><option>นาย</option><option>นาง</option><option>นางสาว</option>
+              <option value="">เลือกคำนำหน้า</option><option>ภก.</option><option>ภญ.</option><option>นาย</option><option>นาง</option><option>นางสาว</option>
             </select></label>
             {field("firstName", "ชื่อภาษาไทย", { required: true })}
             {field("lastName", "นามสกุลภาษาไทย", { required: true })}
@@ -112,15 +127,15 @@ export default function VerifyMemberPage({ module }: { module: EServiceModule })
                 <label key={name}><input type="radio" name="prefixEn" required checked={draft.fields.prefixEn === name} onChange={() => setField("prefixEn", name)} />{name}</label>
               ))}</div>
             </fieldset>
-            {field("firstNameEn", "ชื่อภาษาอังกฤษ", { required: true })}
-            {field("lastNameEn", "นามสกุลภาษาอังกฤษ", { required: true })}
+            {field("firstNameEn", "ชื่อภาษาอังกฤษ", { required: true, placeholder: mobile ? undefined : "กรุณาระบุชื่อภาษาอังกฤษ" })}
+            {field("lastNameEn", "นามสกุลภาษาอังกฤษ", { required: true, placeholder: mobile ? undefined : "กรุณาระบุนามสกุลภาษาอังกฤษ" })}
             {field("nationalId", "เลขประจำตัวประชาชน", { required: !draft.fields.passport })}
-            {field("passport", "เลขพาสปอร์ต", { required: !draft.fields.nationalId })}
+            {field("passport", "เลขพาสปอร์ต", { required: !draft.fields.nationalId, placeholder: "กรอกเลขพาสปอร์ต" })}
             {field("birthDate", "วัน/เดือน/ปีเกิด (พ.ศ.)", { type: "date", required: true })}
-            {field("nationality", "สัญชาติ", { suggestions: ["ไทย"] })}
-            {field("ethnicity", "เชื้อชาติ", { suggestions: ["ไทย"] })}
-            {field("religion", "ศาสนา", { suggestions: ["พุทธ", "คริสต์", "อิสลาม", "ฮินดู", "ซิกข์", "ไม่นับถือศาสนา"] })}
-            {field("university", "สำเร็จการศึกษาจากสถาบันศึกษา", { wide: true, required: true })}
+            {field("nationality", "สัญชาติ", { placeholder: selectionHint, suggestions: ["ไทย"] })}
+            {field("ethnicity", "เชื้อชาติ", { placeholder: selectionHint, suggestions: ["ไทย"] })}
+            {field("religion", "ศาสนา", { placeholder: selectionHint, suggestions: ["พุทธ", "คริสต์", "อิสลาม", "ฮินดู", "ซิกข์", "ไม่นับถือศาสนา"] })}
+            {field("university", "สำเร็จการศึกษาจากสถาบันศึกษา", { placeholder: "ชื่อสถาบันการศึกษา", wide: true, required: true })}
             {field("graduationDate", "วัน/เดือน/ปีจบ (พ.ศ.)", { type: "date", required: true })}
           </div>
         </section>
@@ -137,8 +152,8 @@ export default function VerifyMemberPage({ module }: { module: EServiceModule })
             </fieldset>
           </div>
           {draft.working ? <div className={styles.three}>
-            {field("workplace", "ชื่อหน่วยงาน", { wide: true })}
-            {field("workPhone", "เบอร์โทรศัพท์", { type: "tel" })}
+            {field("workplace", "ชื่อหน่วยงาน", { wide: true, placeholder: "กรุณาระบชื่อหน่วยงาน" })}
+            {field("workPhone", "เบอร์โทรศัพท์", { type: "tel", placeholder: "กรุณาระบุเบอร์โทรศัพท์สถานที่ปฏิบัติงาน" })}
             {address("work", true)}
           </div> : <p className={styles.emptyWork}>สามารถเพิ่มรายละเอียดสถานที่ทำงานภายหลังได้</p>}
         </section>
