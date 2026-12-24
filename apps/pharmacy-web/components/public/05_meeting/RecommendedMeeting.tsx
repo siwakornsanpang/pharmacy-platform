@@ -1,144 +1,93 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { MapPin, Calendar, Users, ChevronLeft, ChevronRight } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, Pause, Play, Star } from "lucide-react";
+import type { PublicEventCard } from "@/lib/conference/types";
+import { conferenceAssetUrl } from "@/lib/conference/api";
+import { MeetingCard } from "./MeetingList";
 import styles from "./RecommendedMeeting.module.css";
-import { FaGraduationCap } from "react-icons/fa";
-import { motion, AnimatePresence } from "framer-motion";
 
-export interface RecommendedMeetingItem {
-  id: number | string;
-  title: string;
-  location: string;
-  date: string;
-  count: string;
-  image: string;
-  cpe?: string;
-}
-
-export default function RecommendedMeeting({ meetings }: { meetings?: RecommendedMeetingItem[] }) {
-  const recommendedMeetings = meetings ?? [];
-  const router = useRouter();
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [isHovered, setIsHovered] = useState(false);
+export default function RecommendedMeeting({ meetings }: { meetings: PublicEventCard[] }) {
+  const count = Math.min(5, meetings.length);
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [hover, setHover] = useState(false);
+  const [reading, setReading] = useState(false);
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const current = index < count ? index : 0;
 
   useEffect(() => {
-    if (isHovered || recommendedMeetings.length <= 1) return;
-    const timer = setInterval(() => {
-      setActiveIndex((prev) => (prev === recommendedMeetings.length - 1 ? 0 : prev + 1));
-    }, 5000); // auto slide every 5 seconds
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) setPaused(true);
+  }, []);
 
-    return () => clearInterval(timer);
-  }, [isHovered, recommendedMeetings.length]);
+  useEffect(() => {
+    if (count < 2 || paused || hover || reading) return;
+    const timer = window.setTimeout(() => setIndex((current + 1) % count), 15000);
+    return () => window.clearTimeout(timer);
+  }, [count, current, paused, hover, reading]);
 
-  const handlePrev = () => {
-    setActiveIndex((prev) => (prev === 0 ? recommendedMeetings.length - 1 : prev - 1));
-  };
-
-  const handleNext = () => {
-    setActiveIndex((prev) => (prev === recommendedMeetings.length - 1 ? 0 : prev + 1));
-  };
-
-  const current = recommendedMeetings[activeIndex];
-  if (!current) return null;
-  const isFull = current.count.includes("เต็ม");
+  if (!count) return null;
+  const move = (delta: number) => setIndex((current + delta + count) % count);
 
   return (
-    <section className={styles.recommendSection}>
-      <div className={styles.sectionHeader}>
-        <h2 className="ThaiFont">งานประชุมแนะนำ</h2>
-        <div className={styles.sliderButtons}>
-          <button className={styles.sliderBtn} onClick={handlePrev} aria-label="ก่อนหน้า">
-            <ChevronLeft size={20} />
+    <section className={styles.recommend} aria-label="งานประชุมแนะนำ"
+      onKeyDown={e => {
+        if (count < 2 || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+        e.preventDefault();
+        move(e.key === "ArrowRight" ? 1 : -1);
+      }}>
+      <div className={styles.header}>
+        <h2><Star aria-hidden />งานประชุมแนะนำ</h2>
+        {count > 1 && <div className={styles.controls}>
+          <span aria-live={paused ? "polite" : "off"}><b>{current + 1}</b> / {count}</span>
+          <button type="button" aria-label={paused ? "เลื่อนอัตโนมัติต่อ" : "หยุดเลื่อนอัตโนมัติ"} onClick={() => setPaused(!paused)}>
+            {paused ? <Play size={16} /> : <Pause size={16} />}
           </button>
-          <button className={styles.sliderBtn} onClick={handleNext} aria-label="ถัดไป">
-            <ChevronRight size={20} />
-          </button>
-        </div>
+          <button type="button" aria-label="งานก่อนหน้า" onClick={() => move(-1)}><ChevronLeft /></button>
+          <button type="button" aria-label="งานถัดไป" onClick={() => move(1)}><ChevronRight /></button>
+        </div>}
       </div>
-
-      <div 
-        className={styles.sliderWrapper}
-        onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => setIsHovered(false)}
-      >
-        {/* Left Card Arrow */}
-        <button className={`${styles.cardArrow} ${styles.cardArrowLeft}`} onClick={handlePrev} aria-label="ก่อนหน้า">
-          <ChevronLeft size={24} />
-        </button>
-
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={activeIndex}
-            initial={{ opacity: 0, x: 15 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -15 }}
-            transition={{ duration: 0.25, ease: "easeInOut" }}
-            className={styles.recommendCard}
-            onClick={() => router.push(`/meeting/${current.id}`)}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => e.key === "Enter" && router.push(`/meeting/${current.id}`)}
-            aria-label={`ดูรายละเอียด: ${current.title}`}
-          >
-            <img src={current.image} className={styles.recommendImage} alt={current.title} />
-            <div className={styles.recommendContent}>
-              <div className={styles.titleWrapper}>
-                <h3 className="ThaiFont">{current.title}</h3>
-                {current.cpe && (
-                  <div className={styles.cpeBadge}>
-                    <FaGraduationCap className={styles.cpeIcon} />
-                    <span>CPE {current.cpe} หน่วยกิต</span>
-                  </div>
-                )}
-              </div>
-
-              <div className={styles.infoItem}>
-                <MapPin size={20} className={styles.grayIcon} />
-                <p className="ThaiFont">สถานที่ : {current.location}</p>
-              </div>
-
-              <div className={styles.infoItem}>
-                <Calendar size={20} className={styles.grayIcon} />
-                <p className="ThaiFont">วันที่จัดประชุม : {current.date}</p>
-              </div>
-
-              <div className={styles.recommendFooter}>
-                <div className={styles.participantsInfo}>
-                  <div className={styles.infoItem}>
-                    <Users size={20} className={styles.grayIcon} />
-                    <span className="ThaiFont" style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                      รับสมัคร :
-                      <span className={isFull ? styles.countFull : styles.countAvailable}>
-                        {current.count}
-                      </span>
-                    </span>
-                  </div>
-                </div>
-              </div>
+      <div className={styles.slide}
+        onPointerEnter={e => { if (e.pointerType === "mouse") setHover(true); }} onPointerLeave={() => setHover(false)}
+        onFocus={e => setReading(e.target.matches(":focus-visible"))} onBlur={() => setReading(false)}
+        onTouchStart={e => {
+          const point = e.touches[0];
+          touch.current = e.touches.length === 1 ? { x: point.clientX, y: point.clientY } : null;
+        }}
+        onTouchCancel={() => { touch.current = null; }}
+        onTouchEnd={e => {
+          const start = touch.current;
+          touch.current = null;
+          if (!start || count < 2) return;
+          const dx = e.changedTouches[0].clientX - start.x;
+          const dy = e.changedTouches[0].clientY - start.y;
+          if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)) {
+            e.preventDefault();
+            move(dx < 0 ? 1 : -1);
+          }
+        }}>
+        {meetings.slice(0, count).map((event, i) => {
+          const distance = (i - current + count) % count;
+          const offset = distance > count / 2 ? distance - count : distance;
+          return (
+            <div key={event.id} className={styles.item} data-position={Math.abs(offset)}
+              style={{ "--direction": Math.sign(offset) } as React.CSSProperties}>
+              {offset === 0 ? <MeetingCard event={event} featured /> : (
+                <button className={styles.side} type="button" tabIndex={-1}
+                  aria-label={"แสดง " + event.nameTh} onClick={() => setIndex(i)}>
+                  <img src={conferenceAssetUrl(event.thumbnailImageUrl)} alt="" />
+                </button>
+              )}
             </div>
-          </motion.div>
-        </AnimatePresence>
-
-        {/* Right Card Arrow */}
-        <button className={`${styles.cardArrow} ${styles.cardArrowRight}`} onClick={handleNext} aria-label="ถัดไป">
-          <ChevronRight size={24} />
-        </button>
+          );
+        })}
       </div>
-
-      <div className={styles.sliderIndicators}>
-        {recommendedMeetings.map((_, index) => (
-          <span
-            key={index}
-            className={`${styles.dot} ${activeIndex === index ? styles.active : ""}`}
-            onClick={() => setActiveIndex(index)}
-            style={{ cursor: "pointer" }}
-            role="button"
-            aria-label={`ไปที่สไลด์ ${index + 1}`}
-          ></span>
+      {count > 1 && <div className={styles.dots}>
+        {meetings.slice(0, count).map((event, i) => (
+          <button key={event.id} type="button" aria-label={"ไปยังงานที่ " + (i + 1) + " " + event.nameTh}
+            aria-current={current === i || undefined} onClick={() => setIndex(i)} />
         ))}
-      </div>
+      </div>}
     </section>
   );
 }

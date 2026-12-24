@@ -53,7 +53,7 @@ it("forwards only attendee cookies and never staff authorization", async () => {
   const forwarded = new Headers(upstream.mock.calls[0]?.[1]?.headers);
   expect(forwarded.get("authorization")).toBeNull();
   expect(forwarded.get("cookie")).toBe("conference_attendee_session=a; conference_csrf=c");
-  expect(allowed.headers.get("cache-control")).toBe("no-store");
+  expect(allowed.headers.get("cache-control")).toBe("private, no-store");
 });
 
 it("denies admin paths, traversal, destination overrides and bearer tokens before upstream", async () => {
@@ -75,4 +75,37 @@ it("copies multiple conference Set-Cookie values from exchange", async () => {
   expect(response.status).toBe(200);
   expect(response.headers.getSetCookie()).toHaveLength(2);
   expect(new Headers(upstream.mock.calls[0]?.[1]?.headers).get("authorization")).toBeNull();
+});
+
+it("routes each version once, permits only supported methods, and never forwards a staff cookie", async () => {
+  const upstream = vi.mocked(fetch);
+  upstream.mockImplementation(async () => new Response("{}", { headers: { "set-cookie": "staff_session=a; Path=/" } }));
+  for (const path of ["/v1/me", "/me", "/v2/me/events/e1/registration"]) {
+    const response = await call(path);
+    expect(response.status).toBe(200);
+    expect(response.headers.getSetCookie()).toEqual([]);
+  }
+  expect(upstream.mock.calls.map(([url]) => String(url))).toEqual([
+    conference + "/api/v1/me", conference + "/api/v1/me", conference + "/api/v2/me/events/e1/registration",
+  ]);
+  for (const path of ["/v2/admin/events", "/v2/v2/orders", "/v2/me/events/e1/registration", "/public/events", "/me/foo", "/orders/%2F", "/orders/%ZZ"]) {
+    expect((await call(path, "POST", { origin }, "{}")).status).toBe(404);
+  }
+  expect((await call("/v2/orders", "POST", { origin: "https://elsewhere.example" }, "{}")).status).toBe(403);
+  expect((await call("/v2/orders", "POST", {}, "{}")).status).toBe(403);
+  expect(upstream).toHaveBeenCalledTimes(3);
+});
+
+it("sends OTP and preview requests only to their respective versions", async () => {
+  const upstream = vi.mocked(fetch);
+  upstream.mockImplementation(async () => new Response("{}"));
+  for (const path of ["/auth/attendees/otp/request", "/v2/orders/preview"]) {
+    expect((await call(path, "POST", { origin, cookie: "pharmacy_session=secret; conference_profile=p" }, "{}")).status).toBe(200);
+  }
+  expect(upstream.mock.calls.map(([url]) => String(url))).toEqual([
+    conference + "/api/v1/auth/attendees/otp/request", conference + "/api/v2/orders/preview",
+  ]);
+  const headers = new Headers(upstream.mock.calls[0]?.[1]?.headers);
+  expect(headers.get("origin")).toBe(origin);
+  expect(headers.get("cookie")).toBe("conference_profile=p");
 });

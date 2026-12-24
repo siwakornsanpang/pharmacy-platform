@@ -1,240 +1,174 @@
-.meetingList {
-    margin-top: 5rem;
+.list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  max-width: 1248px;
+  margin: 32px auto;
+  container-type: inline-size;
 }
 
-.listContainer {
+.card {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) 272px;
+  align-items: center;
+  gap: 32px;
+  padding: 24px;
+  background: white;
+  color: #182638;
+  font: 400 16px/1.5 var(--font-kanit), sans-serif;
+  border: 1px solid #e2e6df;
+  border-radius: 20px;
+  box-shadow: 0 4px 16px #1c342009;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.card:hover, .card:focus-visible {
+  border-color: #969941;
+  box-shadow: 0 6px 20px #434a1014;
+}
+.card:hover .link, .card:focus-visible .link { text-decoration: underline; }
+
+.date {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 112px;
+  padding-right: 24px;
+  border-right: 1px solid #e0e4da;
+  color: #696c06;
+  font-size: 20px;
+  font-weight: 500;
+}
+.date b { font-size: 48px; line-height: 1.08; font-weight: 600; }
+
+.info h3 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.35;
+  font-weight: 600;
+  text-wrap: pretty;
+}
+
+.meta, .credits, .bottom, .card span {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.card span { min-width: 0; gap: 8px; flex-wrap: nowrap; }
+.card svg { flex: none; width: 18px; height: 18px; stroke-width: 1.8; }
+.meta { margin-top: 8px; gap: 8px 24px; color: #4b5867; }
+.meta svg, .bottom > span:first-child svg { color: #647284; }
+.credits { margin-top: 16px; gap: 16px; color: #475464; font-size: 15px; }
+.badge {
+  color: #5a6006;
+  background: #f4f5e6;
+  padding: 4px 12px;
+  border-radius: 8px;
+  font-weight: 500;
+}
+.bottom {
+  border-top: 1px solid #e7e9e4;
+  margin-top: 16px;
+  padding-top: 16px;
+  gap: 16px;
+  font-size: 15px;
+}
+.bottom strong, .link { font-size: 16px; font-weight: 500; }
+.available { color: #087656; }
+.full { color: #ad3a20; }
+.link { margin-left: auto; color: #656800; }
+.card img { width: 100%; height: 168px; object-fit: cover; border-radius: 12px; }
+.noResults { display: grid; justify-items: center; gap: 16px; padding: 48px 0; color: #475464; }
+
+@container (max-width: 1050px) {
+  .card { grid-template-columns: 80px minmax(0, 1fr) 224px; gap: 24px; }
+  .meta { column-gap: 16px; }
+  .info h3 { font-size: 21px; }
+}
+@container (max-width: 780px) {
+  .card {
     display: flex;
     flex-direction: column;
-    gap: 1.5rem;
+    align-items: stretch;
+    position: relative;
+    width: min(100%, 520px);
+    margin-inline: auto;
+    gap: 16px;
+    padding: 16px;
+    border-radius: 16px;
+  }
+  .card img { order: -1; aspect-ratio: 2.25; height: auto; border-radius: 10px; }
+  .date {
+    position: absolute;
+    top: 28px;
+    left: 28px;
+    width: 56px;
+    height: 64px;
+    padding: 0;
+    background: white;
+    font-size: 15px;
+    border: none;
+    border-radius: 10px;
+    box-shadow: 0 2px 8px #1112;
+  }
+  .date b { font-size: 30px; }
+  .info h3 { font-size: 20px; text-wrap: balance; }
+  .meta { flex-direction: column; align-items: start; gap: 4px; font-size: 15px; }
+  .card svg { width: 16px; height: 16px; }
+  .card span { gap: 6px; }
+  .credits, .bottom, .bottom strong, .link { font-size: 14px; }
+  .credits { gap: 12px; }
+  .badge { padding: 4px 8px; }
+  .bottom { padding-top: 12px; gap: 8px; }
+  .bottom .link { gap: 4px; }
+}
+@container (max-width: 338px) {
+  .link { width: 100%; justify-content: end; }
+  .credits { gap: 8px; }
 }
 
-.meetingItem {
-    display: flex;
-    align-items: flex-start;
-    gap: 2.5rem;
-    background: #ffffff;
-    padding: 1.5rem 2rem;
-    border-radius: 24px;
-    border: 1px solid #f2f2f2;
-    box-shadow: 0 4px 25px rgba(0, 0, 0, 0.04);
-    transition: all 0.3s ease;
-    cursor: pointer;
-    overflow: hidden;
+.heading { font-size: 23px; font-weight: 600; color: #182638; }
+.card.feature {
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  aspect-ratio:16/9;
+  width:100%;
+  max-width:none;
+  gap:0;
+  padding:12px;
+  border-radius:22px;
+  box-shadow:0 12px 30px #1827381a, 0 1px 5px #18273817;
 }
-
-.meetingItem:hover {
-    box-shadow: 0 8px 40px rgba(0, 0, 0, 0.1);
-    border-color: #dde2c0;
-    transform: translateY(-2px);
+.feature img { order:-1; height:0; min-height:112px; flex:1; object-position:50% 38%; border-radius:13px; }
+.feature .info { padding:16px 14px 8px; }
+.feature .date {
+  position:absolute; top:28px; left:28px; width:68px; height:76px;
+  background:white; border:0; padding:0; box-shadow:0 3px 12px #21230924;
+  border-radius:12px; font-size:18px;
 }
-
-.pastItem {
-    opacity: 0.4;
-    filter: grayscale(0.8) brightness(1.1);
-    pointer-events: none;
+.feature .date b { font-size:36px; }
+.feature .credits { margin-top:12px; }
+.feature .bottom { margin-top:14px; padding-top:12px; }
+.feature .link { background:#696c05; color:white; border-radius:10px; min-height:44px; padding:0 20px; }
+.feature:hover .link { background:#555800; text-decoration:none; }
+@container (max-width:1120px) {
+  .feature .info { padding:10px; }
+  .feature h3 { font-size:21px; }
+  .feature .bottom { margin-top:8px; padding-top:8px; }
 }
-
-.dateBox {
-    min-width: 90px;
-    text-align: center;
-    color: #1a1a1a;
-}
-
-.day {
-    font-size: 2.75rem;
-    font-weight: 850;
-    line-height: 1;
-}
-
-.month {
-    font-size: 1.4rem;
-    font-weight: 700;
-    color: #6b7280;
-    margin-top: 8px;
-}
-
-.meetingInfo {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-}
-
-.meetingInfo h3 {
-    font-size: 1.65rem;
-    font-weight: 700;
-    color: #1a1a1a;
-    line-height: 1.4;
-    margin: 0;
-}
-
-.titleWrapper {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 1.5rem;
-    margin-bottom: 0.6rem;
-    flex-wrap: wrap;
-}
-
-.cpeBadge {
-    background: #fbfdf0;
-    border: 1px solid #dce2c1;
-    color: #4b5320;
-    padding: 0.5rem 1rem;
-    border-radius: 8px;
-    font-size: 0.95rem;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    white-space: nowrap;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.02);
-    width: fit-content;
-    align-self: flex-start;
-}
-
-.cpeIcon {
-    font-size: 1.1rem;
-    color: #7b7b1e;
-}
-
-.infoItem {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    color: #4b5563;
-}
-
-.infoItem p,
-.infoItem span {
-    margin: 0;
-    color: inherit;
-    font-size: 1.1rem;
-    line-height: 1.6;
-}
-
-.grayIcon {
-    color: #9ca3af;
-    flex-shrink: 0;
-    margin-top: 2px;
-}
-
-.participantsRow {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    flex-wrap: wrap;
-}
-
-.meetingImage {
-    max-width: 320px;
-    width: 100%;
-    height: 200px;
-    object-fit: cover;
-    border-radius: 18px;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.05);
-    transition: transform 0.4s ease;
-}
-
-.meetingItem:hover .meetingImage {
-    transform: scale(1.03);
-}
-
-/* === No Results === */
-.noResults {
-    text-align: center;
-    padding: 5rem 0;
-    color: #9ca3af;
-    font-size: 1.2rem;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 1rem;
-}
-
-.noResultsIcon {
-    color: #d1d5db;
-}
-
-/* === Responsive === */
-@media (max-width: 1024px) {
-    .meetingItem {
-        gap: 1.5rem;
-    }
-    .meetingImage {
-        max-width: 260px;
-        height: 180px;
-    }
-    .meetingInfo h3 {
-        font-size: 1.4rem;
-    }
-}
-
-@media (max-width: 900px) {
-    .meetingItem {
-        flex-direction: column;
-        gap: 1.5rem;
-        padding: 1.25rem;
-    }
-    .meetingImage {
-        order: -1;
-        max-width: 100%;
-        height: 250px;
-    }
-    .dateBox {
-        order: 1;
-        text-align: left;
-        display: flex;
-        align-items: baseline;
-        gap: 0.75rem;
-    }
-    .meetingInfo {
-        order: 2;
-    }
-    .month {
-        margin-top: 0;
-    }
-}
-
-@media (max-width: 600px) {
-    .meetingInfo h3 {
-        font-size: 1.25rem;
-    }
-    .meetingImage {
-        height: 200px;
-    }
-    .day {
-        font-size: 2rem;
-    }
-    .month {
-        font-size: 1.2rem;
-    }
-    .cpeBadge {
-        width: fit-content;
-        font-size: 0.85rem;
-        padding: 0.4rem 0.8rem;
-    }
-}
-
-.countAvailable {
-    background: #ecfdf5;
-    color: #065f46;
-    padding: 0.25rem 0.75rem;
-    border-radius: 20px;
-    font-weight: 700;
-    font-size: 0.95rem;
-    border: 1px solid #a7f3d0;
-    display: inline-block;
-}
-
-.countFull {
-    background: #fef2f2;
-    color: #991b1b;
-    padding: 0.25rem 0.75rem;
-    border-radius: 20px;
-    font-weight: 700;
-    font-size: 0.95rem;
-    border: 1px solid #fecaca;
-    display: inline-block;
+@container (max-width:960px) {
+  .heading { font-size:20px; width:min(100%,520px); margin-inline:auto; }
+  .card.feature { padding:10px; aspect-ratio:auto; }
+  .feature img { height:auto; aspect-ratio:16/9; flex:none; }
+  .feature .info { padding:12px 6px 6px; }
+  .feature .info h3 { font-size:19px; }
+  .feature .date { top:20px; left:20px; height:60px; width:52px; font-size:15px; }
+  .feature .date b { font-size:28px; }
+  .feature .meta { flex-direction:column; align-items:start; gap:4px; margin-top:10px; font-size:15px; }
+  .feature .bottom { gap:12px; margin-top:14px; padding-top:12px; }
+  .feature .link { width:100%; justify-content:center; }
 }

@@ -3,8 +3,8 @@ import { getServerConfig } from "@/lib/config/server";
 import { signConferenceAssertion } from "@/lib/server/conference-assertion";
 import { PHARMACY_SESSION_COOKIE, readPharmacySession } from "@/lib/server/pharmacy-auth/session";
 
-const conferenceCookie = (value: string | null) => (value ?? "").split(";").map((item) => item.trim()).filter((item) => /^(conference_attendee_session|conference_csrf)=/.test(item)).join("; ");
-const noStore = { "Cache-Control": "no-store" };
+import { conferenceCookie, isConferenceCookie } from "@/lib/server/conference-cookies";
+const noStore = { "Cache-Control": "private, no-store" };
 
 function cookieHeaders(response: Response) {
   return typeof response.headers.getSetCookie === "function"
@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
     });
     const body = await exchange.arrayBuffer();
     const response = new NextResponse(body, { status: exchange.status, headers: { "content-type": exchange.headers.get("content-type") ?? "application/json", ...noStore } });
-    for (const cookie of cookieHeaders(exchange)) response.headers.append("set-cookie", cookie);
+    for (const cookie of cookieHeaders(exchange).filter(isConferenceCookie)) response.headers.append("set-cookie", cookie);
     return response;
   } catch {
     return NextResponse.json({ status: 503, code: "CONFERENCE_IDENTITY_UNAVAILABLE", title: "ไม่สามารถเชื่อมสิทธิ์งานประชุมได้ในขณะนี้" }, { status: 503, headers: noStore });

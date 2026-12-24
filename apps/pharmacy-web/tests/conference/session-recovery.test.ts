@@ -117,3 +117,15 @@ describe("stale Pharmacy session recovery", () => {
     expect(response.headers.get("set-cookie")).toMatch(/Expires=Thu, 01 Jan 1970 00:00:00 GMT/i);
   });
 });
+
+describe("conference guests", () => {
+  it.each(["/meeting/e1/checkout", "/meeting/e1/payment", "/meeting/e1/success", "/05_meeting/e1/checkout"])("opens %s without a Pharmacy session, and never caches private data", (path) => {
+    const response = middleware(request(path));
+    expect(response.headers.get("x-middleware-next")).toBe("1");
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+  });
+  it.each(["/profile", "/member-meeting", "/04_member-meeting", "/learning"])("keeps %s private", (path) => {
+    const response = middleware(request(path));
+    expect(new URL(response.headers.get("location")!).pathname).toBe("/login");
+  });
+});

@@ -1,115 +1,72 @@
-"use client";
-
-import React, { useState } from "react";
-import { useRouter } from "next/navigation";
-import { Search } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, CalendarDays, GraduationCap, LockKeyhole, MapPin, Search, Users } from "lucide-react";
+import { conferenceAssetUrl } from "@/lib/conference/api";
+import type { EventAvailability, PublicEventCard } from "@/lib/conference/types";
 import styles from "./MeetingList.module.css";
-import { FaGraduationCap } from "react-icons/fa";
-import { HiOutlineLocationMarker, HiOutlineCalendar, HiOutlineUsers } from "react-icons/hi";
 
-export interface StaticMeeting {
-  id: number | string;
-  day: string;
-  month: string;
-  title: string;
-  location: string;
-  date: string;
-  tags: string[];
-  count: string;
-  image: string;
-  status?: string;
-  cpe?: string;
-  category?: string;
-  attendees?: string;
+const dateFormat = new Intl.DateTimeFormat("th-TH", {
+  day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Bangkok",
+});
+
+function dateParts(value: string) {
+  return Object.fromEntries(dateFormat.formatToParts(new Date(value)).map(part => [part.type, part.value]));
 }
 
-interface MeetingListProps {
-  meetings: StaticMeeting[];
-  searchTerm?: string;
-  onSearchChange?: (val: string) => void;
+function dateRange(start: ReturnType<typeof dateParts>, end: ReturnType<typeof dateParts>) {
+  const last = `${end.day} ${end.month} ${end.year}`;
+  if (start.year !== end.year) return `${start.day} ${start.month} ${start.year} – ${last}`;
+  if (start.month !== end.month) return `${start.day} ${start.month} – ${last}`;
+  return start.day === end.day ? last : `${start.day}–${last}`;
 }
 
-export default function MeetingList({ meetings, searchTerm = "", onSearchChange }: MeetingListProps) {
-  const router = useRouter();
-  const [internalSearch, setInternalSearch] = useState("");
+function seatStatus({ status, remaining, capacity }: EventAvailability) {
+  switch (status) {
+    case "full": return "เต็มแล้ว";
+    case "ended": return "จบงานแล้ว";
+    case "closed": return "ปิดรับสมัคร";
+    case "upcoming": return "ยังไม่เปิดรับสมัคร";
+    case "configuration_error": return "ยังไม่เปิดรับสมัคร";
+    case "available": return capacity === null ? "ไม่จำกัดจำนวน" : remaining == null ? "เปิดรับสมัคร" : `ว่าง ${remaining} ที่`;
+  }
+}
 
-  // Support both controlled (parent manages search) and uncontrolled mode
-  const activeSearch = onSearchChange !== undefined ? searchTerm : internalSearch;
-  const handleSearchChange = (val: string) => {
-    if (onSearchChange) {
-      onSearchChange(val);
-    } else {
-      setInternalSearch(val);
-    }
-  };
-
-  const filteredMeetings = meetings.filter((item) =>
-    item.title.toLowerCase().includes(activeSearch.toLowerCase())
-  );
-
+export function MeetingCard({ event, featured = false }: { event: PublicEventCard; featured?: boolean }) {
+  const start = dateParts(event.startAt);
+  const { registered, capacity, status } = event.availability;
+  const credits = Number(event.cpeCredits) > 0 && event.eligibleCategories.some(c => c.code === "pharmacist");
   return (
-    <section className={styles.meetingList}>
-      <div className={styles.listContainer}>
-        {filteredMeetings.length > 0 ? (
-          filteredMeetings.map((item) => (
-            <div
-              key={item.id}
-              className={`${styles.meetingItem} ${item.status === "past" ? styles.pastItem : ""}`}
-              onClick={() => router.push(`/meeting/${item.id}`)}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => e.key === "Enter" && router.push(`/meeting/${item.id}`)}
-              aria-label={`ดูรายละเอียด: ${item.title}`}
-            >
-              <div className={styles.dateBox}>
-                <div className={styles.day}>{item.day}</div>
-                <div className={styles.month}>{item.month}</div>
-              </div>
-
-              <div className={styles.meetingInfo}>
-                <div className={styles.titleWrapper}>
-                  <h3 className="ThaiFont">{item.title}</h3>
-                </div>
-                {item.cpe && item.tags.includes("เภสัชกร") && (
-                  <div className={styles.cpeBadge}>
-                    <FaGraduationCap className={styles.cpeIcon} />
-                    <span>CPE {item.cpe} หน่วยกิต</span>
-                  </div>
-                )}
-
-                <div className={styles.infoItem}>
-                  <HiOutlineLocationMarker size={18} className={styles.grayIcon} />
-                  <p className="ThaiFont">สถานที่ : {item.location}</p>
-                </div>
-
-                <div className={styles.infoItem}>
-                  <HiOutlineCalendar size={18} className={styles.grayIcon} />
-                  <p className="ThaiFont">วันที่จัดประชุม : {item.date}</p>
-                </div>
-
-                <div className={styles.participantsRow}>
-                  <div className={styles.infoItem}>
-                    <HiOutlineUsers size={18} className={styles.grayIcon} />
-                    <span className="ThaiFont" style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                      รับสมัคร :
-                      <span className={item.count.includes("เต็ม") ? styles.countFull : styles.countAvailable}>
-                        {item.count}
-                      </span>
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <img src={item.image} className={styles.meetingImage} alt={item.title} />
-            </div>
-          ))
-        ) : (
-          <div className={styles.noResults}>
-            <Search size={48} strokeWidth={1.5} className={styles.noResultsIcon} />
-            <p className="ThaiFont">ไม่พบงานประชุมที่ค้นหา</p>
+    <Link href={`/meeting/${event.id}`} className={featured ? styles.card + " " + styles.feature : styles.card} prefetch={false}>
+      <div className={styles.date} aria-hidden="true"><b>{start.day}</b>{start.month}</div>
+      <div className={styles.info}>
+        <h3>{event.nameTh}</h3>
+        <div className={styles.meta}>
+          <span><CalendarDays />{dateRange(start, dateParts(event.endAt))}</span>
+          <span><MapPin />{event.locationName || "จะแจ้งสถานที่ภายหลัง"}</span>
+        </div>
+        {(credits || event.requiresPharmacistLogin) && (
+          <div className={styles.credits}>
+            {credits && <span className={styles.badge}><GraduationCap />CPE {event.cpeCredits} หน่วยกิต</span>}
+            {event.requiresPharmacistLogin && <span><LockKeyhole />เฉพาะเภสัชกร</span>}
           </div>
         )}
+        <div className={styles.bottom}>
+          <span><Users /><strong>{registered}{capacity != null && ` / ${capacity}`} คน</strong></span>
+          <span className={status === "full" ? styles.full : status === "available" ? styles.available : undefined}>{seatStatus(event.availability)}</span>
+          <span className={styles.link}>ดูรายละเอียด <ArrowRight /></span>
+        </div>
       </div>
+      <img alt="" src={conferenceAssetUrl(event.thumbnailImageUrl)} />
+    </Link>
+  );
+}
+
+export default function MeetingList({ meetings }: { meetings: PublicEventCard[] }) {
+  return (
+    <section className={styles.list} aria-label="รายการงานประชุม">
+      <h2 className={styles.heading}>งานประชุมทั้งหมด</h2>
+      {meetings.length ? meetings.map(event => <MeetingCard key={event.id} event={event} />) : (
+        <div className={styles.noResults}><Search size={40} /><p>ไม่พบงานประชุมที่ค้นหา</p></div>
+      )}
     </section>
   );
 }

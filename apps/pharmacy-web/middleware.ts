@@ -56,9 +56,13 @@ export function middleware(request: NextRequest) {
   }
 
   // 3. Protection for Member-only routes
-  const memberRoutes = ['/profile', '/learning', '/careers', '/tools', '/store', '/member-home', '/member-service', '/member-meeting'];
-  const protectedMeetingRoute = /^\/meeting\/[^/]+\/(checkout|payment|success)(?:\/|$)/.test(pathname);
-  if ((memberRoutes.some(route => pathname.startsWith(route)) || protectedMeetingRoute) && !isLoggedIn) {
+  if (/^\/(?:meeting|05_meeting)\/[\w-]+\/(?:checkout|payment|success)\/?$/.test(pathname)) {
+    const response = NextResponse.next();
+    response.headers.set('Cache-Control', 'private, no-store');
+    return response;
+  }
+  const memberRoutes = ['/profile', '/learning', '/careers', '/tools', '/store', '/member-home', '/member-service', '/member-meeting', '/04_member-meeting'];
+  if (memberRoutes.some(route => pathname.startsWith(route)) && !isLoggedIn) {
     const login = new URL('/login', request.url);
     login.searchParams.set('returnTo', `${pathname}${request.nextUrl.search}`);
     return NextResponse.redirect(login);

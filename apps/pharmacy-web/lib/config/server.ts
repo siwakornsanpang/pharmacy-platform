@@ -23,7 +23,10 @@ export function getServerConfig(env: Environment = process.env): ServerConfig {
   const origin = (name: string) => {
     let url: URL;
     try { url = new URL(required(name)); } catch { return invalid(name); }
-    const dockerBackend = name === 'BACKEND_API_URL' && env.ALLOW_DOCKER_BACKEND_HTTP === 'true' && url.origin === 'http://backend-api:8080';
+    const dockerBackend = env.ALLOW_DOCKER_BACKEND_HTTP === 'true' && (
+      (name === 'BACKEND_API_URL' && url.origin === 'http://backend-api:8080') ||
+      (name === 'CONFERENCE_API_URL' && url.origin === 'http://conference-api:8080')
+    );
     if (url.username || url.password || url.pathname !== '/' || url.search || url.hash || url.hostname.includes('*') ||
       (url.protocol !== 'https:' && !(development && url.protocol === 'http:' && (loopback(url) || dockerBackend))) ||
       (!development && loopback(url))) return invalid(name);

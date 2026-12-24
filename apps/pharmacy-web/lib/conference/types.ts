@@ -7,6 +7,7 @@ export interface EventAvailability {
 }
 
 export interface PublicEventCard {
+  requiresPharmacistLogin?: boolean;
   id: string;
   code: string;
   nameTh: string;
@@ -37,6 +38,7 @@ export interface PaginatedEvents<T> {
 }
 
 export interface EventAgenda {
+  eventDayId?: string | null;
   id: string;
   startTime: string;
   endTime: string;
@@ -55,6 +57,9 @@ export interface EventDocument {
 }
 
 export interface EventDetail {
+  requiresPharmacistLogin?: boolean;
+  writerMode?: "central" | "legacy";
+  days?: EventDay[];
   id: string;
   code: string;
   nameTh: string;
@@ -98,6 +103,8 @@ export interface PersonalizedOffering {
 }
 
 export interface ConferenceAttendeeProfile {
+  emailVerified?: boolean;
+  categoryApplication?: { categoryId: string; status: string; reason: string | null } | null;
   id: string;
   firstName: string;
   lastName: string;
@@ -227,4 +234,75 @@ export interface ProblemDetails {
   requestId?: string;
   errors?: Array<{ path: string; code: string; message: string }>;
   meta?: Record<string, unknown>;
+}
+
+export interface CartInput {
+  eventId: string;
+  items: { ticketTypeId: string; selectedSessionIds: string[]; invitationId?: string }[];
+}
+
+export interface OrderLines {
+  eventId: string;
+  items: {
+    ticketTypeId: string;
+    ticketName: string;
+    kind: "primary" | "supplementary";
+    amount: string;
+    selectedSessionIds: string[];
+    addedSessionIds: string[];
+  }[];
+  totalAmount: string;
+  currency: string;
+}
+
+export interface OrderPreview extends OrderLines {
+  addedSessionIds: string[];
+  previewId: string;
+  cutoffAt: string;
+}
+
+export interface EventOrder extends OrderLines {
+  emailStatus?: "pending" | "sent" | "failed" | null;
+  orderId: string;
+  number: string;
+  status: "paid" | "awaitingPayment" | "expired" | "underReview";
+  expiresAt: string | null;
+  nextAction: "resumePayment" | "viewRegistration" | "review" | "startOver";
+  paymentState: string | null;
+}
+
+export interface EventDay {
+  id: string;
+  localDate: string;
+  opensAt: string;
+  closesAt: string;
+  capacity?: number | null;
+}
+
+export interface EventRegistration {
+  underReview?: boolean;
+  eventId: string;
+  status: "confirmed" | "none";
+  registrationId: string | null;
+  code: string | null;
+  qrPayload: string | null;
+  pendingOrderId: string | null;
+  tickets: { id: string; ticketTypeId: string; ticketName: string; kind: string; orderId: string; amount: string }[];
+  days: (EventDay & { checkedInAt: string | null })[];
+  sessions: { id: string; name: string; startAt: string; endAt: string; checkedInAt: string | null }[];
+}
+
+export interface EventOfferings {
+  underReview?: boolean;
+  data: (Omit<PersonalizedOffering, "amount" | "priceId" | "sessions" | "availability"> & {
+    availability: { quota: number | null; remaining: number | null };
+    amount: string | null;
+    priceId: string | null;
+    invitationId?: string;
+    sessionMode: "all" | "one";
+    sessions: { id: string; code: string; name: string; startAt: string; endAt: string; canPurchase: boolean; reasonCode: string | null }[];
+  })[];
+  actions: ("buyPrimary" | "buySupplementary" | "resumePayment" | "viewRegistration" | "review")[];
+  pendingOrderId: string | null;
+  hasConfirmedPrimary: boolean;
 }

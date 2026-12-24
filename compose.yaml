@@ -12,6 +12,30 @@ x-web-env: &web-env
   BACKEND_API_URL: http://backend-api:8080
   ALLOW_DOCKER_BACKEND_HTTP: 'true'
 
+x-conference: &conference
+  image: pharmacy-conference-api:local
+  pull_policy: never
+  init: true
+  volumes:
+    - conference-files:/app/storage
+  environment:
+    NODE_ENV: test
+    LOG_LEVEL: warn
+    DATABASE_URL: postgresql://conference_owner:${CONFERENCE_DB_PASSWORD}@postgres:5432/conference_local
+    BACKOFFICE_ORIGIN: http://127.0.0.1:3191
+    PUBLIC_ORIGIN: http://localhost:3000
+    JWT_ACCESS_SECRET: ${CONFERENCE_API_SECRET:?Set CONFERENCE_API_SECRET in .env}
+    PII_ENCRYPTION_KEY: ${CONFERENCE_PII_KEY:?Set CONFERENCE_PII_KEY in .env}
+    KTB_MODE: mock
+    MAIL_MODE: log
+    COOKIE_SECURE: 'false'
+    DEMO_GUEST_OTP: 'true'
+    ADDITIONAL_BUYER_GROUPS: 'false'
+    STORAGE_MODE: local
+    LOCAL_STORAGE_PATH: /app/storage
+    CONFERENCE_TEST_MAILBOX: http://127.0.0.1:8192
+    PHARMACY_ASSERTION_JWKS_JSON: '{"keys":[{"crv":"Ed25519","x":"GMN4Qz0izhAUxD8gLgU0PPkb_iIC48-MwLFG3fUTG0Q","kty":"OKP","kid":"pharmacy-web-dev-1","use":"sig","alg":"EdDSA"}]}'
+
 services:
   postgres:
     image: postgres:17.11
@@ -71,7 +95,7 @@ services:
     environment:
       <<: *web-env
       PHARMACY_WEB_ORIGIN: http://localhost:3000
-      CONFERENCE_API_URL: ${CONFERENCE_API_URL:-https://conference.example.invalid}
+      CONFERENCE_API_URL: ${CONFERENCE_API_URL:-http://conference-api:8080}
       PHARMACY_SESSION_SECRET: ${PHARMACY_SESSION_SECRET:?Set PHARMACY_SESSION_SECRET in .env}
       ACADEMY_BRIDGE_KEY: ${ACADEMY_BRIDGE_KEY:?Set ACADEMY_BRIDGE_KEY in .env}
     ports:
@@ -92,6 +116,79 @@ services:
       backend-api:
         condition: service_healthy
 
+  conference-db-init:
+    image: postgres:17.11
+    networks: [pharmacy-network]
+    environment:
+      PGPASSWORD: ${PHARMACY_DB_OWNER_PASSWORD}
+      CONFERENCE_DB_PASSWORD: ${CONFERENCE_DB_PASSWORD:?Set CONFERENCE_DB_PASSWORD in .env}
+    volumes:
+      - ./scripts/conference-db.sql:/init-conference.sql:ro
+    command: [psql, -X, -h, postgres, -U, pharmacy_owner, -d, postgres, -v, ON_ERROR_STOP=1, -f, /init-conference.sql]
+    depends_on:
+      postgres: {condition: service_healthy}
+
+  conference-migrate:
+    <<: *conference
+    networks: [pharmacy-network]
+    command: [npm, run, db:migrate]
+    depends_on:
+      conference-db-init: {condition: service_completed_successfully}
+
+  conference-api:
+    <<: *conference
+    networks: [pharmacy-network]
+    build: {context: ../conference-hub, dockerfile: docker-demo/api.Dockerfile}
+    ports:
+      - '127.0.0.1:8191:8080'
+      - '127.0.0.1:8192:8192'
+    depends_on:
+      conference-migrate: {condition: service_completed_successfully}
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+
+  # The mock mailer only accepts requests from loopback in the API namespace.
+  conference-inbox:
+    image: node:22-bookworm
+    network_mode: service:conference-api
+    user: node
+    command: [node, /inbox.mjs]
+    volumes: ['../conference-hub/docker-demo/inbox.mjs:/inbox.mjs:ro']
+    environment:
+      INBOX_PASSWORD: ${CONFERENCE_DEMO_PASSWORD:?Set CONFERENCE_DEMO_PASSWORD in .env}
+    depends_on:
+      conference-api: {condition: service_healthy, restart: true}
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:8192/health').then(r=>process.exit(r.ok?0:1))"]
+      interval: 4s
+      timeout: 3s
+      retries: 12
+
+  conference-worker:
+    <<: *conference
+    network_mode: service:conference-api
+    command: [node, dist/app/worker.js]
+    depends_on:
+      conference-api: {condition: service_healthy, restart: true}
+      conference-inbox: {condition: service_healthy}
+
+  conference-backoffice:
+    image: pharmacy-conference-bo:local
+    pull_policy: never
+    init: true
+    networks: [pharmacy-network]
+    build:
+      context: ../conference-hub
+      dockerfile: docker-demo/bo.Dockerfile
+      args:
+        CONFERENCE_INTERNAL_URL: http://conference-api:8080/api/v1
+    ports: ['127.0.0.1:3191:3001']
+    depends_on:
+      conference-api: {condition: service_healthy}
+
 networks:
   pharmacy-network:
     name: pharmacy-network
@@ -99,3 +196,4 @@ networks:
 
 volumes:
   pharmacy-db-pg17:
+  conference-files:

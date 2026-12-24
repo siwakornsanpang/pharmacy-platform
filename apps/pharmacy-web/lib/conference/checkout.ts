@@ -56,6 +56,23 @@ export function validateTaxInvoice(input: TaxInvoiceInput) {
 
 export function offeringReason(reasonCode: string | null) {
   const messages: Record<string, string> = {
+    PAYMENT_PENDING: "มีรายการรอชำระอยู่ กรุณาตรวจสอบก่อนซื้อเพิ่ม",
+    NO_ADDITIONAL_SESSION: "ไม่ได้เพิ่มสิทธิ์เข้ารอบใหม่ กรุณาเลือกกิจกรรมอื่น",
+    SESSION_SELECTION_INVALID: "กรุณาเลือกรอบกิจกรรม",
+    SESSION_OVERLAP: "เวลาของกิจกรรมที่ต้องเข้าร่วมซ้อนกัน กรุณาเลือกรอบอื่น",
+    SESSION_UNAVAILABLE: "รอบนี้ไม่เปิดรับแล้ว",
+    SESSION_CLOSED: "เลยเวลาลงทะเบียนรอบนี้แล้ว",
+    PHARMACIST_LOGIN_REQUIRED: "งานนี้รับเฉพาะเภสัชกร กรุณากลับไปที่รายละเอียดงานแล้วเข้าสู่ระบบเภสัชกร",
+    IDENTITY_VERIFICATION_REQUIRED: "กรุณายืนยันอีเมลหรือใช้สิทธิ์เภสัชกรก่อนซื้อบัตร",
+    IDENTITY_REVIEW_REQUIRED: "อีเมลนี้มีข้อมูลผู้เข้าร่วมที่ต้องตรวจสอบ โปรดติดต่อผู้จัดก่อนลงทะเบียน",
+    TICKET_NOT_AVAILABLE: "บัตรนี้ไม่เปิดขายแล้ว",
+    INVITATION_EXPIRED: "คำเชิญหมดอายุแล้ว โปรดติดต่อผู้จัดเพื่อขอคำเชิญใหม่",
+    INVITATION_REQUIRED: "เฉพาะผู้ได้รับเชิญ",
+    INVITATION_INVALID: "ใช้คำเชิญนี้ไม่ได้ กรุณาติดต่อผู้จัด",
+    PRICE_NOT_AVAILABLE: "ไม่มีราคาสำหรับกลุ่มของคุณ",
+    PRICE_CHANGED: "ราคาหรือสิทธิ์เปลี่ยนไป โปรดตรวจสอบรายการล่าสุดและยืนยันอีกครั้ง",
+    EVENT_NOT_ON_SALE: "งานนี้ไม่เปิดรับลงทะเบียนในขณะนี้",
+    ORDER_ITEM_COUNT: "เลือกบัตรได้ไม่เกิน 20 รายการรวมบัตรหลัก",
     APPROVAL_REQUIRED: "บัญชียังไม่ได้รับการอนุมัติ",
     SALE_NOT_STARTED: "ยังไม่เปิดรับลงทะเบียน",
     SALE_ENDED: "ปิดรับลงทะเบียนแล้ว",
@@ -92,4 +109,8 @@ export function resolveMeetingRegistrationAction(
   const primaryReason = offerings.find((offering) => offering.kind === "primary")?.reasonCode;
   const reasonCode = primaryReason ?? offerings.find((offering) => offering.reasonCode)?.reasonCode ?? null;
   return { disabled: true, label: offeringReason(reasonCode) || "ยังไม่เปิดรับหรือไม่มีสิทธิ์" };
+}
+
+export function maskedEmail(email: string) {
+  return email.trim().replace(/^(.).*@/, "$1***@");
 }

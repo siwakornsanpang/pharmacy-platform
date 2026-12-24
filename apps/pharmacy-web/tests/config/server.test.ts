@@ -10,6 +10,12 @@ test('Docker backend HTTP requires explicit development opt-in', () => {
     PHARMACY_WEB_ORIGIN: 'http://localhost:3000', CONFERENCE_API_URL: 'https://conference.example.test',
     PHARMACY_SESSION_SECRET: 'fake-pharmacy-session-secret-at-least-32-ch', ACADEMY_BRIDGE_KEY: 'fake-academy-secret',
   };
+  const local = { ...env, CONFERENCE_API_URL: 'http://conference-api:8080' };
+  assert.equal(getServerConfig(local).conferenceApiUrl, local.CONFERENCE_API_URL);
+  const secure = { ...local, BACKEND_API_URL: 'https://api.example.test', PHARMACY_WEB_ORIGIN: 'https://web.example.test' };
+  assert.throws(() => getServerConfig({ ...secure, ALLOW_DOCKER_BACKEND_HTTP: 'false' }), /CONFERENCE_API_URL/);
+  assert.throws(() => getServerConfig({ ...secure, NODE_ENV: 'production' }), /CONFERENCE_API_URL/);
+  assert.throws(() => getServerConfig({ ...local, CONFERENCE_API_URL: 'http://conference-api:8081' }), /CONFERENCE_API_URL/);
   assert.equal(getServerConfig(env).backendApiUrl, env.BACKEND_API_URL);
   assert.throws(() => getServerConfig({ ...env, ALLOW_DOCKER_BACKEND_HTTP: 'false' }), /BACKEND_API_URL/);
   assert.throws(() => getServerConfig({ ...env, NODE_ENV: 'production' }), /BACKEND_API_URL/);

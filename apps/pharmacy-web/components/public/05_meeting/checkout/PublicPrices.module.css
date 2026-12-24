@@ -1,0 +1,67 @@
+.prices {
+  display: grid;
+  gap: 1.5rem;
+  color: #172033;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.dates, .dates > div, .prices .group h3 {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+}
+.dates {
+  color: #474e09;
+  background: #f0f3df;
+  border-radius: 12px;
+  padding: .85rem 1rem;
+}
+.dates svg, .group svg { flex-shrink: 0; }
+.dates > div { flex-wrap: wrap; gap: .2rem 1rem; }
+.dates time { white-space: nowrap; }
+.prices .group h3 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.group svg, .link { color: #59600a; }
+.group p, .rate dt { color: #475569; margin: 0; }
+.ticket {
+  margin-top: .75rem;
+  border: 1px solid #dce3ea;
+  border-radius: 12px;
+  background: white;
+  padding: .85rem 1.15rem;
+}
+.ticket h4, .compact dt {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+.ticket dl { margin: 0; }
+.rate, .compact {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .25rem 1rem;
+  align-items: baseline;
+}
+.rate { padding-top: .55rem; }
+.rate + .rate {
+  margin-top: .55rem;
+  border-top: 1px solid #e2e8f0;
+}
+.ticket dd {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.free { color: #177046; }
+.link { text-decoration: underline; cursor: pointer; }
+@media (max-width: 560px) {
+  .dates { align-items: flex-start; }
+  .dates strong { width: 100%; }
+  .ticket { padding: .8rem; }
+  .rate { grid-template-columns: 1fr; }
+  .compact { display: flex; flex-wrap: wrap; justify-content: space-between; }
+}

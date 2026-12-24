@@ -7,59 +7,13 @@ import { ConferenceApiError, createOrder, getConferenceProfile, getEventDetail, 
 import { emptyTaxInvoice, formatMoney, minorUnitsText, offeringReason, selectedOfferings, selectionTotal, validateTaxInvoice } from "@/lib/conference/checkout";
 import { ensureConferenceSession } from "@/lib/conference/session";
 import type { ConferenceAttendeeProfile, EventDetail, PersonalizedOffering, TaxInvoiceInput } from "@/lib/conference/types";
+import { TaxInvoiceFields } from "./TaxInvoiceFields";
 import { CheckoutProgress } from "./CheckoutProgress";
 import styles from "./checkout-flow.module.css";
 
 type InvoiceErrors = Partial<Record<keyof TaxInvoiceInput, string>>;
 
 const dateText = (value: string) => new Date(value).toLocaleDateString("th-TH", { day: "numeric", month: "long", year: "numeric" });
-
-function Field({ label, name, value, error, onChange, inputMode, type = "text", placeholder }: {
-  label: string;
-  name: keyof TaxInvoiceInput;
-  value: string;
-  error?: string;
-  onChange: (name: keyof TaxInvoiceInput, value: string) => void;
-  inputMode?: "numeric" | "tel" | "email";
-  type?: string;
-  placeholder?: string;
-}) {
-  return <label className={styles.field}>
-    <span>{label}</span>
-    <input name={name} value={value} onChange={(event) => onChange(name, event.target.value)} inputMode={inputMode} type={type} placeholder={placeholder} aria-invalid={Boolean(error)} aria-describedby={error ? `${name}-error` : undefined} />
-    {error ? <small id={`${name}-error`} className={styles.fieldError}>{error}</small> : null}
-  </label>;
-}
-
-function TaxInvoiceFields({ value, errors, onChange }: { value: TaxInvoiceInput; errors: InvoiceErrors; onChange: (name: keyof TaxInvoiceInput, value: string | null) => void }) {
-  return <div className={styles.invoicePanel}>
-    <div className={styles.segmented} role="radiogroup" aria-label="ประเภทผู้เสียภาษี">
-      <label><input type="radio" name="taxpayerType" checked={value.taxpayerType === "individual"} onChange={() => onChange("taxpayerType", "individual")} /><span>บุคคลธรรมดา</span></label>
-      <label><input type="radio" name="taxpayerType" checked={value.taxpayerType === "juristic"} onChange={() => onChange("taxpayerType", "juristic")} /><span>นิติบุคคล</span></label>
-    </div>
-    <div className={styles.formGrid}>
-      <Field label="ชื่อผู้เสียภาษี" name="taxpayerName" value={value.taxpayerName} error={errors.taxpayerName} onChange={onChange} placeholder="ชื่อบุคคลหรือชื่อนิติบุคคล" />
-      <Field label="เลขประจำตัวผู้เสียภาษี" name="taxId" value={value.taxId} error={errors.taxId} onChange={onChange} inputMode="numeric" placeholder="13 หลัก" />
-      {value.taxpayerType === "juristic" ? <div className={styles.field}>
-        <span>ประเภทสาขา</span>
-        <select value={value.branchType ?? ""} onChange={(event) => onChange("branchType", event.target.value || null)} aria-invalid={Boolean(errors.branchType)}>
-          <option value="">เลือกประเภทสาขา</option>
-          <option value="headOffice">สำนักงานใหญ่</option>
-          <option value="branch">สาขา</option>
-        </select>
-        {errors.branchType ? <small className={styles.fieldError}>{errors.branchType}</small> : null}
-      </div> : null}
-      {value.taxpayerType === "juristic" && value.branchType === "branch" ? <Field label="เลขสาขา" name="branchNumber" value={value.branchNumber ?? ""} error={errors.branchNumber} onChange={onChange} inputMode="numeric" placeholder="5 หลัก" /> : null}
-      <label className={`${styles.field} ${styles.fieldWide}`}><span>ที่อยู่</span><textarea name="addressLine" value={value.addressLine} onChange={(event) => onChange("addressLine", event.target.value)} rows={3} aria-invalid={Boolean(errors.addressLine)} placeholder="เลขที่ อาคาร ถนน" />{errors.addressLine ? <small className={styles.fieldError}>{errors.addressLine}</small> : null}</label>
-      <Field label="แขวง/ตำบล" name="subdistrict" value={value.subdistrict} error={errors.subdistrict} onChange={onChange} />
-      <Field label="เขต/อำเภอ" name="district" value={value.district} error={errors.district} onChange={onChange} />
-      <Field label="จังหวัด" name="province" value={value.province} error={errors.province} onChange={onChange} />
-      <Field label="รหัสไปรษณีย์" name="postalCode" value={value.postalCode} error={errors.postalCode} onChange={onChange} inputMode="numeric" />
-      <Field label="อีเมลรับเอกสาร" name="email" value={value.email} error={errors.email} onChange={onChange} inputMode="email" type="email" />
-      <Field label="เบอร์โทรศัพท์" name="phone" value={value.phone} error={errors.phone} onChange={onChange} inputMode="tel" type="tel" />
-    </div>
-  </div>;
-}
 
 export function CheckoutPageClient({ eventId }: { eventId: string }) {
   const router = useRouter();
