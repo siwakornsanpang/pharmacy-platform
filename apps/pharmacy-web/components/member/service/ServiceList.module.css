@@ -41,6 +41,15 @@
     transform: scale(1.01);
 }
 
+.serviceListItemLocked {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.serviceListItemLocked:hover {
+    transform: none;
+}
+
 .serviceLabel {
     color: #797a2e;
     font-size: 20px;

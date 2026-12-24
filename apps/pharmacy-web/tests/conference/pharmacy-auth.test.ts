@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
-import { mockPharmacyAdapter } from "@/lib/server/pharmacy-auth/mock-adapter";
+import {
+  formatPharmacyDisplayName,
+  mockPharmacyAdapter,
+  registerMockGraduate,
+  resetRegisteredMockAccounts,
+} from "@/lib/server/pharmacy-auth/mock-adapter";
 import { pharmacyAuthConfig } from "@/lib/server/pharmacy-auth/session";
 import { consumeChallenge, createChallenge, createSession, getSession } from "@/lib/server/pharmacy-auth/session-store";
 
@@ -63,5 +68,27 @@ describe("server-side Pharmacy authentication", () => {
     expect(getSession(id)?.pharmacistLicense).toBe("11111");
     vi.stubEnv("PHARMACY_SESSION_SECRET", "another-pharmacy-session-secret-32ch");
     expect(getSession(id)).toBeNull();
+  });
+
+  it("authenticates seeded unlicensed new graduates by email and supports live mock registration", async () => {
+    resetRegisteredMockAccounts();
+    const seededGrad = await mockPharmacyAdapter.authenticate("newgrad1@example.test", "12345");
+    expect(seededGrad?.pharmacistLicense).toBe("");
+    expect(formatPharmacyDisplayName(seededGrad!)).toBe("สมหญิง ใจงาม");
+
+    const registered = registerMockGraduate({
+      idNumber: "1234567890123",
+      university: "คณะเภสัชศาสตร์ จุฬาลงกรณ์มหาวิทยาลัย",
+      email: "freshgrad@gmail.com",
+      phone: "0812345678",
+      password: "MyPassword1!",
+    });
+    expect(registered?.pharmacistLicense).toBe("");
+
+    const authed = await mockPharmacyAdapter.authenticate("freshgrad@gmail.com", "MyPassword1!");
+    expect(authed?.email).toBe("freshgrad@gmail.com");
+    expect(formatPharmacyDisplayName(authed!)).toBe("สมชาย รักชาติ");
+    expect(await mockPharmacyAdapter.authenticate("freshgrad@gmail.com", "wrong")).toBeNull();
+    resetRegisteredMockAccounts();
   });
 });

@@ -1,8 +1,11 @@
+"use client";
+
 import Link from "next/link";
 import styles from "./ServiceList.module.css";
 import SectionHeader from "@/components/ui/SectionHeader";
+import { useAuth } from "@/context/AuthContext";
 import { ServiceItem } from "@/features/content/mapping";
-import { resolveEServiceHref } from "@/components/public/04_service/e-service/eServiceConfig";
+import { isServiceAllowedForUnlicensed, resolveEServiceHref } from "@/components/public/04_service/e-service/eServiceConfig";
 
 interface ServiceListProps {
   services: ServiceItem[];
@@ -11,19 +14,32 @@ interface ServiceListProps {
   viewAllText?: string;
 }
 
+// สภ.17 is already included in the สภ.12 registration flow.
+function isStandaloneSap17({ name, shortName }: ServiceItem) {
+  const labels = `${name} ${shortName ?? ""}`;
+  return /สภ\.\s*17\b(?!\s*\/)/.test(labels) && !/สภ\.\s*12\b/.test(labels);
+}
+
 export default function ServiceList({
   services,
   title = "E-Service",
   viewAllHref,
   viewAllText = "ดูทั้งหมด",
 }: ServiceListProps) {
+  const { isLoggedIn, isLicensed, authReady } = useAuth();
   if (!services || services.length === 0) return null;
 
   const orderedServices = [...services]
-    .filter((item) => !item.isPopular)
+    .filter((item) => !item.isPopular && !isStandaloneSap17(item))
     .sort((a, b) => a.order - b.order);
 
   if (orderedServices.length === 0) return null;
+
+  const restrictToNewGrad = authReady && isLoggedIn && !isLicensed;
+  const resolvedViewAllHref =
+    restrictToNewGrad && viewAllHref && !isServiceAllowedForUnlicensed(viewAllHref)
+      ? "/service/e-service/sap-12/history"
+      : viewAllHref;
 
   return (
     <section className={styles.section}>
@@ -31,7 +47,7 @@ export default function ServiceList({
         <SectionHeader
           className={styles.listHeader}
           title={title}
-          viewAllHref={viewAllHref}
+          viewAllHref={resolvedViewAllHref}
           viewAllText={viewAllText}
         />
         <div className={styles.serviceListGrid}>
@@ -39,6 +55,7 @@ export default function ServiceList({
             const localHref = resolveEServiceHref(item.name, item.shortName);
             const href = localHref || item.linkUrl || null;
             const label = (item.shortName || item.name || "").trim();
+            const locked = restrictToNewGrad && !isServiceAllowedForUnlicensed(href);
             const content = (
               <div className={`${styles.serviceLabel} ThaiFont`} title={label}>
                 <span className={styles.serviceIndex}>{index + 1}.</span>
@@ -46,7 +63,7 @@ export default function ServiceList({
               </div>
             );
 
-            if (href) {
+            if (href && !locked) {
               return (
                 <Link
                   key={item.id}
@@ -66,7 +83,12 @@ export default function ServiceList({
             }
 
             return (
-              <div key={item.id} className={styles.serviceListItem}>
+              <div
+                key={item.id}
+                aria-disabled={locked || undefined}
+                title={locked ? "ต้องยื่นคำขอขึ้นทะเบียน (สภ.12) และได้รับใบอนุญาตก่อน" : undefined}
+                className={`${styles.serviceListItem} ${locked ? styles.serviceListItemLocked : ""}`}
+              >
                 {content}
               </div>
             );

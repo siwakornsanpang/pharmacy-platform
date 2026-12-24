@@ -435,3 +435,29 @@
         .logoutBtn::before { background-image: url("/images/public/service/member-nav-logout.svg"); }
     }
 }
+
+.memberMenu { display: none; }
+
+@media (max-width: 900px) {
+    .navbar[data-full] :is(.lowerNav, .actionsArea, .navDivider, .systemName) { display: none; }
+    .navbar[data-full] .topBanner { flex-direction: row; padding: 8px 16px; gap: 8px; }
+    .navbar[data-full] .brandArea { flex-wrap: nowrap; gap: 8px; min-width: 0; width: auto; }
+    .navbar[data-full] .logo { width: 32px; height: auto; }
+    .navbar[data-full] .brandTitle { font-size: 16px; text-align: left; }
+    .navbar[data-full] .brandSubtitle { font-size: 11px; }
+    .memberMenu { display: block; flex: none; }
+    .memberMenu summary { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; list-style: none; }
+    .memberMenu summary::-webkit-details-marker { display: none; }
+    .memberMenu > div {
+        position: absolute; top: 100%; right: 8px; width: min(320px, calc(100% - 16px));
+        max-height: calc(100dvh - 80px); overflow-y: auto;
+        padding: 8px; background: white; color: #172033;
+        border-radius: 0 0 16px 16px; box-shadow: 0 8px 24px #17203324;
+    }
+    .memberMenu :is(a,button) { display: block; width: 100%; text-align: left; padding: 12px 16px; min-height: 48px; }
+    .memberMenu [aria-current] { background: #f3f3e6; color: #494900; font-weight: 600; }
+    .memberMenu button { border-top: 1px solid #dce0e5; }
+}
+@media (max-width: 359px) {
+    .navbar[data-full] .brandSubtitle { display: none; }
+}

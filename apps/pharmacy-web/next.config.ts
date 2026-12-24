@@ -4,6 +4,7 @@ import path from "node:path";
 const workspaceRoot = path.resolve(__dirname, "../..");
 
 const nextConfig: NextConfig = {
+  ...(process.env.HIDE_NEXT_DEV_INDICATOR === "true" ? { devIndicators: false as const } : {}),
   turbopack: { root: workspaceRoot },
   outputFileTracingRoot: workspaceRoot,
   serverExternalPackages: ["isomorphic-dompurify", "jsdom"],

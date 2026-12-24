@@ -18,7 +18,7 @@ export type HistoryRow = {
   paymentTone: "danger" | "success" | "warning" | "neutral" | "action";
   processStatus: string;
   processTone: "danger" | "success" | "warning" | "neutral";
-  moduleSlug: "sap-33" | "sap-19" | "sap-70-1" | "sap-21" | "sap-78" | "sap-22" | "sap-23" | "sap-12" | "pharmacist-id-card" | "sap-79" | "sap-28" | "sap-29" | "sap-46";
+  moduleSlug: "sap-33" | "sap-17-1" | "sap-19" | "sap-70-1" | "sap-21" | "sap-78" | "sap-22" | "sap-23" | "sap-12" | "pharmacist-id-card" | "sap-79" | "sap-28" | "sap-29" | "sap-46";
   /** ลิงก์เฉพาะแถว (เช่น คำขอที่มีผลพิจารณาแล้ว) แทนหน้า detail */
   href?: string;
 };
@@ -343,6 +343,11 @@ export const EMPTY_PHARMACIST_RECEIPT: PharmacistReceiptInfo = {
   ...EMPTY_RECEIPT_ADDRESS,
 };
 
+export const MOCK_RENEWAL_RECEIPT: PharmacistReceiptInfo = {
+  ...MOCK_SAVED_ADDRESSES[0],
+  taxId: "12231243142",
+};
+
 export const EMPTY_JURISTIC_RECEIPT: JuristicReceiptInfo = {
   companyName: "",
   taxId: "",
@@ -380,6 +385,13 @@ export const ID_CARD_HISTORY_ROW: HistoryRow = {
 };
 
 export function paymentLines(moduleSlug: string, replacement = false) {
+  if (moduleSlug === "sap-17-1") {
+    return [
+      { item: "สภ.17/1 คำขอต่ออายุใบอนุญาตฯ", qty: 1, price: 500 },
+      { item: "ค่าธรรมเนียม", qty: 1, price: 0 },
+      { item: "ค่าจัดส่ง", qty: 1, price: 0 },
+    ];
+  }
   if (moduleSlug === "sap-29") {
     return [
       { item: TRANSFER_FORM, qty: 1, price: TRANSFER_FEE },
@@ -645,6 +657,18 @@ const sap29HistoryRow: HistoryRow = {
   href: "/service/e-service/sap-29/result",
 };
 
+const renewalHistoryRow: HistoryRow = {
+  id: "sap-17-1-renewal",
+  requestNo: "2569/002",
+  date: "27 มีนาคม 2569 01:00",
+  form: "สภ.17/1 คำขอต่ออายุใบอนุญาตฯ",
+  paymentStatus: "ชำระเงินแล้ว",
+  paymentTone: "success",
+  processStatus: "กำลังดำเนินการ",
+  processTone: "warning",
+  moduleSlug: "sap-17-1",
+};
+
 export const ALL_HISTORY_ROWS: HistoryRow[] = [
   SAP12_HISTORY_ROW,
   ID_CARD_HISTORY_ROW,
@@ -655,9 +679,15 @@ export const ALL_HISTORY_ROWS: HistoryRow[] = [
   SAP28_HISTORY_ROW,
   SAP79_HISTORY_ROW,
   ...SAP46_HISTORY_ROWS,
+  renewalHistoryRow,
   SAP23_HISTORY_ROW,
   sap29HistoryRow,
   ...MOCK_HISTORY,
+];
+
+export const RENEWAL_HISTORY_ROWS = [
+  renewalHistoryRow,
+  ...ALL_HISTORY_ROWS.filter((row) => row !== renewalHistoryRow),
 ];
 
 const sap23RefundRow = MOCK_HISTORY.find((row) => row.paymentStatus === "คืนเงินเรียบร้อย");

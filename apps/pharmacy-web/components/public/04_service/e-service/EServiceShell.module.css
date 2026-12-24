@@ -767,7 +767,7 @@
 }
 
 .requiredStar {
-  color: var(--es-danger);
+  color: var(--es-danger, #ed1313);
   margin-left: 0.2rem;
 }
 
@@ -836,6 +836,16 @@
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
+  min-width: 0;
+}
+
+.fieldError {
+  color: #b42318;
+  font-size: 0.875rem;
+}
+
+.field :is(input, select, textarea)[aria-invalid="true"] {
+  border-color: var(--es-danger, #ed1313);
 }
 
 .fieldWide {
@@ -1368,6 +1378,26 @@
   margin: 0.35rem 0;
 }
 
+.promptPayCard[data-compact] .promptPayBody {
+  padding-bottom: 0;
+}
+.promptPayCard[data-compact] .promptPayBody .qrBoxLarge {
+  width: 176px;
+  height: 176px;
+}
+.promptPayCard[data-compact] .promptPayBody svg {
+  width: 82%;
+  height: 82%;
+}
+@media (max-width: 640px) {
+  .promptPayCard[data-compact] .promptPayBody .qrBoxLarge {
+    width: 144px;
+    height: 144px;
+  }
+  .promptPayCard[data-compact] .promptPayBody .thaiQrBanner {
+    max-width: 224px;
+  }
+}
 .qrOrgName {
   margin: 0.5rem 0 0;
   font-weight: 700;
@@ -1619,20 +1649,20 @@
 
 .statusQr { display: none; }
 @media (max-width: 640px) {
-  .page[data-mobile-request] .promptPayCard {
+  .page[data-mobile-request] .promptPayCard:where(:not([data-compact], [data-compact] *)) {
     padding: 16px;
     border: 0;
     border-radius: 16px;
     box-shadow: var(--es-shadow-card);
   }
-  .page[data-mobile-request] .promptPayHead {
+  .page[data-mobile-request] .promptPayHead:where(:not([data-compact], [data-compact] *)) {
     min-height: 32px;
     padding: 4px 8px;
     background: #f5f5f5;
     color: var(--es-ink);
     font: var(--es-h4);
   }
-  .page[data-mobile-request] .promptPayHeadMark {
+  .page[data-mobile-request] .promptPayHeadMark:where(:not([data-compact], [data-compact] *)) {
     width: 24px;
     height: 24px;
     background: url("/images/public/service/qr-promptpay.png") center / contain no-repeat;
@@ -1640,7 +1670,7 @@
   }
   .page[data-mobile-request] .payCountdown { margin: 16px 0; color: var(--es-text-primary); font: var(--es-body1); }
   .page[data-mobile-request] .payCountdown strong { color: var(--es-error); }
-  .page[data-mobile-request] .promptPayBody { width: min(100%, 238px); padding: 0; margin: auto; }
+  .page[data-mobile-request] .promptPayBody:where(:not([data-compact], [data-compact] *)) { width: min(100%, 238px); padding: 0; margin: auto; }
   .page[data-mobile-request] .statusQr { display: block; }
   .page[data-mobile-request] .statusCard[data-status="loading"] { display: none; }
   .page[data-mobile-request] .statusCard {
@@ -1764,7 +1794,12 @@
   .referenceFlow[data-step="payment"] .card:has(.choiceRow) :is(.cardHead, .choiceRow, .idCardWarning) { margin: 0; }
   .referenceFlow[data-step="payment"] .card:has(.payTotalRow, .payTotalBar) { min-height: 318px; display: flex; flex-direction: column; }
   .referenceFlow[data-step="payment"] .card:has(.payTotalBar) .payTotalBar { margin-top: auto; }
-  .referenceFlow[data-step="payment"] .card:has(> h2 + p > img) { min-height: 140px; }
+  .referenceFlow[data-step="payment"] .card:has(> h2 + p > img) {
+    min-height: 140px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
   .referenceFlow[data-step="history"] .table { table-layout: fixed; }
   .referenceFlow[data-step="history"] .table th { background: var(--es-olive-100); color: var(--es-text-primary); font: var(--es-h5); }
   .referenceFlow[data-step="history"] .table th:nth-child(1) { width: 10.6%; }

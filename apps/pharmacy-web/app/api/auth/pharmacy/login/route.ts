@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createChallenge, createSession, consumeChallenge } from "@/lib/server/pharmacy-auth/session-store";
 import { PHARMACY_SESSION_COOKIE, pharmacyAuthConfig, pharmacyCookieOptions } from "@/lib/server/pharmacy-auth/session";
+import { formatPharmacyDisplayName } from "@/lib/server/pharmacy-auth/mock-adapter";
 
 export async function POST(request: NextRequest) {
   try {
@@ -27,5 +28,5 @@ export async function POST(request: NextRequest) {
 }
 
 function present(identity: { firstName: string; lastName: string; pharmacistLicense: string }) {
-  return { displayName: `ภก. ${identity.firstName} ${identity.lastName}`, pharmacistLicense: identity.pharmacistLicense };
+  return { displayName: formatPharmacyDisplayName(identity), pharmacistLicense: identity.pharmacistLicense };
 }

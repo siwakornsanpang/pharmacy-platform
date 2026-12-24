@@ -77,8 +77,8 @@ describe("สภ.23 translation request", () => {
   it("resolves the CMS service and keeps payment, history, and delivery fixtures consistent", () => {
     expect(resolveEServiceHref(service.title)).toBe("/service/e-service/sap-23");
     expect(paymentLines(service.slug).reduce((total, row) => total + row.price, 0)).toBe(270);
-    expect(SAP23_HISTORY_ROWS).toHaveLength(23);
-    expect(SAP29_HISTORY_ROWS).toHaveLength(23);
+    expect(SAP23_HISTORY_ROWS).toHaveLength(24);
+    expect(SAP29_HISTORY_ROWS).toHaveLength(24);
     expect(SAP23_HISTORY_ROWS.find((row) => row.moduleSlug === service.slug)).toMatchObject({
       requestNo: service.requestNo,
       href: "/service/e-service/sap-23/delivery?state=success",

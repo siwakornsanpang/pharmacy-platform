@@ -24,6 +24,22 @@ export function RequestItemLabel({ item, formCode }: { item: string; formCode?: 
   return <><span className={shell.requestItemCode}>{formCode}</span>{" "}{item.slice(formCode.length + 1)}</>;
 }
 
+export function RequestNumberHeading({ requestNo, iconVariant }: {
+  requestNo: string;
+  iconVariant?: EServiceModule["requestIcon"];
+}) {
+  return (
+    <h2 className={`${shell.cardTitle} ThaiFont`}>
+      {iconVariant === "scroll" ? (
+        <ScrollText size={24} color="var(--es-olive)" strokeWidth={1.5} aria-hidden />
+      ) : (
+        <Receipt size={18} color="var(--es-olive)" aria-hidden />
+      )}{" "}
+      หมายเลขคำขอ {requestNo}
+    </h2>
+  );
+}
+
 export function RequestItemsCard({
   requestNo,
   rows,
@@ -44,20 +60,13 @@ export function RequestItemsCard({
   cardClassName?: string;
   tableClassName?: string;
   qtyAlign?: "center" | "right";
-  iconVariant?: "receipt" | "scroll";
+  iconVariant?: EServiceModule["requestIcon"];
   formCode?: string;
 }) {
   const colSpan = withPrice ? 3 : 2;
   return (
     <section className={`${shell.card}${cardClassName ? ` ${cardClassName}` : ""}`}>
-      <h2 className={`${shell.cardTitle} ThaiFont`}>
-        {iconVariant === "scroll" ? (
-          <ScrollText size={24} color="var(--es-olive)" strokeWidth={1.5} aria-hidden />
-        ) : (
-          <Receipt size={18} color="var(--es-olive)" aria-hidden />
-        )}{" "}
-        หมายเลขคำขอ {requestNo}
-      </h2>
+      <RequestNumberHeading requestNo={requestNo} iconVariant={iconVariant} />
       <div className={shell.tableWrap} style={{ marginTop: "0.75rem" }}>
         <table className={`${shell.table}${tableClassName ? ` ${tableClassName}` : ""}`}>
           <thead>

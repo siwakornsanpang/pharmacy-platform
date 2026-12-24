@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { usePathname } from "next/navigation";
 import { FaFacebookF, FaYoutube, FaTiktok, FaGlobe, FaMapMarkerAlt, FaPhoneAlt } from "react-icons/fa";
 import { SiLine } from "react-icons/si";
 import { MdEmail } from "react-icons/md";
@@ -8,8 +9,13 @@ import styles from "@/components/ui/Footer.module.css";
 import Container from "@/components/ui/Container";
 
 export default function Footer() {
+    const pathname = usePathname();
     const currentYear = new Date().getFullYear();
     const [extensionsOpen, setExtensionsOpen] = useState(false);
+
+    if (pathname === "/login" || pathname === "/register" || pathname === "/forgot-password") {
+        return null;
+    }
 
     return (
         <footer className={styles.footer}>

@@ -25,7 +25,7 @@ import { courseRequestLabel, getCourseFlow } from "../courseFlows";
 import { AddressEditModal, ToastBanner } from "../modals";
 import styles from "../EServiceShell.module.css";
 import summary from "./RequestSummary.module.css";
-import { getSap23DeliveryAddress } from "./sap-23/sap23DeliveryAddress";
+import { getDeliveryAddress } from "../deliveryAddress";
 
 // approved/denied = ผลพิจารณาของคำขอที่ต้องอนุญาต เช่น สภ.78 (Figma 396:26385 / 395:26010)
 type DetailState = "preparing" | "edit-saved" | "edit-cancel" | "rejected" | "refund" | "approved" | "denied";
@@ -51,19 +51,19 @@ export default function DetailPage({
   const isSap19 = module.slug === "sap-19";
   const isSap21 = module.slug === "sap-21";
   const isSap22 = module.slug === "sap-22";
-  const isSap23 = module.slug === "sap-23";
+  const { documentDelivery } = module;
   const isSap28 = module.slug === "sap-28";
   const isSap78 = module.slug === "sap-78";
   const isSap12 = module.slug === "sap-12";
-  const mobileHistory = isSap12 || isSap19 || isSap21 || isSap23 || isSap28 || isSap78;
+  const mobileHistory = isSap12 || isSap19 || isSap21 || documentDelivery || isSap28 || isSap78;
   const inlineHistory = module.slug === "pharmacist-id-card" || mobileHistory;
   const historyHref = eServiceHref(module.slug, "history", { replacement, pickup });
   const [state, setState] = useState<DetailState>(initialState);
   const [editing, setEditing] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [submissionNotice, setSubmissionNotice] = useState(showSubmissionNotice);
-  const selectedShippingAddress = isSap23 ? getSap23DeliveryAddress() : undefined;
-  const savedAddress = isSap23 ? selectedShippingAddress ?? MOCK_SAVED_ADDRESSES[0] : undefined;
+  const selectedShippingAddress = documentDelivery ? getDeliveryAddress(module.slug) : undefined;
+  const savedAddress = documentDelivery ? selectedShippingAddress ?? MOCK_SAVED_ADDRESSES[0] : undefined;
   const [editedAddress, setEditedAddress] = useState<{ name: string; phone: string; address: string }>();
   const [addressName, setAddressName] = useState(pickup ? COUNCIL_ADDRESS.title : savedAddress?.name ?? USER_ADDRESS.name);
   const [addressPhone, setAddressPhone] = useState(pickup ? COUNCIL_ADDRESS.phone : savedAddress?.phone ?? USER_ADDRESS.phone);
@@ -121,7 +121,7 @@ export default function DetailPage({
     ) : (
       <ProcessingStatusBanner
         label={isSap78 ? "อยู่ระหว่างดำเนินการ" : "กำลังดำเนินการ"}
-        plain={isSap12 || isSap19 || isSap23 || isSap28 || isSap78}
+        plain={isSap12 || isSap19 || documentDelivery || isSap28 || isSap78}
       />
     );
 
@@ -155,7 +155,7 @@ export default function DetailPage({
           },
         ]}
       >
-        {submissionNotice && <div className={isSap12 || isSap19 || isSap21 || isSap22 || isSap23 || isSap28 || isSap78 ? undefined : styles.sap12MobileOnly}>
+        {submissionNotice && <div className={isSap12 || isSap19 || isSap21 || isSap22 || documentDelivery || isSap28 || isSap78 ? undefined : styles.sap12MobileOnly}>
           <ToastBanner mobileFlow message="ยื่นคำขอสำเร็จ" detail="รอดำเนินการภายใน 2-3 วัน" onDone={() => setSubmissionNotice(false)} />
         </div>}
         {statusBanner}
@@ -204,9 +204,10 @@ export default function DetailPage({
 
         <RequestItemsCard
           requestNo={requestNo}
-          formCode={isSap23 ? module.formCode : undefined}
-          tableClassName={isSap19 || isSap21 || isSap23 || isSap28 || isSap78 ? summary.orderTable : undefined}
-          qtyAlign={isSap19 || isSap21 || isSap23 || isSap28 || isSap78 ? "right" : "center"}
+          iconVariant={module.requestIcon}
+          formCode={documentDelivery ? module.formCode : undefined}
+          tableClassName={isSap19 || isSap21 || documentDelivery || isSap28 || isSap78 ? summary.orderTable : undefined}
+          qtyAlign={isSap19 || isSap21 || documentDelivery || isSap28 || isSap78 ? "right" : "center"}
           rows={displayedItems.map((item, index) => ({
             item,
             qty: isSap28 && index === 0 ? null : 1,

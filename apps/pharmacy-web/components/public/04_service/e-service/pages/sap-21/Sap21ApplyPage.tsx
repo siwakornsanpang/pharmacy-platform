@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import EServiceShell from "../../EServiceShell";
 import FileUploadField, { UploadGrid, UploadSingle } from "../../FileUploadField";
-import MemberProfileFields from "../../MemberProfileFields";
+import { MemberProfileCard } from "../../MemberProfileFields";
 import PhotoCropEditor from "../../PhotoCropEditor";
 import RequestDialog from "../../RequestDialog";
 import { type EServiceModule } from "../../eServiceConfig";
@@ -131,10 +131,7 @@ export default function Sap21ApplyPage({ module }: { module: EServiceModule }) {
         </RequestDialog>
       )}
       <div className={styles.form}>
-        <section className={styles.panel}>
-          <h2>ข้อมูลส่วนตัว</h2>
-          <MemberProfileFields className={styles.profile} />
-        </section>
+        <MemberProfileCard />
 
         <section className={styles.panel}>
           <h2 id="sap21-name">ชื่อบนใบแทนใบอนุญาตเป็นผู้ประกอบวิชาชีพเภสัชกรรม</h2>

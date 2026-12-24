@@ -42,26 +42,26 @@ function isLinkActive(pathname: string, href: string) {
 
 export default function MemberNavbar({ compact = false, mobileService }: { compact?: boolean; mobileService?: string }) {
     const pathname = usePathname();
-    const { userName, userId, logout } = useAuth();
+    const { isLicensed, userName, userId, logout } = useAuth();
     const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+    const mobileMenu = useRef<HTMLDetailsElement>(null);
+    const serviceHref = (href: string) => !isLicensed && href === "/service/e-service/sap-33/history"
+        ? "/service/e-service/sap-12/history" : href;
     const dropdownRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
-        setOpenDropdown(null);
-    }, [pathname]);
-
-    useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
+            if (mobileMenu.current && !mobileMenu.current.contains(event.target as Node)) mobileMenu.current.open = false;
             if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
                 setOpenDropdown(null);
             }
         };
-        document.addEventListener("mousedown", handleClickOutside);
-        return () => document.removeEventListener("mousedown", handleClickOutside);
+        document.addEventListener("pointerdown", handleClickOutside);
+        return () => document.removeEventListener("pointerdown", handleClickOutside);
     }, []);
 
     return (
-        <nav data-service={mobileService} className={`${styles.navbar} ${mobileService ? styles.sap12 : ""} ThaiFont`}>
+        <nav data-service={mobileService} data-full={!compact || undefined} className={`${styles.navbar} ${mobileService ? styles.sap12 : ""} ThaiFont`}>
             <div className={styles.topBanner}>
                 <div className={styles.brandArea}>
                     <Image
@@ -103,7 +103,7 @@ export default function MemberNavbar({ compact = false, mobileService }: { compa
                         <div className={styles.userInfo}>
                             <div className={styles.userDetails}>
                                 <span className={styles.userGreeting}>สวัสดี {userName}</span>
-                                <span className={styles.userID}>{userId}</span>
+                                {userId ? <span className={styles.userID}>{userId}</span> : null}
                             </div>
                             <div className={styles.avatarWrapper}>
                                 <Image
@@ -123,6 +123,28 @@ export default function MemberNavbar({ compact = false, mobileService }: { compa
                         </button>
                     </div>
                 </div>
+                {!compact && <details ref={mobileMenu} className={styles.memberMenu}
+                    onKeyDown={e => {
+                        if (e.key === "Escape") {
+                            e.currentTarget.open = false;
+                            e.currentTarget.querySelector("summary")?.focus();
+                        }
+                    }}>
+                    <summary aria-label="เมนูสมาชิก">
+                        <Image unoptimized src="/images/public/service/sap12-mobile-menu.svg" width={24} height={24} alt="" />
+                        เมนู
+                    </summary>
+                    <div onClick={() => { if (mobileMenu.current) mobileMenu.current.open = false; }}>
+                        {memberLinks.flatMap(link => link.children ?? [link]).map(item => {
+                            const href = serviceHref(item.href);
+                            const current = href === "/service" ? pathname === href : isLinkActive(pathname, href);
+                            return <Link key={href} href={href} aria-current={current ? "page" : undefined}>
+                                {href === "/service" ? "E-Service · ยื่นคำขอ" : item.name}
+                            </Link>;
+                        })}
+                        <button type="button" onClick={logout}>ออกจากระบบ</button>
+                    </div>
+                </details>}
                 {mobileService && <div className={styles.sap12Controls}>
                     <Image src="/images/public/service/sap12-nav-avatar.png" width={36} height={36} alt="" className={styles.sap12Avatar} />
                     <details key={pathname} className={styles.sap12Menu}>
@@ -173,15 +195,16 @@ export default function MemberNavbar({ compact = false, mobileService }: { compa
                                     {isOpen && (
                                         <div className={styles.dropdownMenu} role="menu">
                                             {link.children.map((child) => {
+                                                const childHref = serviceHref(child.href);
                                                 const childActive =
-                                                    child.href === "/service"
+                                                    childHref === "/service"
                                                         ? pathname === "/service"
-                                                        : pathname === child.href ||
-                                                          pathname.startsWith(`${child.href}/`);
+                                                        : pathname === childHref ||
+                                                          pathname.startsWith(`${childHref}/`);
                                                 return (
                                                     <Link
                                                         key={child.href}
-                                                        href={child.href}
+                                                        href={childHref}
                                                         role="menuitem"
                                                         className={`${styles.dropdownItem} ${childActive ? styles.dropdownItemActive : ""} ThaiFont`}
                                                         onClick={() => setOpenDropdown(null)}

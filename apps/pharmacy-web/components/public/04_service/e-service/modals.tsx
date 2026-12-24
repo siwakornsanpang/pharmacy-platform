@@ -18,12 +18,7 @@ import {
 } from "./mockData";
 import styles from "./EServiceShell.module.css";
 
-const PROVINCE_OPTIONS = [
-  "นครราชสีมา",
-  "กรุงเทพมหานคร",
-  "นนทบุรี",
-  "ปทุมธานี",
-];
+import { AddressLocationFields } from "./AddressFields";
 
 function AddressFields({
   form,
@@ -87,61 +82,11 @@ function AddressFields({
           onChange={(e) => onChange("road", e.target.value)}
         />
       </div>
-      <div className={styles.field}>
-        <label className="ThaiFont">
-          ตำบล/แขวง <span className={styles.requiredStar}>*</span>
-        </label>
-        <input
-          className="ThaiFont"
-          required
-          placeholder={receipt ? "ปากช่อง" : "ตำบลหรือแขวง"}
-          value={form.subdistrict}
-          onChange={(e) => onChange("subdistrict", e.target.value)}
-        />
-      </div>
-      <div className={styles.field}>
-        <label className="ThaiFont">
-          อำเภอ/เขต <span className={styles.requiredStar}>*</span>
-        </label>
-        <input
-          className="ThaiFont"
-          required
-          placeholder={receipt ? "ปากช่อง" : "อำเภอหรือเขต"}
-          value={form.district}
-          onChange={(e) => onChange("district", e.target.value)}
-        />
-      </div>
-      <div className={styles.field}>
-        <label className="ThaiFont">
-          จังหวัด <span className={styles.requiredStar}>*</span>
-        </label>
-        <select
-          className="ThaiFont"
-          required
-          value={form.province}
-          onChange={(e) => onChange("province", e.target.value)}
-        >
-          <option value="" disabled>เลือกจังหวัด</option>
-          {form.province && !PROVINCE_OPTIONS.includes(form.province) && (
-            <option value={form.province}>{form.province}</option>
-          )}
-          {PROVINCE_OPTIONS.map((p) => (
-            <option key={p}>{p}</option>
-          ))}
-        </select>
-      </div>
-      <div className={styles.field}>
-        <label className="ThaiFont">
-          รหัสไปรษณีย์ <span className={styles.requiredStar}>*</span>
-        </label>
-        <input
-          className="ThaiFont"
-          required
-          placeholder={receipt ? "30130" : "รหัสไปรษณีย์"}
-          value={form.zip}
-          onChange={(e) => onChange("zip", e.target.value)}
-        />
-      </div>
+      <AddressLocationFields
+        value={{ ...form, postalCode: form.zip }}
+        receipt={receipt}
+        onChange={(key, next) => onChange(key === "postalCode" ? "zip" : key, next)}
+      />
     </>
   );
 }

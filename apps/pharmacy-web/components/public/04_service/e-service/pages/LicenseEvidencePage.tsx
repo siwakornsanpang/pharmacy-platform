@@ -4,16 +4,28 @@ import Image from "next/image";
 import { Fragment, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Download } from "lucide-react";
-import PhotoCropEditor from "../../PhotoCropEditor";
-import RequestDialog from "../../RequestDialog";
-import EServiceShell from "../../EServiceShell";
-import FileUploadField, { UploadGrid, UploadSingle } from "../../FileUploadField";
-import type { EServiceModule } from "../../eServiceConfig";
-import styles from "./Sap12.module.css";
+import PhotoCropEditor from "../PhotoCropEditor";
+import RequestDialog from "../RequestDialog";
+import EServiceShell from "../EServiceShell";
+import FileUploadField, { UploadGrid, UploadSingle } from "../FileUploadField";
+import { MemberProfileCard } from "../MemberProfileFields";
+import { eServiceHref, type EServiceModule } from "../eServiceConfig";
+import styles from "./sap-12/Sap12.module.css";
+import shared from "./Sap22ApplyPage.module.css";
 
-const documents = [
+const identityDocuments = [
   { id: "identity", label: "สำเนาบัตรประจำตัวประชาชน", required: true },
   { id: "house", label: "สำเนาทะเบียนบ้าน", required: true },
+];
+
+const renewalDocuments = [
+  ...identityDocuments,
+  { id: "license", label: "ไฟล์ใบอนุญาตฯ ฉบับที่จะหมดอายุ", required: true },
+  { id: "education", label: "ไฟล์ใบรายงานผลการศึกษาต่อเนื่อง", required: true },
+];
+
+const registrationDocuments = [
+  ...identityDocuments,
   { id: "degree", label: "หนังสือรับรองการสำเร็จการศึกษา หรือสำเนาปริญญาบัตร", required: false },
   { id: "medical", label: "ใบรับรองแพทย์ตามแบบฟอร์มที่สภากำหนด", required: false },
   { id: "other", label: "เอกสารอื่น ๆ (ถ้ามี)", required: false },
@@ -29,11 +41,13 @@ const photoRules = [
 ];
 
 // Files stay in this tab's memory for the demo flow.
-let evidenceDraft: Record<string, File> = {};
+const evidenceDrafts = new Map<string, Record<string, File>>();
 
 export default function LicenseEvidencePage({ module }: { module: EServiceModule }) {
   const router = useRouter();
-  const [files, setFiles] = useState(() => evidenceDraft);
+  const renewal = module.slug === "sap-17-1";
+  const documents = renewal ? renewalDocuments : registrationDocuments;
+  const [files, setFiles] = useState<Record<string, File>>(() => evidenceDrafts.get(module.slug) ?? {});
   const [message, setMessage] = useState("");
   const [pendingPhoto, setPendingPhoto] = useState<File | null>(null);
   const photo = files.photo;
@@ -41,7 +55,7 @@ export default function LicenseEvidencePage({ module }: { module: EServiceModule
   function chooseFile(id: string, file?: File) {
     if (!file) return;
     const validType = id === "photo" ? /\.(jpe?g|png)$/i.test(file.name) : /\.pdf$/i.test(file.name);
-    if (!validType || file.size > 10 * 1024 * 1024) {
+    if (!validType || !file.size || file.size > 10 * 1024 * 1024) {
       setMessage(id === "photo" ? "กรุณาเลือกรูป JPG หรือ PNG ขนาดไม่เกิน 10 MB" : "กรุณาเลือกไฟล์ PDF ขนาดไม่เกิน 10 MB");
       return;
     }
@@ -57,12 +71,13 @@ export default function LicenseEvidencePage({ module }: { module: EServiceModule
   }
 
   function next() {
-    if (!photo || documents.some(({ id, required }) => required && !files[id])) {
-      setMessage("กรุณาแนบรูปถ่าย สำเนาบัตรประจำตัวประชาชน และสำเนาทะเบียนบ้าน");
+    const missing = !photo ? "รูปถ่าย" : documents.find(({ id, required }) => required && !files[id])?.label;
+    if (missing) {
+      setMessage(renewal ? `กรุณาแนบ${missing}` : "กรุณาแนบรูปถ่าย สำเนาบัตรประจำตัวประชาชน และสำเนาทะเบียนบ้าน");
       return;
     }
-    evidenceDraft = files;
-    router.push("/service/e-service/sap-12/payment");
+    evidenceDrafts.set(module.slug, files);
+    router.push(eServiceHref(module.slug, "payment"));
   }
 
   function upload(id: string, label: string, required = false, extra?: ReactNode) {
@@ -82,10 +97,10 @@ export default function LicenseEvidencePage({ module }: { module: EServiceModule
   }
 
   return (
-    <EServiceShell module={module} activeStep="evidence" requestNo={module.requestNo} footerMeta={{ title: module.title }}
+    <EServiceShell module={module} activeStep={renewal ? "apply" : "evidence"} requestNo={module.requestNo} footerMeta={{ title: module.title }}
       footerActions={[
         { label: "บันทึกแบบร่าง", variant: "outline", onClick: () => {
-          evidenceDraft = files;
+          evidenceDrafts.set(module.slug, files);
           setMessage("เก็บแบบร่างไว้ระหว่างที่เปิดแท็บนี้");
         } },
         { label: "ต่อไป", variant: "primary", onClick: next },
@@ -93,11 +108,12 @@ export default function LicenseEvidencePage({ module }: { module: EServiceModule
       {pendingPhoto && <RequestDialog title="รูปภาพบนบัตรประจำตัว" onClose={() => setPendingPhoto(null)}>
         <h2>รูปภาพบนบัตรประจำตัว</h2>
         <PhotoCropEditor initialFile={pendingPhoto} onSave={(cropped) => {
-        setFiles((current) => ({ ...current, photo: cropped }));
-        setPendingPhoto(null);
-      }} />
+          setFiles((current) => ({ ...current, photo: cropped }));
+          setPendingPhoto(null);
+        }} />
       </RequestDialog>}
       <div className={styles.form}>
+        {renewal && <MemberProfileCard />}
         <section className={styles.panel}>
           <h2>แนบรูปถ่าย</h2>
           <div className={styles.photoGuidance}>
@@ -117,7 +133,7 @@ export default function LicenseEvidencePage({ module }: { module: EServiceModule
             </a>)}</Fragment>
           ))}</UploadGrid>
         </section>
-        {message && <p role="alert">{message}</p>}
+        {message && <p role="alert" className={shared.notice}>{message}</p>}
       </div>
     </EServiceShell>
   );

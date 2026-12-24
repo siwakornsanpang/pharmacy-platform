@@ -14,11 +14,13 @@ type Props = {
   breadcrumbs?: { label: string; href?: string }[];
   showStepper?: boolean;
   showTitle?: boolean;
+  titleMeta?: React.ReactNode;
   footerMeta?: EServiceActionBarProps["meta"];
   footerActions?: EServiceActionBarProps["actions"];
   replacement?: boolean;
   pickup?: boolean;
   mobileFooterOnly?: boolean;
+  mobileBackHref?: string;
   children: React.ReactNode;
 };
 
@@ -29,17 +31,19 @@ export default function EServiceShell({
   breadcrumbs,
   showStepper = true,
   showTitle = true,
+  titleMeta,
   footerMeta,
   footerActions,
   replacement = false,
   pickup = false,
   mobileFooterOnly = false,
+  mobileBackHref,
   children,
 }: Props) {
   const crumbs = breadcrumbs ?? [
     { label: "หน้าแรก", href: "/home" },
     { label: "งานบริการ", href: "/service" },
-    { label: module.slug === "sap-12" ? module.title : module.shortTitle },
+    { label: module.slug === "sap-12" || module.slug === "sap-17-1" ? module.title : module.shortTitle },
   ];
   const compact = module.compactMobile;
   const showFormCode = module.title.startsWith(module.formCode + " ");
@@ -64,7 +68,7 @@ export default function EServiceShell({
       data-step={activeStep}
       data-compact-flow={compact || undefined}
     >
-      {compact && <Link href={backHref} className={styles.mobileBack}>
+      {compact && <Link href={mobileBackHref ?? backHref} className={styles.mobileBack}>
         <Image unoptimized src="/images/public/service/sap12-mobile-back.svg" width={24} height={24} alt="" />
         กลับ
       </Link>}
@@ -87,6 +91,7 @@ export default function EServiceShell({
             {showFormCode && <span className={styles.formCode}>{module.formCode} </span>}
             {showFormCode ? module.title.slice(module.formCode.length + 1) : module.title}
           </h1>
+          {titleMeta}
           {requestNo && (
             <div className={`${styles.requestNo} ThaiFont`}>
               หมายเลขคำขอ {requestNo}

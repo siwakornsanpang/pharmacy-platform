@@ -5,6 +5,7 @@ import { shouldReloadForStaleSession } from "@/lib/conference/session-recovery";
 
 interface AuthContextType {
   isLoggedIn: boolean;
+  isLicensed: boolean;
   userName: string;
   userId: string;
   authReady: boolean;
@@ -14,6 +15,7 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType>({
   isLoggedIn: false,
+  isLicensed: false,
   userName: "",
   userId: "",
   authReady: false,
@@ -81,7 +83,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ isLoggedIn: Boolean(user), userName: user?.displayName ?? "", userId: user?.pharmacistLicense ?? "", authReady, refresh, logout }}>
+    <AuthContext.Provider value={{ isLoggedIn: Boolean(user), isLicensed: Boolean(user?.pharmacistLicense?.trim()), userName: user?.displayName ?? "", userId: user?.pharmacistLicense ?? "", authReady, refresh, logout }}>
       {children}
     </AuthContext.Provider>
   );

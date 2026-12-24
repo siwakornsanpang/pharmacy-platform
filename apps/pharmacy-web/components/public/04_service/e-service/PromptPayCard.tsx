@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { CheckCircle2, Hourglass, QrCode } from "lucide-react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Clock3, CheckCircle2, Hourglass, QrCode } from "lucide-react";
 import styles from "./EServiceShell.module.css";
 
 export type PromptPayPhase = "form" | "qr" | "checking" | "success";
@@ -72,9 +72,7 @@ export function PromptPayFlowModals({ phase }: { phase: PromptPayPhase }) {
         <div className={styles.modal}>
           <CheckCircle2 size={52} color="var(--es-success)" />
           <h2 className={`${styles.modalTitle} ThaiFont`}>ชำระเงินเรียบร้อย</h2>
-          <p className={`${styles.modalDesc} ThaiFont`}>
-            ระบบจะนำท่านเข้าสู่หน้าสถานะโดยอัตโนมัติ
-          </p>
+          <p className={`${styles.modalDesc} ThaiFont`}>ระบบจะนำท่านเข้าสู่หน้าสถานะโดยอัตโนมัติ</p>
         </div>
       </div>
     );
@@ -82,16 +80,36 @@ export function PromptPayFlowModals({ phase }: { phase: PromptPayPhase }) {
   return null;
 }
 
-export default function PromptPayCard({ seconds }: { seconds: number }) {
+export default function PromptPayCard({
+  seconds,
+  amount,
+  children,
+  className,
+  label,
+}: {
+  seconds: number;
+  amount?: ReactNode;
+  children?: ReactNode;
+  className?: string;
+  label?: string;
+}) {
   return (
-    <section className={styles.promptPayCard}>
+    <section data-compact={amount ? "" : undefined} aria-label={label} className={[styles.promptPayCard, className].filter(Boolean).join(" ")}>
       <div className={`${styles.promptPayHead} ThaiFont`}>
         <span className={styles.promptPayHeadMark}>P</span>
-        Promptpay
+        {amount ? "PromptPay" : "Promptpay"}
+        {amount && (
+          <span role="timer">
+            <Clock3 size={17} aria-hidden />
+            เหลือเวลา <strong>{formatMmSs(seconds)}</strong>
+          </span>
+        )}
       </div>
-      <p className={`${styles.payCountdown} ThaiFont`}>
-        กรุณาชำระภายใน <strong>{formatMmSs(seconds)}</strong>
-      </p>
+      {amount ?? (
+        <p className={`${styles.payCountdown} ThaiFont`}>
+          กรุณาชำระภายใน <strong>{formatMmSs(seconds)}</strong>
+        </p>
+      )}
       <div className={styles.promptPayBody}>
         <div className={styles.thaiQrBanner}>Thai QR Payment</div>
         <div className={styles.promptPayLogoRow}>
@@ -102,6 +120,7 @@ export default function PromptPayCard({ seconds }: { seconds: number }) {
         </div>
         <p className={`${styles.qrOrgName} ThaiFont`}>สภาเภสัชกรรม</p>
       </div>
+      {children}
     </section>
   );
 }

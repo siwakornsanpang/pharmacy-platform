@@ -9,9 +9,20 @@ export function middleware(request: NextRequest) {
   const isLoggedIn = Boolean(request.cookies.get(PHARMACY_SESSION_COOKIE)?.value);
 
   // Match both the public URL and the underlying App Router path.
-  if (/^\/(?:service|04_service)\/e-service(?:\/|$)/.test(pathname)) {
+  const isPublicEService = /^\/(?:service|04_service)\/e-service\/request-password(?:\/|$)/.test(pathname);
+  if (/^\/(?:service|04_service)\/e-service(?:\/|$)/.test(pathname) && !isPublicEService) {
     const session = isLoggedIn ? readPharmacySession(request) : null;
     if (session?.status === 'valid') {
+      const hasLicense = Boolean(session.identity.pharmacistLicense.trim());
+      const isAllowedForUnlicensed =
+        /^\/(?:service|04_service)\/e-service\/?$/.test(pathname) ||
+        /^\/(?:service|04_service)\/e-service\/sap-12(?:\/|$)/.test(pathname);
+      if (!hasLicense && !isAllowedForUnlicensed) {
+        const serviceHome = new URL('/service', request.url);
+        const blocked = NextResponse.redirect(serviceHome);
+        blocked.headers.set('Cache-Control', 'private, no-store');
+        return blocked;
+      }
       const response = NextResponse.next();
       response.headers.set('Cache-Control', 'private, no-store');
       return response;

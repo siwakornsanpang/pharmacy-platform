@@ -14,7 +14,7 @@ type Action = {
 };
 
 export type EServiceActionBarProps = {
-  meta?: { title: string; subtitle?: string };
+  meta?: { live?: boolean; title: string; subtitle?: string };
   actions?: Action[];
   mobileOnly?: boolean;
 };
@@ -23,7 +23,7 @@ export default function EServiceActionBar({ meta, actions, mobileOnly }: EServic
   return (
     <div role="group" aria-label="การดำเนินการคำขอ" className={styles.bar} data-mobile-only={mobileOnly || undefined}>
       <div className={styles.inner}>
-        {meta && <div className={styles.meta}>
+        {meta && <div className={styles.meta} aria-live={meta.live ? "polite" : undefined}>
           <strong title={meta.title}>{meta.title}</strong>
           {meta.subtitle && <span>{meta.subtitle}</span>}
         </div>}

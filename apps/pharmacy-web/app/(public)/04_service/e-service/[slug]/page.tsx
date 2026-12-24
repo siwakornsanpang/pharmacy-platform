@@ -30,14 +30,14 @@ function FlowRow({ title, nodes }: { title: string; nodes: Node[] }) {
 
 export default async function EServiceModulePage({ params }: Props) {
   const { slug } = await params;
-  const module = getEServiceModule(slug);
-  if (!module) notFound();
+  const service = getEServiceModule(slug);
+  if (!service) notFound();
 
   // สภ.33 / สภ.22 เข้าหน้ายื่นคำขอเลย ไม่ผ่าน hub เลือกหน้า
   if (slug === "pharmacist-id-card" || slug === "sap-12" || slug === "sap-33" || slug === "sap-79" || slug === "sap-28" || slug === "sap-46" || slug === "sap-29") {
     redirect(`/service/e-service/${slug}/apply`);
   }
-  if (slug === "sap-22" || slug === "sap-21" || slug === "sap-23" || slug === "sap-78") {
+  if (slug === "sap-17-1" || slug === "sap-22" || slug === "sap-21" || slug === "sap-23" || slug === "sap-78" || slug === "request-password") {
     redirect(`/service/e-service/${slug}/apply`);
   }
 
@@ -51,12 +51,12 @@ export default async function EServiceModulePage({ params }: Props) {
 
   return (
     <EServiceShell
-      module={module}
+      module={service}
       showStepper={false}
       breadcrumbs={[
         { label: "หน้าแรก", href: "/home" },
         { label: "งานบริการ", href: "/service" },
-        { label: module.formCode },
+        { label: service.formCode },
       ]}
     >
       <FlowRow title="เส้นทางบริการ" nodes={mainFlow} />

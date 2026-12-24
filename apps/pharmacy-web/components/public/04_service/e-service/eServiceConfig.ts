@@ -37,6 +37,8 @@ export type EServiceModule = {
   requestNo: string;
   steps: EServiceStep[];
   compactMobile?: boolean;
+  documentDelivery?: boolean;
+  requestIcon?: "scroll" | "receipt";
 };
 
 function wizardSteps(slug: string): EServiceStep[] {
@@ -111,6 +113,23 @@ export const E_SERVICE_MODULES: EServiceModule[] = [
       { id: "detail", code: "04", label: "ดำเนินการ", hrefSuffix: "/service/e-service/sap-12/detail", kind: "main" },
       { id: "delivery", code: "05", label: "จัดส่งเอกสาร", hrefSuffix: "/service/e-service/sap-12/delivery", kind: "main" },
       { id: "history", code: "S6", label: "ประวัติการยื่นคำขอ", hrefSuffix: "/service/e-service/sap-12/history", kind: "standalone" },
+    ],
+  },
+  {
+    slug: "sap-17-1",
+    compactMobile: true,
+    documentDelivery: true,
+    requestIcon: "scroll",
+    formCode: "สภ.17/1",
+    title: "สภ.17/1 คำขอต่ออายุใบอนุญาตเป็นผู้ประกอบวิชาชีพเภสัชกรรม",
+    shortTitle: "สภ.17/1 คำขอต่ออายุใบอนุญาตฯ",
+    description: "ต่ออายุใบอนุญาตเป็นผู้ประกอบวิชาชีพเภสัชกรรม",
+    serviceApiNames: ["ต่อใบอนุญาต", "คำขอต่ออายุใบอนุญาต", "สภ.17/1"],
+    feeLabel: "ค่าบริการ 500 บาท",
+    requestNo: "2569/002",
+    steps: [
+      ...wizardSteps("sap-17-1"),
+      { id: "history", kind: "standalone", code: "S5", label: "ประวัติการยื่นคำขอ", hrefSuffix: "/service/e-service/sap-17-1/history" },
     ],
   },
   {
@@ -267,6 +286,7 @@ export const E_SERVICE_MODULES: EServiceModule[] = [
   },
   {
     slug: "sap-23",
+    documentDelivery: true,
     compactMobile: true,
     formCode: "สภ.23",
     title: "สภ.23 คำขอใบแปลใบอนุญาตผู้ประกอบวิชาชีพเภสัชกรรม",
@@ -335,10 +355,37 @@ export const E_SERVICE_MODULES: EServiceModule[] = [
       { id: "history", code: "S5", label: "ประวัติการยื่นคำขอ", hrefSuffix: "/service/e-service/sap-79/history", kind: "standalone" },
     ],
   },
+  {
+    slug: "request-password",
+    compactMobile: true,
+    formCode: "ขอรับรหัสผ่านใหม่",
+    title: "ขอรับรหัสผ่านใหม่",
+    shortTitle: "ขอรับรหัสผ่านใหม่",
+    description: "ยื่นคำขอรับรหัสผ่านใหม่กรณีไม่สามารถเข้าถึงอีเมลเดิมได้",
+    serviceApiNames: ["คำขอรหัสผ่าน", "ขอรับรหัสผ่านใหม่"],
+    feeLabel: "",
+    requestNo: "",
+    steps: [
+      {
+        id: "apply",
+        kind: "standalone",
+        code: "01",
+        label: "ขอรับรหัสผ่านใหม่",
+        hrefSuffix: "/service/e-service/request-password/apply",
+      },
+    ],
+  },
 ];
 
 export function getEServiceModule(slug: string): EServiceModule | undefined {
   return E_SERVICE_MODULES.find((m) => m.slug === slug);
+}
+
+/** Unlicensed new graduates can only access สภ.12/17 registration and public password request. */
+export function isServiceAllowedForUnlicensed(hrefOrSlug: string | null | undefined): boolean {
+  if (!hrefOrSlug) return false;
+  return /^(?:sap-12|request-password)$/.test(hrefOrSlug)
+    || /^\/(?:service|04_service)\/e-service\/(?:sap-12|request-password)(?:\/|$|\?)/.test(hrefOrSlug);
 }
 
 export function eServiceHref(
@@ -376,7 +423,7 @@ export function resolveEServiceHref(
       )
     ) {
       // เข้า flow จริงทันที ไม่ผ่านหน้า hub เลือกหน้าจอ
-      if (mod.slug === "sap-33" || mod.slug === "sap-29") {
+      if (mod.slug === "sap-17-1" || mod.slug === "sap-33" || mod.slug === "sap-29" || mod.slug === "request-password") {
         return `/service/e-service/${mod.slug}/apply`;
       }
       if (mod.slug === "sap-78" || mod.slug === "sap-19" || mod.slug === "sap-70-1" || mod.slug === "sap-21" || mod.slug === "sap-22" || mod.slug === "sap-79" || mod.slug === "sap-28" || mod.slug === "sap-46") {

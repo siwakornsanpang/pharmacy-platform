@@ -1,0 +1,550 @@
+.wrapper {
+  min-height: 100vh;
+  width: 100%;
+  background: #fcfcfc url("/images/public/auth/auth-bg.png") center / cover no-repeat;
+  padding: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+.card {
+  width: 100%;
+  max-width: 1100px;
+  min-height: 680px;
+  border-radius: 32px;
+  overflow: hidden;
+  display: flex;
+  background: #ffffff;
+  filter: drop-shadow(0px 4px 25px #d9d9d9);
+}
+
+.leftColumn {
+  flex: 0 0 502px;
+  position: relative;
+  background-color: #f2f1e4;
+}
+
+.leftImage {
+  object-fit: cover;
+  object-position: 62% center;
+}
+
+.rightColumn {
+  flex: 1;
+  min-width: 0;
+  background: #ffffff;
+  padding: 36px 56px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-items: center;
+}
+
+.rightInner {
+  margin: auto 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+.backBtn {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  font-size: 18px;
+  font-weight: 500;
+  color: #000000;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.backBtn:hover {
+  color: #686805;
+}
+
+.crestLogo {
+  display: block;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.contentBody {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.headingBlock {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: center;
+}
+
+.title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #000000;
+}
+
+.subtitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: #000000;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+}
+
+.fieldGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.label {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #000000;
+}
+
+.required {
+  color: #ed1313;
+  margin-left: 2px;
+}
+
+.input {
+  width: 100%;
+  font-size: 18px;
+  line-height: 1.4;
+  padding: 10px 12px;
+  border: 1px solid #afb1b6;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #000000;
+  box-sizing: border-box;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.input::placeholder {
+  color: #abb7c2;
+}
+
+.input:focus {
+  outline: none;
+  border-color: #686805;
+  box-shadow: 0 0 0 3px rgba(104, 104, 5, 0.12);
+}
+
+.inputError {
+  border-color: #ed1313;
+}
+
+.inputError:focus {
+  border-color: #ed1313;
+  box-shadow: 0 0 0 3px rgba(237, 19, 19, 0.12);
+}
+
+.errorText {
+  margin: 0;
+  color: #ed1313;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.selectWrap {
+  position: relative;
+  width: 100%;
+}
+
+.select {
+  width: 100%;
+  font-size: 18px;
+  line-height: 1.4;
+  padding: 10px 38px 10px 12px;
+  border: 1px solid #afb1b6;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #000000;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+
+.select:focus {
+  outline: none;
+  border-color: #686805;
+  box-shadow: 0 0 0 3px rgba(104, 104, 5, 0.12);
+}
+
+.select::picker-icon {
+  display: none;
+}
+
+.selectIcon {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #6b7280;
+  pointer-events: none;
+}
+
+.passwordWrap {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+}
+
+.passwordWrap .input {
+  padding-right: 44px;
+}
+
+.eyeBtn {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: none;
+  padding: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #6b7280;
+  cursor: pointer;
+}
+
+.eyeBtn:hover {
+  color: #000000;
+}
+
+.primaryBtn {
+  width: 100%;
+  height: 56px;
+  border: none;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #c2be74 0%, #686805 100%);
+  color: #ffffff;
+  font-size: 20px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.15s ease;
+}
+
+.primaryBtn:hover:not(:disabled) {
+  opacity: 0.94;
+}
+
+.primaryBtn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.footerArea {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 4px;
+}
+
+.footerLinks {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.footerLink {
+  color: #686805;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.footerLink:hover {
+  text-decoration: underline;
+}
+
+.footerLinkRight {
+  margin-left: auto;
+}
+
+.footerLinkCenter {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.inlineActionLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #686805;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.inlineActionLink:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.mockHint {
+  align-self: center;
+  background: #f2f1e4;
+  color: #686805;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 6px 12px;
+  border-radius: 999px;
+  text-align: center;
+}
+
+/* OTP Step */
+.otpBlock {
+  width: 100%;
+  max-width: 380px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.otpInputs {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  width: 100%;
+}
+
+.otpInput {
+  width: 50px;
+  height: 60px;
+  border: 1px solid #afb1b6;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #000000;
+  font-size: 24px;
+  font-weight: 600;
+  text-align: center;
+  box-sizing: border-box;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.otpInput:focus {
+  outline: none;
+  border-color: #686805;
+  box-shadow: 0 0 0 3px rgba(104, 104, 5, 0.12);
+}
+
+.otpInputError {
+  border-color: #ed1313;
+}
+
+.otpMetaRow {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.otpCountdown {
+  font-size: 16px;
+  color: #636363;
+}
+
+/* Welcome Step */
+.welcomeBody {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  text-align: center;
+}
+
+.welcomeTitle {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #686805;
+}
+
+.welcomeAvatar {
+  width: 120px;
+  height: 120px;
+  border-radius: 9999px;
+  border: 2px solid #a2a241;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.welcomeName {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #000000;
+}
+
+.welcomeDesc {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 28px;
+  color: #000000;
+}
+
+/* Floating Toast */
+.toastContainer {
+  position: fixed;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1200;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+}
+
+.toastError {
+  background: #fff5f3;
+  border: 1px solid #f4b0a1;
+}
+
+.toastSuccess {
+  background: #f6fff9;
+  border: 1px solid #48c1b5;
+}
+
+.toastBadge {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+.toastBadgeError {
+  background: linear-gradient(135deg, #e46c68 0%, #d9534f 100%);
+}
+
+.toastBadgeSuccess {
+  background: #48c1b5;
+}
+
+.toastMessage {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: #27303a;
+}
+
+.toastCloseBtn {
+  background: transparent;
+  border: none;
+  padding: 4px;
+  color: #979fa9;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.toastCloseBtn:hover {
+  color: #27303a;
+}
+
+@media (max-width: 900px) {
+  .leftColumn {
+    display: none;
+  }
+
+  .card {
+    max-width: 560px;
+    min-height: auto;
+  }
+}
+
+@media (max-width: 640px) {
+  .wrapper {
+    padding: 16px 12px;
+  }
+
+  .rightColumn {
+    padding: 24px 20px;
+  }
+
+  .otpInputs {
+    gap: 8px;
+  }
+
+  .otpInput {
+    width: 44px;
+    height: 52px;
+    font-size: 20px;
+  }
+}

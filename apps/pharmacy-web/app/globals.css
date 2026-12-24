@@ -65,6 +65,9 @@ body:has([data-e-service-route]) :is(input, textarea, select, button, dialog) {
   font-family: var(--es-font);
 }
 
+main:has([data-auth-page]) { padding-bottom: 0; }
+main:has([data-auth-page]) ~ footer { display: none; }
+
 main:has([data-service="sap-12"]) { padding-bottom: 0; }
 main:has([data-service="sap-12"]) ~ footer { display: none; }
 

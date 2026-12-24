@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { PHARMACY_SESSION_COOKIE, readPharmacySession } from "@/lib/server/pharmacy-auth/session";
+import { formatPharmacyDisplayName } from "@/lib/server/pharmacy-auth/mock-adapter";
 
 export async function GET(request: NextRequest) {
   const session = readPharmacySession(request);
@@ -10,5 +11,5 @@ export async function GET(request: NextRequest) {
     return response;
   }
   const identity = session.identity;
-  return NextResponse.json({ user: { displayName: `ภก. ${identity.firstName} ${identity.lastName}`, pharmacistLicense: identity.pharmacistLicense } });
+  return NextResponse.json({ user: { displayName: formatPharmacyDisplayName(identity), pharmacistLicense: identity.pharmacistLicense } });
 }

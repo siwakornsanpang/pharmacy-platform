@@ -40,22 +40,25 @@ export default function EServiceStepper({ steps, activeStep, stepHref, paddedFir
         const done = index < currentIndex;
         const active = index === currentIndex;
         const circleStyle = done ? styles.stepCircleDone : active ? styles.stepCircleActive : "";
-
-        return (
-          <div key={step.id} className={styles.stepItem}>
-            <Link
-              href={stepHref?.(step) ?? step.hrefSuffix}
-              className={styles.stepNode}
-              aria-current={active ? "step" : undefined}
-              aria-label={`ขั้นที่ ${number} จาก ${mainSteps.length} ${step.label}`}
-            >
+        const href = stepHref?.(step) ?? step.hrefSuffix;
+        const attrs = {
+          className: styles.stepNode,
+          "aria-current": active ? "step" as const : undefined,
+          "aria-label": `ขั้นที่ ${number} จาก ${mainSteps.length} ${step.label}`,
+        };
+        const content = (
+          <>
               <span className={`${styles.stepCircle} ${circleStyle}`} aria-hidden="true">
                 {done ? <Check size={20} strokeWidth={2.5} /> : active && number === 1 && !paddedFirstStep ? number : String(number).padStart(2, "0")}
               </span>
               <span className={`${styles.stepLabel} ${active ? styles.stepLabelActive : ""}`}>
                 {step.label}
               </span>
-            </Link>
+            </>
+        );
+        return (
+          <div key={step.id} className={styles.stepItem}>
+            {href ? <Link href={href} {...attrs}>{content}</Link> : <span {...attrs}>{content}</span>}
             {number < mainSteps.length && (
               <div className={`${styles.stepLine} ${done ? styles.stepLineDone : ""}`} aria-hidden="true" />
             )}
