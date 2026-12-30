@@ -47,6 +47,14 @@ const publicServices = [
     description: "ปรึกษาเภสัชกรออนไลน์",
     href: "#",
   },
+  {
+    // ยังไม่มีรูปประกอบ
+    id: 7,
+    img: "",
+    title: "คำขอสมัครสมาชิกสภาเภสัชกรรม (สภ.12)",
+    description: "สมัครสมาชิกและยื่นหลักฐานขึ้นทะเบียน",
+    href: "/service/e-service/sap-12/apply",
+  },
 ];
 
 export default function PublicServices() {
@@ -67,11 +75,13 @@ export default function PublicServices() {
               target={service.href?.startsWith("http") ? "_blank" : "_self"}
               rel="noopener noreferrer"
             >
-              <img
-                src={service.img}
-                alt={service.title}
-                className={styles.serviceImage}
-              />
+              {service.img && (
+                <img
+                  src={service.img}
+                  alt={service.title}
+                  className={styles.serviceImage}
+                />
+              )}
               <div className={styles.cardOverlay}>
                 <h3 className={`${styles.cardTitle} ThaiFont`}>{service.title}</h3>
                 <p className={`${styles.cardDescription} ThaiFont`}>
