@@ -87,13 +87,13 @@ function CardExample({ portrait }: { portrait: string }) {
     <div className={styles.cardName}>ชื่อและนามสกุล　 ภก. สมชาย รักชาติ<br /><span>Name and Last name　 Mr. Somchai Rakchat</span></div>
     <div className={styles.chip} aria-hidden />
     <div className={styles.cardId}>เลขบัตรประจำตัวประชาชน　 1 5021 31549 878<br /><span>Thai National ID</span></div>
-    <div className={styles.cardBirth}>เกิดวันที่　　　24 ส.ค. 2513<br /><span>Date of Birth　　　24 ส.ค. 2513</span></div>
+    <div className={styles.cardBirth}>เกิดวันที่　　　24 ส.ค. 2513<br /><span>Date of Birth　　　24 Aug. 1970</span></div>
     <div className={styles.cardAddress}>ที่อยู่ {address}</div>
     <div className={styles.cardDates}>
-      <div>วันที่ออกบัตร<br /><span>Date of Card Issue</span><br />24 ส.ค. 2513</div>
-      <div>วันบัตรหมดอายุ<br /><span>Date of Card Expiry</span><br />24 ส.ค. 2513</div>
+      <div>วันที่ออกบัตร<br /><span>Date of Card Issue</span><br />27 มี.ค. 2569</div>
+      <div>วันบัตรหมดอายุ<br /><span>Date of Card Expiry</span><br />26 มี.ค. 2574</div>
     </div>
-    <div className={styles.president}>ภก.ปรีชา พันธุ์ติเวช<br />นายสภาเภสัช<br />President</div>
+    <div className={styles.president}>ภก.ปรีชา พันธุ์ติเวช<br />นายกสภาเภสัชกรรม<br />President</div>
     <Image unoptimized className={styles.cardPortrait} src={portrait} alt="รูปบนตัวอย่างบัตร" width={160} height={197} />
     <figcaption className={styles.watermark}>ตัวอย่างบัตร</figcaption>
   </figure>;
@@ -169,7 +169,7 @@ export default function IdCardApplyPage({ module }: { module: EServiceModule }) 
             <Fields className={styles.cardFields} items={[
               ["คำนำหน้า", "นาย"], ["ชื่อภาษาไทย", "สมชาย รักชาติ"],
               ["คำนำหน้า", "Mr."], ["ชื่อภาษาอังกฤษ", "Somchai Rakchat"],
-              ["เลขประจำตัวประชาชน", "1502131549878"], ["วัน/เดือน/ปีเกิด (พ.ศ.)", "01/01/2000"],
+              ["เลขประจำตัวประชาชน", "1502131549878"], ["วัน/เดือน/ปีเกิด (พ.ศ.)", "24/08/2513"],
               ["ที่อยู่ตามบัตรประชาชน", address],
             ]} />
           </section>

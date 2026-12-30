@@ -7,6 +7,7 @@ import MemberProfileFields from "../../MemberProfileFields";
 import EServiceShell from "../../EServiceShell";
 import FileUploadField, { UploadGrid } from "../../FileUploadField";
 import { type EServiceModule } from "../../eServiceConfig";
+import { draftMessage, useDraftForm } from "../../requestDraft";
 import styles from "../Sap22ApplyPage.module.css";
 import local from "./Sap78.module.css";
 
@@ -18,16 +19,16 @@ const reasons = [
   ["study", "ไปศึกษาต่อ ฝึกอบรม ดูงาน ที่มีระยะเวลาเกินกว่า 1 ปี", false],
   ["health", "มีสภาพร่างกายหรือจิตใจที่ไม่สามารถประกอบวิชาชีพได้ตามปกติ", false],
   ["notPractice", "ไม่ประสงค์จะประกอบวิชาชีพเภสัชกรรม เพราะ", true],
-  ["other", "อื่นๆ", true],
+  ["other", "อื่น ๆ", true],
 ] as const;
 
 type ReasonId = typeof reasons[number][0];
 type Application = { checked: Partial<Record<ReasonId, boolean>>; notes: Partial<Record<ReasonId, string>>; files: Record<string, File> };
-let draft: Application = { checked: {}, notes: {}, files: {} };
+const emptyApplication: Application = { checked: {}, notes: {}, files: {} };
 
 export default function Sap78ApplyPage({ module }: { module: EServiceModule }) {
   const router = useRouter();
-  const [application, setApplication] = useState(draft);
+  const [application, setApplication, saveDraft] = useDraftForm(module.slug, emptyApplication);
   const [message, setMessage] = useState("");
   const { checked, notes, files } = application;
 
@@ -65,7 +66,7 @@ export default function Sap78ApplyPage({ module }: { module: EServiceModule }) {
     if (selected.some(([id, , needsNote]) => needsNote && !notes[id]?.trim())) return setMessage("กรุณาระบุสาเหตุให้ครบถ้วน");
     if (!files.identity) return setMessage("กรุณาแนบสำเนาบัตรประจำตัวประชาชน");
     if (!files.license) return setMessage("กรุณาแนบสำเนาใบอนุญาตเป็นผู้ประกอบวิชาชีพเภสัชกรรม");
-    draft = application;
+    saveDraft();
     router.push("/service/e-service/sap-78/payment");
   }
 
@@ -75,8 +76,7 @@ export default function Sap78ApplyPage({ module }: { module: EServiceModule }) {
       footerMeta={{ title: module.title }}
       footerActions={[
         { label: "บันทึกแบบร่าง", variant: "outline", onClick: () => {
-          draft = application;
-          setMessage("เก็บแบบร่างไว้ระหว่างที่เปิดแท็บนี้");
+          setMessage(draftMessage(saveDraft(), files));
         } },
         { label: "ต่อไป", variant: "primary", onClick: goNext },
       ]}>

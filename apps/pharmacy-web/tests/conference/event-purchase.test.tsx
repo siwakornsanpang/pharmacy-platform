@@ -100,7 +100,7 @@ it("T05 T06 T07 T12 T16 only the new free supplement is previewed and goes direc
   fireEvent.click(priceButton());
   const submit = await screen.findByRole("button", { name: "ยืนยันการลงทะเบียน" });
   expect(screen.queryByText("ข้อมูลใบกำกับภาษี")).toBeNull();
-  expect(screen.queryByText("QR Prompt pay")).toBeNull();
+  expect(screen.queryByText("QR PromptPay")).toBeNull();
   fireEvent.click(submit);
   await waitFor(() => expect(nav.push).toHaveBeenCalledWith("success/o"));
   expect(JSON.parse(String(api.mock.calls[2][1]?.body))).toEqual({
@@ -501,7 +501,7 @@ it("uses the sole e-service payment method and starts payment once from the revi
   });
   fireEvent.click(await screen.findByRole("checkbox"));
   fireEvent.click(priceButton());
-  await screen.findByText("QR Prompt pay");
+  await screen.findByText("QR PromptPay");
   expect(screen.queryByRole("radio")).toBeNull();
   expect(screen.getByRole("columnheader", { name: "จำนวน" })).toBeVisible();
   const confirm = screen.getByRole("button", { name: "ยืนยันและชำระเงิน" });

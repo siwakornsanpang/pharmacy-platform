@@ -3,12 +3,16 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { getEServiceModule } from "../../components/public/04_service/e-service/eServiceConfig";
 import { ContactAddressEditModal } from "../../components/public/04_service/e-service/modals";
 import { MOCK_SAVED_ADDRESSES } from "../../components/public/04_service/e-service/mockData";
+import { clearDrafts } from "../../components/public/04_service/e-service/requestDraft";
 import DetailPage from "../../components/public/04_service/e-service/pages/DetailPage";
 import PaymentPage from "../../components/public/04_service/e-service/pages/PaymentPage";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  clearDrafts();
+});
 
 it.each([
   { mode: "นามเภสัชกร", nameExample: "สมชาย" },
@@ -56,7 +60,8 @@ it("keeps a selected address and saves a cleared optional field without substitu
   const onSave = vi.fn();
   render(<ContactAddressEditModal address={address} onClose={() => {}} onSave={onSave} />);
 
-  const [firstName, lastName] = screen.getAllByPlaceholderText("กรุณาระบชื่อหน่วยงาน");
+  const firstName = screen.getByPlaceholderText("กรุณาระบุชื่อ");
+  const lastName = screen.getByPlaceholderText("กรุณาระบุนามสกุล");
   expect(firstName).toHaveValue(address.firstName);
   expect(lastName).toHaveValue(address.lastName);
   expect(screen.getByRole("combobox")).toHaveValue("เชียงใหม่");

@@ -8,6 +8,7 @@ import FileUploadField, { UploadGrid, UploadSingle } from "../FileUploadField";
 import PhotoCropEditor from "../PhotoCropEditor";
 import RequestDialog from "../RequestDialog";
 import { eServiceHref, type EServiceModule } from "../eServiceConfig";
+import { draftMessage, useDraftForm } from "../requestDraft";
 import styles from "./Sap22ApplyPage.module.css";
 
 const profile = [
@@ -35,7 +36,7 @@ const reasons = [
   ["lost", "สูญหาย"],
   ["damaged", "ชำรุด เสียหายในสาระสำคัญ"],
   ["laminated", "เคลือบใบอนุญาต กรณีไม่สามารถแก้ไขใบเดิมได้"],
-  ["other", "อื่นๆ"],
+  ["other", "อื่น ๆ"],
 ] as const;
 
 const documents = [
@@ -68,13 +69,13 @@ type Application = {
 };
 
 const emptyEdit: Edit = { selected: false, thai: "", english: "" };
-let draft: Application = { changes: {}, license: "", reason: "", otherReason: "", files: {} };
+const emptyApplication: Application = { changes: {}, license: "", reason: "", otherReason: "", files: {} };
 
 function MailingInstructions() {
   return <div className={styles.mail}>
     <strong>กรุณาจัดส่งใบอนุญาตฉบับจริงมายังสภาเภสัชกรรม</strong>
     <ul>
-      <li>ช่องทางแนะนำ ไปรษณีไทย EMS</li>
+      <li>ช่องทางแนะนำ ไปรษณีย์ไทย EMS</li>
       <li>กรุณาเขียนชื่อเภสัชกรและหมายเลขคำขอที่หน้าซองให้ชัดเจน</li>
     </ul>
     <p className={styles.mailingAddress}><strong>สำนักงานเลขาธิการ สภาเภสัชกรรม</strong><br />
@@ -86,7 +87,7 @@ function MailingInstructions() {
 
 export default function Sap22ApplyPage({ module }: { module: EServiceModule }) {
   const router = useRouter();
-  const [application, setApplication] = useState(draft);
+  const [application, setApplication, saveDraft] = useDraftForm(module.slug, emptyApplication);
   const [pendingPhoto, setPendingPhoto] = useState<File | null>(null);
   const [message, setMessage] = useState("");
   const { changes, license, reason, otherReason, files } = application;
@@ -155,7 +156,7 @@ export default function Sap22ApplyPage({ module }: { module: EServiceModule }) {
       setMessage("กรุณาแนบหลักฐานและรูปถ่ายที่กำหนดให้ครบถ้วน");
       return;
     }
-    draft = application;
+    saveDraft();
     router.push(eServiceHref(module.slug, "payment", { replacement }));
   }
 
@@ -169,8 +170,7 @@ export default function Sap22ApplyPage({ module }: { module: EServiceModule }) {
       footerMeta={{ title: module.title }}
       footerActions={[
         { label: "บันทึกแบบร่าง", variant: "outline", onClick: () => {
-          draft = application;
-          setMessage("เก็บแบบร่างไว้ระหว่างที่เปิดแท็บนี้");
+          setMessage(draftMessage(saveDraft(), files));
         } },
         { label: "ต่อไป", variant: "primary", onClick: goNext },
       ]}>

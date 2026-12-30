@@ -1427,6 +1427,23 @@
   color: var(--es-ink);
 }
 
+/* ให้ปฏิทินในตัวกรองยื่นพ้นกล่องได้ (มือถือใช้ปฏิทินแบบแผ่นล่าง) */
+@media (min-width: 641px) {
+  .modalWide:has(.filterFields) { overflow: visible; }
+}
+
+.emptyHistory {
+  margin: 0;
+  padding: 2rem 1rem;
+  text-align: center;
+  color: var(--es-text-secondary);
+}
+
+.iconBtn[data-active] {
+  border-color: var(--es-olive);
+  background: var(--es-olive-soft);
+}
+
 .actionMenu {
   position: absolute;
   right: 0;

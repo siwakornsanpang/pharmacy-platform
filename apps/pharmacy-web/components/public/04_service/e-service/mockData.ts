@@ -33,7 +33,7 @@ export const MOCK_COURSES: (CourseRow & {
       "หลักสูตรการฝึกระยะสั้น ผู้ประกอบวิชาชีพเภสัชกรรม ผู้ปฏิบัติงานด้านสุขภาพดิจิทัลและปัญญาประดิษฐ์ ระดับ 4",
     branch: "สุขภาพดิจิทัลและปัญญาประดิษฐ์ ระดับ 4",
     batch: "11",
-    date: "27 มี.ค 2569 - 28 มี.ค 2569",
+    date: "27 มี.ค. 2569 - 28 มี.ค. 2569",
     firstDate: "2026-03-27",
     lastDate: "2026-03-28",
   },
@@ -42,7 +42,7 @@ export const MOCK_COURSES: (CourseRow & {
     course: "หนังสือรับรอง ในการประกอบวิชาชีพเภสัชกรรมในร้านยา",
     branch: "-",
     batch: "-",
-    date: "29 มี.ค 2569",
+    date: "29 มี.ค. 2569",
     firstDate: "2026-03-29",
     lastDate: "2026-03-29",
   },
@@ -51,7 +51,7 @@ export const MOCK_COURSES: (CourseRow & {
     course: "หลักสูตรประกาศนียบัตร",
     branch: "หลักสูตรการใช้กัญชาทางการแพทย์พื้นฐานสำหรับเภสัชกร",
     batch: "101",
-    date: "30 มี.ค 2569",
+    date: "30 มี.ค. 2569",
     firstDate: "2026-03-30",
     lastDate: "2026-03-30",
   },
@@ -60,12 +60,15 @@ export const MOCK_COURSES: (CourseRow & {
     course: "หลักสูตรประกาศนียบัตร",
     branch: "หลักสูตรการสร้างเสริมภูมิคุ้มกันโรคโดยเภสัชกร",
     batch: "-",
-    date: "31 มี.ค 2569",
+    date: "31 มี.ค. 2569",
     firstDate: "2026-03-31",
     lastDate: "2026-03-31",
     requestNumber: 2,
   },
 ];
+
+/** เวลาชำระตัวอย่าง อยู่หลังเวลายื่นคำขอในประวัติ (27 มีนาคม 2569 01:00) */
+export const MOCK_PAID_AT = "27 มีนาคม 2569 16:00";
 
 export const MOCK_HISTORY: HistoryRow[] = [
   {
@@ -497,7 +500,7 @@ export const SAP28_COURSES: typeof MOCK_COURSES = [
     course: "วุฒิบัตรแสดงความรู้ ความชำนาญในการประกอบวิชาชีพเภสัชกรรม สาขาเภสัชบำบัด",
     branch: "",
     batch: "62/2569",
-    date: "27 มี.ค 2569",
+    date: "27 มี.ค. 2569",
     firstDate: "2026-03-27",
     lastDate: "2026-03-27",
   },
@@ -506,7 +509,7 @@ export const SAP28_COURSES: typeof MOCK_COURSES = [
     course: "วุฒิบัตรแสดงความรู้ความชำนาญในการประกอบวิชาชีพเภสัชกรรม คุ้มครองผู้บริโภคด้านยาและสุขภาพ",
     branch: "",
     batch: "62/2569",
-    date: "27 มี.ค 2569",
+    date: "27 มี.ค. 2569",
     firstDate: "2026-03-27",
     lastDate: "2026-03-27",
     requestNumber: 2,

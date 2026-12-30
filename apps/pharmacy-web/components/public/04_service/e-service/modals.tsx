@@ -8,8 +8,10 @@ import {
   Pencil,
   X,
 } from "lucide-react";
+import DatePicker from "@/components/ui/DatePicker";
 import {
   formatReceiptAddressLines,
+  MOCK_PAID_AT,
   MOCK_SAVED_ADDRESSES,
   type JuristicReceiptInfo,
   type PharmacistReceiptInfo,
@@ -96,12 +98,24 @@ export function Overlay({
   onClose,
   maxWidth,
   onSubmit,
+  dismissOnBackdrop = false,
 }: {
   children: React.ReactNode;
   onClose?: () => void;
   maxWidth?: number;
+  /** ปิดเมื่อคลิกนอกกล่อง ใช้กับกล่องที่ไม่มีข้อมูลให้เสีย เช่น ตัวกรอง */
+  dismissOnBackdrop?: boolean;
   onSubmit?: React.SubmitEventHandler<HTMLFormElement>;
 }) {
+  useEffect(() => {
+    if (!onClose) return;
+    // ฟังที่ window เพื่อให้ปฏิทินที่เปิดอยู่รับ Esc ไปปิดตัวเองก่อน (DatePicker หยุดอีเวนต์ไว้)
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !event.defaultPrevented) onClose();
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [onClose]);
   const style = maxWidth ? { maxWidth } : undefined;
   const content = (
     <>
@@ -119,7 +133,8 @@ export function Overlay({
     </>
   );
   return (
-    <div className={styles.overlay} role="dialog" aria-modal="true">
+    <div className={styles.overlay} role="dialog" aria-modal="true"
+      onClick={(event) => { if (dismissOnBackdrop && event.target === event.currentTarget) onClose?.(); }}>
       {onSubmit ? (
         <form className={styles.modalWide} style={style} onSubmit={onSubmit}>
           {content}
@@ -191,49 +206,57 @@ export function AddressEditModal({
   );
 }
 
+export type HistoryFilters = { from: string; to: string; payment: string; process: string };
+export const NO_HISTORY_FILTERS: HistoryFilters = { from: "", to: "", payment: "", process: "" };
+
 export function FilterModal({
+  initial,
+  paymentOptions,
+  processOptions,
   onClose,
   onApply,
 }: {
+  initial: HistoryFilters;
+  paymentOptions: { value: string; label: string }[];
+  processOptions: { value: string; label: string }[];
   onClose: () => void;
-  onApply: () => void;
+  onApply: (filters: HistoryFilters) => void;
 }) {
+  const [filters, setFilters] = useState(initial);
+  const set = (key: keyof HistoryFilters) => (value: string) => setFilters((current) => ({ ...current, [key]: value }));
+
   return (
-    <Overlay onClose={onClose}>
+    <Overlay onClose={onClose} dismissOnBackdrop>
       <h2 className={`${styles.modalTitle} ThaiFont`} style={{ textAlign: "left", marginTop: 0 }}>
         กรองข้อมูล
       </h2>
-      <div className={styles.fieldGrid}>
+      <div className={`${styles.fieldGrid} ${styles.filterFields}`}>
         <div className={styles.field}>
-          <label className="ThaiFont">ช่วงวันที่อบรม</label>
-          <input className="ThaiFont" placeholder="จากวันที่" />
+          <label className="ThaiFont" htmlFor="history-from">ยื่นคำขอตั้งแต่วันที่</label>
+          <DatePicker id="history-from" label="ยื่นคำขอตั้งแต่วันที่" value={filters.from} max={filters.to || undefined} onChange={set("from")} />
         </div>
         <div className={styles.field}>
-          <label className="ThaiFont">ถึงวันที่</label>
-          <input className="ThaiFont" placeholder="ถึงวันที่" />
+          <label className="ThaiFont" htmlFor="history-to">ถึงวันที่</label>
+          <DatePicker id="history-to" label="ถึงวันที่" value={filters.to} min={filters.from || undefined} onChange={set("to")} />
         </div>
-        <div className={`${styles.field} ${styles.fieldWide}`}>
-          <label className="ThaiFont">หลักสูตร (เลือกได้หลายอัน)</label>
-          <select className="ThaiFont" multiple size={4} defaultValue={[]}>
-            <option>Digital Health & AI</option>
-            <option>เภสัชกรรมชุมชน</option>
-            <option>กัญชาทางการแพทย์</option>
-            <option>สร้างเสริมภูมิคุ้มกันโรค</option>
-          </select>
-        </div>
-        <div className={`${styles.field} ${styles.fieldWide}`}>
-          <label className="ThaiFont">ประกาศนียบัตร (เลือกได้หลายอัน)</label>
-          <select className="ThaiFont" multiple size={3} defaultValue={[]}>
-            <option>ประกาศนียบัตรวิชาชีพ</option>
-            <option>ประกาศนียบัตรระยะสั้น</option>
-          </select>
-        </div>
+        {([
+          ["payment", "สถานะชำระเงิน", paymentOptions],
+          ["process", "สถานะดำเนินการ", processOptions],
+        ] as const).map(([key, label, options]) => (
+          <div key={key} className={styles.field}>
+            <label className="ThaiFont" htmlFor={`history-${key}`}>{label}</label>
+            <select id={`history-${key}`} className="ThaiFont" value={filters[key]} onChange={(event) => set(key)(event.target.value)}>
+              <option value="">ทั้งหมด</option>
+              {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+            </select>
+          </div>
+        ))}
       </div>
-      <div className={styles.footerActions} style={{ marginTop: "1.25rem", justifyContent: "flex-end" }}>
-        <button type="button" className={`${styles.btnOutline} ThaiFont`} onClick={onClose}>
+      <div className={styles.footerActions} style={{ display: "flex", gap: "0.75rem", marginTop: "1.25rem", justifyContent: "flex-end" }}>
+        <button type="button" className={`${styles.btnOutline} ThaiFont`} onClick={() => onApply(NO_HISTORY_FILTERS)}>
           ล้างค่า
         </button>
-        <button type="button" className={`${styles.btnPrimary} ThaiFont`} onClick={onApply}>
+        <button type="button" className={`${styles.btnPrimary} ThaiFont`} onClick={() => onApply(filters)}>
           ใช้ตัวกรอง
         </button>
       </div>
@@ -417,7 +440,7 @@ export function ReceiptPreviewModal({ onClose }: { onClose: () => void }) {
         <div>รายการ: ค่าธรรมเนียมคำขอ E-Service</div>
         <div>ยอดชำระ: 570.00 บาท</div>
         <div>ช่องทาง: QR PromptPay</div>
-        <div>วันเวลา: 04-01-2026 16:00</div>
+        <div>วันเวลา: {MOCK_PAID_AT}</div>
       </div>
       <div className={styles.footerActions} style={{ marginTop: "1.25rem", justifyContent: "flex-end" }}>
         <button type="button" className={`${styles.btnGhost} ThaiFont`} onClick={onClose}>
@@ -656,7 +679,7 @@ export function ContactAddressEditModal({
             className="ThaiFont"
             value={form.firstName}
             onChange={(e) => set("firstName", e.target.value)}
-            placeholder="กรุณาระบชื่อหน่วยงาน"
+            placeholder="กรุณาระบุชื่อ"
           />
         </div>
         <div className={styles.field}>
@@ -665,7 +688,7 @@ export function ContactAddressEditModal({
             className="ThaiFont"
             value={form.lastName}
             onChange={(e) => set("lastName", e.target.value)}
-            placeholder="กรุณาระบชื่อหน่วยงาน"
+            placeholder="กรุณาระบุนามสกุล"
           />
         </div>
         <div className={styles.field}>

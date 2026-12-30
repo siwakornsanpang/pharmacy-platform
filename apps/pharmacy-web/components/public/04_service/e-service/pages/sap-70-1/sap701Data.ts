@@ -1,3 +1,5 @@
+import { MOCK_PAID_AT } from "../../mockData";
+
 // สภ.70/1 คำขอการรับประเมินความรู้ทางการศึกษาต่อเนื่องฯ — ข้อมูลตัวอย่าง (Figma 377:51422)
 export const SAP701_FORM = "สภ.70/1 คำขอการรับประเมินความรู้ทางการศึกษาต่อเนื่องฯ";
 
@@ -53,7 +55,7 @@ export const SAP701_TOTAL = SAP701_FEES.reduce((sum, row) => sum + row.price, 0)
 export const SAP701_REVIEW = {
   examWindow: "1 มิถุนายน 2569 - 31 ธันวาคม 2569",
   reviewedOn: "01/12/2569",
-  paidAt: "04-01-2026 16:00",
+  paidAt: MOCK_PAID_AT,
 };
 
 export type Sap701ReviewState = "approved" | "waiting";

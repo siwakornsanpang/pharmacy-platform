@@ -1,3 +1,5 @@
+import { MOCK_PAID_AT } from "../../mockData";
+
 /**
  * สภ.46 คำขอกำหนดและรับรองหน่วยกิตการศึกษาต่อเนื่องฯ — กติกาของแต่ละกิจกรรมตาม Figma S1 (node 372-48765)
  * ผู้ยื่นกรอกข้อมูลที่ใช้พิจารณา ระบบคำนวณหน่วยกิตเบื้องต้นให้เอง (Figma note 409:33076)
@@ -297,7 +299,7 @@ export const SAP46_RESULTS = {
   partial: { credits: 4, remark: "[ความเห็นคณะกรรมการ]" },
   rejected: { reason: "[เหตุผลที่ไม่อนุญาตที่เจ้าหน้าที่ระบุกลับมา]" },
   reviewedOn: "01/12/2569",
-  paidAt: "04-01-2026 16:00",
+  paidAt: MOCK_PAID_AT,
 };
 
 export type Sap46ResultState = "approved" | "partial" | "rejected";

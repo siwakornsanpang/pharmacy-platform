@@ -22,14 +22,14 @@ import { courseRequestLabel, getCourseFlow } from "../courseFlows";
 import { ToastBanner } from "../modals";
 import styles from "../EServiceShell.module.css";
 import summary from "./RequestSummary.module.css";
-import { getDeliveryAddress } from "../deliveryAddress";
+import { useDeliveryChoice } from "../paymentForm";
 
 /** Figma S4: จัดส่งสำเร็จ + EMS */
 export default function DeliveryPage({
   module,
-  state = "success",
+  state: stateParam = "success",
   replacement = false,
-  pickup = false,
+  pickup: pickupParam = false,
   requestNo = module.requestNo,
 }: {
   module: EServiceModule;
@@ -47,7 +47,11 @@ export default function DeliveryPage({
   const isSap12 = module.slug === "sap-12";
   const mobileHistory = isSap12 || isSap19 || isSap21 || documentDelivery || isSap28 || isSap78;
   const inlineHistory = module.slug === "pharmacist-id-card" || mobileHistory;
-  const historyHref = eServiceHref(module.slug, "history", { replacement, pickup });
+  const delivery = useDeliveryChoice(module.slug);
+  const choice = requestNo === module.requestNo ? delivery : undefined;
+  const pickup = pickupParam || Boolean(choice?.pickup);
+  const state = choice?.pickup && !pickupParam && stateParam === "shipping" ? "pickup" : stateParam;
+  const historyHref = eServiceHref(module.slug, "history", { replacement, pickup: pickupParam });
   const [toast, setToast] = useState<string | null>(null);
   const [orderItems, setOrderItems] = useState<string[]>(() =>
     getCourseFlow(module.slug)
@@ -67,16 +71,16 @@ export default function DeliveryPage({
     const flow = getCourseFlow(module.slug);
     if (flow) {
       const courses = Math.max(0, orderItems.length - 1);
-      return courses * flow.feePerItem + 20 + 50;
+      return courses * flow.feePerItem + 20 + (pickup && !isSap28 ? 0 : 50);
     }
     return paymentLines(module.slug).reduce((sum, row) => sum + row.price, 0);
-  }, [module.slug, orderItems.length]);
+  }, [isSap28, module.slug, orderItems.length, pickup]);
 
-  const shipToCouncil = state === "pickup" || (isSap19 || isSap21 || isSap22 || documentDelivery || isSap28 || isSap78 ? pickup : state === "success");
+  const shipToCouncil = state === "pickup" || pickup;
   const sap22Lines = isSap22 ? getEServicePaymentLines(module.slug, [], replacement, shipToCouncil) : [];
   const displayedItems = isSap22 ? sap22Lines.filter((row) => row.kind === "header").map((row) => row.item) : orderItems;
   const displayedTotal = isSap22 ? sap22Lines.reduce((sum, row) => sum + row.price, 0) : payTotal;
-  const savedAddress = (documentDelivery ? getDeliveryAddress(module.slug) : undefined)
+  const savedAddress = choice?.address
     ?? MOCK_SAVED_ADDRESSES.find((address) => address.isDefault)
     ?? MOCK_SAVED_ADDRESSES[0];
   const addressName = shipToCouncil ? COUNCIL_ADDRESS.title : savedAddress.name;
@@ -95,7 +99,7 @@ export default function DeliveryPage({
       <EServiceShell
         module={module}
         replacement={replacement}
-        pickup={pickup}
+        pickup={pickupParam}
         activeStep="delivery"
         requestNo={requestNo}
         breadcrumbs={isSap12 ? undefined : [

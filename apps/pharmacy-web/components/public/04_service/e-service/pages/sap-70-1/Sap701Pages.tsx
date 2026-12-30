@@ -19,6 +19,7 @@ import {
 import { eServiceHref, type EServiceModule } from "../../eServiceConfig";
 import { COUNCIL_ADDRESS, EMPTY_JURISTIC_RECEIPT, EMPTY_PHARMACIST_RECEIPT } from "../../mockData";
 import { ReceiptEditModal, ToastBanner } from "../../modals";
+import { draftMessage, useDraftForm } from "../../requestDraft";
 import shell from "../../EServiceShell.module.css";
 import form from "../Sap22ApplyPage.module.css";
 import summary from "../RequestSummary.module.css";
@@ -40,9 +41,8 @@ import {
 
 const credit = (value: number) => value.toFixed(1);
 
-/** เลือกรอบไว้ระหว่างเปิดแท็บ (ยังไม่มี API บันทึกแบบร่าง) */
 // Figma S1: รอบเดียวที่ขาดหน่วยกิตถูกเลือกไว้ให้แล้ว
-let draftRound: string | null = SAP701_ROUND.id;
+const initialApplication: { round: string | null } = { round: SAP701_ROUND.id };
 
 function crumbs(module: EServiceModule, withHistory: boolean) {
   return withHistory
@@ -103,14 +103,14 @@ function CreditTable({ round, highlightShortfall }: { round: CreditRound; highli
 
 export function Sap701ApplyPage({ module }: { module: EServiceModule }) {
   const router = useRouter();
-  const [selected, setSelected] = useState<string | null>(draftRound);
+  const [{ round: selected }, setApplication, saveDraft] = useDraftForm(module.slug, initialApplication);
   const [message, setMessage] = useState("");
   const round = SAP701_ROUND;
   const passes = creditTotal(round) >= SAP701_MIN_TOTAL && round.years.every((y) => y.credits >= SAP701_MIN_PER_YEAR);
 
   function goNext() {
     if (!selected) return setMessage("กรุณาเลือกรอบการศึกษาต่อเนื่องที่ต้องการสอบ");
-    draftRound = selected;
+    saveDraft();
     router.push(eServiceHref(module.slug, "payment"));
   }
 
@@ -126,8 +126,7 @@ export function Sap701ApplyPage({ module }: { module: EServiceModule }) {
           label: "บันทึกแบบร่าง",
           variant: "outline",
           onClick: () => {
-            draftRound = selected;
-            setMessage("เก็บแบบร่างไว้ระหว่างที่เปิดแท็บนี้");
+            setMessage(draftMessage(saveDraft()));
           },
         },
         { label: "ต่อไป", variant: "primary", onClick: goNext },
@@ -176,7 +175,7 @@ export function Sap701ApplyPage({ module }: { module: EServiceModule }) {
                   checked={selected === round.id}
                   aria-label={round.label}
                   onChange={() => {
-                    setSelected((current) => (current === round.id ? null : round.id));
+                    setApplication((current) => ({ round: current.round === round.id ? null : round.id }));
                     setMessage("");
                   }}
                 />

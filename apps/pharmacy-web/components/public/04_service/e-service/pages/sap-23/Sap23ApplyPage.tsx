@@ -6,6 +6,7 @@ import EServiceShell from "../../EServiceShell";
 import FileUploadField, { UploadGrid } from "../../FileUploadField";
 import MemberProfileFields from "../../MemberProfileFields";
 import { eServiceHref, type EServiceModule } from "../../eServiceConfig";
+import { draftMessage, useDraftForm } from "../../requestDraft";
 import shared from "../Sap22ApplyPage.module.css";
 import styles from "./Sap23ApplyPage.module.css";
 
@@ -50,14 +51,14 @@ type Draft = {
 };
 
 const formId = "sap23-application";
-let savedDraft: Draft = { curriculum: "", reason: "", address: initialAddress, files: {} };
+const emptyDraft: Draft = { curriculum: "", reason: "", address: initialAddress, files: {} };
 
 export default function Sap23ApplyPage({ module, provinces }: {
   module: EServiceModule;
   provinces: string[];
 }) {
   const router = useRouter();
-  const [draft, setDraft] = useState(savedDraft);
+  const [draft, setDraft, saveDraft] = useDraftForm(module.slug, emptyDraft);
   const [message, setMessage] = useState<{ error?: boolean; text: string }>();
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -75,7 +76,7 @@ export default function Sap23ApplyPage({ module, provinces }: {
       setMessage({ error: true, text: `กรุณาแนบ${missingFile.label}` });
       return;
     }
-    savedDraft = draft;
+    saveDraft();
     router.push(eServiceHref(module.slug, "payment"));
   }
 
@@ -84,8 +85,8 @@ export default function Sap23ApplyPage({ module, provinces }: {
       footerMeta={{ title: module.title }}
       footerActions={[
         { label: "บันทึกแบบร่าง", variant: "outline", onClick: () => {
-          savedDraft = draft;
-          setMessage({ text: "บันทึกแบบร่างสำเร็จ" });
+          const saved = saveDraft();
+          setMessage({ error: !saved, text: draftMessage(saved, draft.files) });
         } },
         { label: "ต่อไป", variant: "primary", submitForm: formId },
       ]}

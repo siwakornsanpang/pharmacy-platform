@@ -161,7 +161,7 @@ export default function Sap29TransferPage({ module, round, review = false }: { m
       <h1>{review ? "ผลการโอนย้ายหน่วยกิต" : `โอนย้ายหน่วยกิต (${crossRound ? "ข้ามรอบ" : "รอบปัจจุบัน"})`}</h1>
       {!review && <p className={styles.intro}>
         <span className={styles.mobileIntro}>ลากกิจกรรมจากปีปัจจุบันจากฝั่งซ้ายไปยังปีที่ต้องการโอนย้าย </span>
-        <span className={styles.desktopIntro}>{crossRound ? <>ลากกิจกรรมจากปีปัจจุบันจากฝั่งซ้ายไปยังปีที่ต้องการโอนย้าย<br /></> : "ลากกิจกรรมจากปีปัจจุบันยังปีที่ต้องการโอนย้าย "}</span>
+        <span className={styles.desktopIntro}>{crossRound ? <>ลากกิจกรรมจากปีปัจจุบันจากฝั่งซ้ายไปยังปีที่ต้องการโอนย้าย<br /></> : "ลากกิจกรรมจากปีปัจจุบันไปยังปีที่ต้องการโอนย้าย "}</span>
         หากปีนั้นขาดหน่วยกิต ต้องโอนทดแทน 2 เท่าของหน่วยกิตที่ขาด เช่น ขาด 3 หน่วยกิต → ต้องโอนขั้นต่ำ 6 หน่วยกิต
       </p>}
       {saveError && <p role="alert" className={styles.negative}>ไม่สามารถบันทึกแบบร่างได้ กรุณาลองอีกครั้ง</p>}

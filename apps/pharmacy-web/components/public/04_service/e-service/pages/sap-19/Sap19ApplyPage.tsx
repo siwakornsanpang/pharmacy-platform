@@ -7,16 +7,17 @@ import EsCheckbox from "../../EsCheckbox";
 import FileUploadField, { UploadGrid } from "../../FileUploadField";
 import MemberProfileFields from "../../MemberProfileFields";
 import { type EServiceModule } from "../../eServiceConfig";
+import { draftMessage, useDraftForm } from "../../requestDraft";
 import styles from "../Sap22ApplyPage.module.css";
 import local from "./Sap19.module.css";
 
 // สภ.19 คำขอหนังสือรับรองการขึ้นทะเบียนเป็นผู้ประกอบวิชาชีพเภสัชกรรม (Figma S1 629:41868)
 type Application = { english: boolean; reason: string; files: Record<string, File> };
-let draft: Application = { english: false, reason: "", files: {} };
+const emptyApplication: Application = { english: false, reason: "", files: {} };
 
 export default function Sap19ApplyPage({ module }: { module: EServiceModule }) {
   const router = useRouter();
-  const [application, setApplication] = useState(draft);
+  const [application, setApplication, saveDraft] = useDraftForm(module.slug, emptyApplication);
   const [message, setMessage] = useState("");
   const { english, reason, files } = application;
 
@@ -53,7 +54,7 @@ export default function Sap19ApplyPage({ module }: { module: EServiceModule }) {
     if (!files.idCard) return setMessage("กรุณาแนบสำเนาบัตรประจำตัวประชาชน");
     if (!files.houseReg) return setMessage("กรุณาแนบสำเนาทะเบียนบ้าน");
     if (!files.license) return setMessage("กรุณาแนบสำเนาใบอนุญาตเป็นผู้ประกอบวิชาชีพเภสัชกรรม");
-    draft = application;
+    saveDraft();
     router.push("/service/e-service/sap-19/payment");
   }
 
@@ -63,8 +64,7 @@ export default function Sap19ApplyPage({ module }: { module: EServiceModule }) {
       footerMeta={{ title: module.title }}
       footerActions={[
         { label: "บันทึกแบบร่าง", variant: "outline", onClick: () => {
-          draft = application;
-          setMessage("เก็บแบบร่างไว้ระหว่างที่เปิดแท็บนี้");
+          setMessage(draftMessage(saveDraft(), files));
         } },
         { label: "ต่อไป", variant: "primary", onClick: goNext },
       ]}>

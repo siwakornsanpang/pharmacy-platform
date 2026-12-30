@@ -46,6 +46,10 @@ export default function RequestPasswordApplyPage({ module }: { module: EServiceM
       setMessage("กรุณากรอกข้อมูลที่มีเครื่องหมาย * ให้ครบถ้วน");
       return;
     }
+    if (citizenId.trim() && !/^\d{13}$/.test(citizenId.replace(/[\s-]/g, ""))) {
+      setMessage("กรุณากรอกเลขประจำตัวประชาชนเป็นตัวเลข 13 หลัก");
+      return;
+    }
     if (!isValidEmail(newEmail)) {
       setMessage("กรุณากรอกอีเมลใหม่ให้ถูกต้อง");
       return;
@@ -160,11 +164,11 @@ export default function RequestPasswordApplyPage({ module }: { module: EServiceM
 
             <div className={`${local.fieldGroup} ${local.dateWrap}`}>
               <label htmlFor="rp-birth-date" className={local.label}>
-                วัน/เดือน/ปีเกิด (พศ.)
+                วัน/เดือน/ปีเกิด (พ.ศ.)
               </label>
               <DatePicker
                 id="rp-birth-date"
-                label="วัน/เดือน/ปีเกิด (พศ.)"
+                label="วัน/เดือน/ปีเกิด (พ.ศ.)"
                 value={birthDate}
                 onChange={setBirthDate}
                 placeholder="--/--/----"
@@ -173,13 +177,13 @@ export default function RequestPasswordApplyPage({ module }: { module: EServiceM
 
             <div className={local.fieldGroup}>
               <label htmlFor="rp-license-no" className={local.label}>
-                เลขที่ใบอนุญาต ฯ <span className={styles.required}>*</span>
+                เลขที่ใบอนุญาตฯ <span className={styles.required}>*</span>
               </label>
               <input
                 id="rp-license-no"
                 type="text"
                 className={`${styles.field} ${local.fieldInput}`}
-                placeholder="กรุณาระบชื่อหน่วยงาน"
+                placeholder="กรุณาระบุเลขที่ใบอนุญาต"
                 value={licenseNo}
                 onChange={(event) => setLicenseNo(event.target.value)}
                 required
@@ -188,13 +192,13 @@ export default function RequestPasswordApplyPage({ module }: { module: EServiceM
 
             <div className={local.fieldGroup}>
               <label htmlFor="rp-new-email" className={local.label}>
-                อีเมล์ใหม่ <span className={styles.required}>*</span>
+                อีเมลใหม่ <span className={styles.required}>*</span>
               </label>
               <input
                 id="rp-new-email"
                 type="email"
                 className={`${styles.field} ${local.fieldInput}`}
-                placeholder="กรุณาระบุเบอร์โทรศัพท์สถานที่ปฏิบัติงาน"
+                placeholder="กรุณาระบุอีเมลใหม่"
                 value={newEmail}
                 onChange={(event) => setNewEmail(event.target.value)}
                 required
@@ -209,7 +213,7 @@ export default function RequestPasswordApplyPage({ module }: { module: EServiceM
                 id="rp-phone"
                 type="tel"
                 className={`${styles.field} ${local.fieldInput}`}
-                placeholder="กรุณาระบุเบอร์โทรศัพท์สถานที่ปฏิบัติงาน"
+                placeholder="กรุณาระบุเบอร์โทรศัพท์"
                 value={phone}
                 onChange={(event) => setPhone(event.target.value)}
                 required
@@ -218,13 +222,13 @@ export default function RequestPasswordApplyPage({ module }: { module: EServiceM
 
             <div className={`${local.fieldGroup} ${local.spanTwo}`}>
               <label htmlFor="rp-university" className={local.label}>
-                สำเร็จการศึกษาจากสถานบันศึกษา<span className={styles.required}>*</span>
+                สำเร็จการศึกษาจากสถาบันการศึกษา<span className={styles.required}>*</span>
               </label>
               <input
                 id="rp-university"
                 type="text"
                 className={`${styles.field} ${local.fieldInput}`}
-                placeholder="คณะเภสัชศาตร์ มหาวิทยาลัยจุฬาลงกรณ์"
+                placeholder="คณะเภสัชศาสตร์ จุฬาลงกรณ์มหาวิทยาลัย"
                 value={university}
                 onChange={(event) => setUniversity(event.target.value)}
                 required
@@ -256,7 +260,7 @@ export default function RequestPasswordApplyPage({ module }: { module: EServiceM
             aria-label="รับทราบนโยบายการรักษาข้อมูลส่วนบุคคล"
           />
           <label htmlFor="rp-pdpa" className={local.pdpaText}>
-            ข้าพเจ้าได้รับทราบว่าการเก็บ รวบรวม ใช้ และเปิดเผยข้อมูลส่วนบุคคลที่ทางสภาเภสัชกรรมได้ดำเนินการนั้น มีวัตถุประสงค์เพื่อใช้ในการบริการสมาชิกได้ในทุกขั้นตอน โดยสภาเภสัชกรรมมีนโยบายการรักษาข้อมูลส่วนบุคคลตามกฎหมายที่เกี่ยวข้องและศึกษาได้จาก{" "}
+            ข้าพเจ้าได้รับทราบว่าการเก็บ รวบรวม ใช้ และเปิดเผยข้อมูลส่วนบุคคลที่ทางสภาเภสัชกรรมได้ดำเนินการนั้น มีวัตถุประสงค์เพื่อใช้ในการบริการสมาชิกได้ในทุกขั้นตอน โดยสภาเภสัชกรรมมีนโยบายการรักษาข้อมูลส่วนบุคคลตามกฎหมายที่เกี่ยวข้อง ศึกษารายละเอียดเพิ่มเติม{" "}
             <a href="https://bit.ly/3y3HwVL" target="_blank" rel="noopener noreferrer">
               ได้ที่นี่
             </a>

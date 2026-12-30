@@ -19,7 +19,7 @@ function section(heading: string) {
 }
 
 it.each([
-  { viewport: "desktop", mobile: false, nameHint: "กรุณาระบุชื่อภาษาอังกฤษ", nationalityHint: "กรุณาเลือก", registeredHint: "กรุณาระบุเลขที่", districtHint: "กรุณาระอำเภอ/เขต", contactHint: "กรุณาระตำบล/แขวง" },
+  { viewport: "desktop", mobile: false, nameHint: "กรุณาระบุชื่อภาษาอังกฤษ", nationalityHint: "กรุณาเลือก", registeredHint: "กรุณาระบุเลขที่", districtHint: "กรุณาระบุอำเภอ/เขต", contactHint: "กรุณาระตำบล/แขวง" },
   { viewport: "mobile", mobile: true, nameHint: "ชื่อภาษาอังกฤษ", nationalityHint: "สัญชาติ", registeredHint: "เลขที่", districtHint: "อำเภอ/เขต", contactHint: "กรุณาระบุตำบล/แขวง" },
 ])("uses the $viewport hints without applying the Figma example values", async ({ mobile, nameHint, nationalityHint, registeredHint, districtHint, contactHint }) => {
   vi.stubGlobal("matchMedia", vi.fn(() => ({
@@ -49,10 +49,10 @@ it.each([
   expect(registered.getByLabelText(/^เลขที่/)).toHaveValue("");
 
   const work = section("สถานที่ปฏิบัติงานปัจจุบัน");
-  expect(work.getByLabelText("ชื่อหน่วยงาน")).toHaveAttribute("placeholder", "กรุณาระบชื่อหน่วยงาน");
+  expect(work.getByLabelText("ชื่อหน่วยงาน")).toHaveAttribute("placeholder", "กรุณาระบุชื่อหน่วยงาน");
   expect(work.getByLabelText("เบอร์โทรศัพท์")).toHaveAttribute("placeholder", "กรุณาระบุเบอร์โทรศัพท์สถานที่ปฏิบัติงาน");
   expect(work.getByLabelText(/^อำเภอ\/เขต/)).toHaveAttribute("placeholder", districtHint);
-  expect(work.getByLabelText(/^รหัสไปรษณีย์/)).toHaveAttribute("placeholder", "กรุณารหัสไปรษณีย์");
+  expect(work.getByLabelText(/^รหัสไปรษณีย์/)).toHaveAttribute("placeholder", "กรุณาระบุรหัสไปรษณีย์");
   expect(await work.findByDisplayValue("13/2")).toHaveAttribute("placeholder", "กรุณาระบุเลขที่");
 
   const contact = section("ที่อยู่ปัจจุบัน / ที่อยู่ที่ติดต่อได้");

@@ -62,25 +62,31 @@ describe("RequestPasswordApplyPage", () => {
     );
 
     expect(screen.getByRole("heading", { name: "ขอรับรหัสผ่านใหม่" })).toBeTruthy();
-    expect(screen.getByPlaceholderText("กรุณาระบชื่อหน่วยงาน")).toBeTruthy();
-    expect(screen.getAllByPlaceholderText("กรุณาระบุเบอร์โทรศัพท์สถานที่ปฏิบัติงาน")).toHaveLength(2);
 
     const submitButton = screen.getByRole("button", { name: "ยืนยัน" });
     fireEvent.click(submitButton);
     expect(screen.getByRole("status")).toHaveTextContent("กรุณากรอก");
 
-    fireEvent.change(screen.getByPlaceholderText("กรุณาระบชื่อหน่วยงาน"), { target: { value: "ภ.12345" } });
-    const contactPlaceholders = screen.getAllByPlaceholderText("กรุณาระบุเบอร์โทรศัพท์สถานที่ปฏิบัติงาน");
-    fireEvent.change(contactPlaceholders[0], { target: { value: "bad-email" } });
-    fireEvent.change(contactPlaceholders[1], { target: { value: "0812345678" } });
-    fireEvent.change(screen.getByPlaceholderText("คณะเภสัชศาตร์ มหาวิทยาลัยจุฬาลงกรณ์"), {
+    fireEvent.change(screen.getByPlaceholderText("กรุณาระบุเลขที่ใบอนุญาต"), { target: { value: "ภ.12345" } });
+    const email = screen.getByPlaceholderText("กรุณาระบุอีเมลใหม่");
+    fireEvent.change(email, { target: { value: "bad-email" } });
+    fireEvent.change(screen.getByPlaceholderText("กรุณาระบุเบอร์โทรศัพท์"), { target: { value: "0812345678" } });
+    fireEvent.change(screen.getByPlaceholderText("คณะเภสัชศาสตร์ จุฬาลงกรณ์มหาวิทยาลัย"), {
       target: { value: "คณะเภสัชศาสตร์ จุฬาลงกรณ์มหาวิทยาลัย" },
     });
+
+    const citizenId = screen.getByLabelText("เลขประจำตัวประชาชน");
+    for (const invalid of ["abc", "150213154987"]) {
+      fireEvent.change(citizenId, { target: { value: invalid } });
+      fireEvent.click(submitButton);
+      expect(screen.getByRole("status")).toHaveTextContent("13 หลัก");
+    }
+    fireEvent.change(citizenId, { target: { value: "1-5021-31549-87-8" } });
 
     fireEvent.click(submitButton);
     expect(screen.getByRole("status")).toHaveTextContent("อีเมล");
 
-    fireEvent.change(contactPlaceholders[0], { target: { value: "new@gmail.com" } });
+    fireEvent.change(email, { target: { value: "new@gmail.com" } });
     fireEvent.click(submitButton);
     expect(screen.getByRole("status")).toHaveTextContent("แนบ");
 

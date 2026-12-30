@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getEServiceModule } from "@/components/public/04_service/e-service/eServiceConfig";
 import Sap33ApplyPage from "@/components/public/04_service/e-service/pages/Sap33ApplyPage";
@@ -28,6 +29,15 @@ type Props = {
   params: Promise<{ slug: string; step: string }>;
   searchParams: Promise<{ state?: string; submitted?: string; replacement?: string; pickup?: string; requestNo?: string }>;
 };
+
+export async function generateMetadata({ params }: Pick<Props, "params">): Promise<Metadata> {
+  const { slug, step } = await params;
+  const service = getEServiceModule(slug);
+  const page = service?.steps.find(({ id }) => id === step);
+  if (!service || !page) return {};
+  const title = page.kind === "standalone" ? page.label : `${page.label} - ${service.title}`;
+  return { title: `${title} | สภาเภสัชกรรม` };
+}
 
 export default async function EServiceStepPage({ params, searchParams }: Props) {
   const { slug, step } = await params;

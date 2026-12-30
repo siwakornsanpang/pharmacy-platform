@@ -2,6 +2,8 @@ import Link from "next/link";
 import { E_SERVICE_MODULES } from "@/components/public/04_service/e-service/eServiceConfig";
 import styles from "@/components/public/04_service/e-service/EServiceShell.module.css";
 
+export const metadata = { title: "E-Service | สภาเภสัชกรรม" };
+
 export default function EServiceIndexPage() {
   return (
     <div className={styles.page}>

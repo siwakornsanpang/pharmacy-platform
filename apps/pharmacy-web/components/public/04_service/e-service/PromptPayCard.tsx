@@ -97,7 +97,7 @@ export default function PromptPayCard({
     <section data-compact={amount ? "" : undefined} aria-label={label} className={[styles.promptPayCard, className].filter(Boolean).join(" ")}>
       <div className={`${styles.promptPayHead} ThaiFont`}>
         <span className={styles.promptPayHeadMark}>P</span>
-        {amount ? "PromptPay" : "Promptpay"}
+        PromptPay
         {amount && (
           <span role="timer">
             <Clock3 size={17} aria-hidden />

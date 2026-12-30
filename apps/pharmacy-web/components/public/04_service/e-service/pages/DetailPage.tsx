@@ -25,7 +25,7 @@ import { courseRequestLabel, getCourseFlow } from "../courseFlows";
 import { AddressEditModal, ToastBanner } from "../modals";
 import styles from "../EServiceShell.module.css";
 import summary from "./RequestSummary.module.css";
-import { getDeliveryAddress } from "../deliveryAddress";
+import { useDeliveryChoice } from "../paymentForm";
 
 // approved/denied = ผลพิจารณาของคำขอที่ต้องอนุญาต เช่น สภ.78 (Figma 396:26385 / 395:26010)
 type DetailState = "preparing" | "edit-saved" | "edit-cancel" | "rejected" | "refund" | "approved" | "denied";
@@ -38,7 +38,7 @@ export default function DetailPage({
   initialState = "preparing",
   showSubmissionNotice = false,
   replacement = false,
-  pickup = false,
+  pickup: pickupParam = false,
   requestNo = module.requestNo,
 }: {
   module: EServiceModule;
@@ -57,17 +57,20 @@ export default function DetailPage({
   const isSap12 = module.slug === "sap-12";
   const mobileHistory = isSap12 || isSap19 || isSap21 || documentDelivery || isSap28 || isSap78;
   const inlineHistory = module.slug === "pharmacist-id-card" || mobileHistory;
-  const historyHref = eServiceHref(module.slug, "history", { replacement, pickup });
+  const delivery = useDeliveryChoice(module.slug);
+  const choice = requestNo === module.requestNo ? delivery : undefined;
+  const pickup = pickupParam || Boolean(choice?.pickup);
+  const historyHref = eServiceHref(module.slug, "history", { replacement, pickup: pickupParam });
   const [state, setState] = useState<DetailState>(initialState);
   const [editing, setEditing] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [submissionNotice, setSubmissionNotice] = useState(showSubmissionNotice);
-  const selectedShippingAddress = documentDelivery ? getDeliveryAddress(module.slug) : undefined;
-  const savedAddress = documentDelivery ? selectedShippingAddress ?? MOCK_SAVED_ADDRESSES[0] : undefined;
+  const selectedShippingAddress = choice?.address;
+  const savedAddress = selectedShippingAddress ?? (documentDelivery || getCourseFlow(module.slug) ? MOCK_SAVED_ADDRESSES[0] : undefined);
   const [editedAddress, setEditedAddress] = useState<{ name: string; phone: string; address: string }>();
-  const [addressName, setAddressName] = useState(pickup ? COUNCIL_ADDRESS.title : savedAddress?.name ?? USER_ADDRESS.name);
-  const [addressPhone, setAddressPhone] = useState(pickup ? COUNCIL_ADDRESS.phone : savedAddress?.phone ?? USER_ADDRESS.phone);
-  const [addressLines, setAddressLines] = useState(pickup ? COUNCIL_ADDRESS.lines : savedAddress ? [savedAddress.line1, savedAddress.line2] : USER_ADDRESS.lines);
+  const addressName = pickup ? COUNCIL_ADDRESS.title : savedAddress?.name ?? USER_ADDRESS.name;
+  const addressPhone = pickup ? COUNCIL_ADDRESS.phone : savedAddress?.phone ?? USER_ADDRESS.phone;
+  const addressLines = pickup ? COUNCIL_ADDRESS.lines : savedAddress ? [savedAddress.line1, savedAddress.line2] : USER_ADDRESS.lines;
   const sap22Lines = isSap22 ? getEServicePaymentLines(module.slug, [], replacement, pickup) : [];
   const [orderItems, setOrderItems] = useState<string[]>(() =>
     getCourseFlow(module.slug)
@@ -78,31 +81,19 @@ export default function DetailPage({
   useEffect(() => {
     if (!getCourseFlow(module.slug)) return;
     const selection = loadSap33Selection(module.slug);
-    const def = MOCK_SAVED_ADDRESSES.find((a) => a.isDefault) ?? MOCK_SAVED_ADDRESSES[0];
-    startTransition(() => {
-      if (selection?.courses?.length) {
-        setOrderItems([module.title, ...selection.courses.map((c) => courseRequestLabel(c, module.slug))]);
-      }
-      if (isSap28 && pickup) {
-        setAddressName(COUNCIL_ADDRESS.title);
-        setAddressPhone(COUNCIL_ADDRESS.phone);
-        setAddressLines(COUNCIL_ADDRESS.lines);
-      } else if (def) {
-        setAddressName(def.name);
-        setAddressPhone(def.phone);
-        setAddressLines([def.line1, def.line2]);
-      }
-    });
-  }, [isSap28, module.slug, module.title, pickup]);
+    if (selection?.courses?.length) {
+      startTransition(() => setOrderItems([module.title, ...selection.courses.map((c) => courseRequestLabel(c, module.slug))]));
+    }
+  }, [module.slug, module.title]);
 
   const payTotal = useMemo(() => {
     const flow = getCourseFlow(module.slug);
     if (flow) {
       const courses = Math.max(0, orderItems.length - 1);
-      return courses * flow.feePerItem + 20 + 50;
+      return courses * flow.feePerItem + 20 + (pickup && !isSap28 ? 0 : 50);
     }
     return paymentLines(module.slug).reduce((sum, row) => sum + row.price, 0);
-  }, [module.slug, orderItems.length]);
+  }, [isSap28, module.slug, orderItems.length, pickup]);
   const displayedTotal = isSap22 ? sap22Lines.reduce((sum, row) => sum + row.price, 0) : payTotal;
   const displayedItems = isSap22 ? sap22Lines.filter((row) => row.kind === "header").map((row) => row.item) : orderItems;
 
@@ -130,7 +121,7 @@ export default function DetailPage({
       <EServiceShell
         module={module}
         replacement={replacement}
-        pickup={pickup}
+        pickup={pickupParam}
         activeStep="detail"
         requestNo={requestNo}
         breadcrumbs={isSap12 ? undefined : [
@@ -150,7 +141,7 @@ export default function DetailPage({
           {
             desktopOnly: true,
             label: "ดูสถานะจัดส่ง",
-            href: eServiceHref(module.slug, "delivery", { replacement, pickup, state: isSap22 ? undefined : "success" }),
+            href: eServiceHref(module.slug, "delivery", { replacement, pickup: pickupParam, state: isSap22 ? undefined : "success" }),
             variant: "outline",
           },
         ]}

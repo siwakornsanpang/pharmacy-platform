@@ -28,6 +28,11 @@ function FlowRow({ title, nodes }: { title: string; nodes: Node[] }) {
   );
 }
 
+export async function generateMetadata({ params }: Props) {
+  const service = getEServiceModule((await params).slug);
+  return service ? { title: `${service.title} | สภาเภสัชกรรม` } : {};
+}
+
 export default async function EServiceModulePage({ params }: Props) {
   const { slug } = await params;
   const service = getEServiceModule(slug);

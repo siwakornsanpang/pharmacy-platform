@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, LogOut } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { getEServiceModule } from "@/components/public/04_service/e-service/eServiceConfig";
 import styles from "./MemberNavbar.module.css";
 
 type NavLink =
@@ -47,6 +48,9 @@ export default function MemberNavbar({ compact = false, mobileService }: { compa
     const mobileMenu = useRef<HTMLDetailsElement>(null);
     const serviceHref = (href: string) => !isLicensed && href === "/service/e-service/sap-33/history"
         ? "/service/e-service/sap-12/history" : href;
+    // บริการที่ไม่มีหน้าประวัติของตัวเอง (คำขอรหัสผ่าน) ใช้หน้าประวัติรวม
+    const hasHistory = mobileService && getEServiceModule(mobileService)?.steps.some((step) => step.id === "history");
+    const mobileHistoryHref = hasHistory ? `/service/e-service/${mobileService}/history` : serviceHref("/service/e-service/sap-33/history");
     const dropdownRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -155,7 +159,7 @@ export default function MemberNavbar({ compact = false, mobileService }: { compa
                             <Link href="/home">หน้าแรก</Link>
                             <Link href="/profile">ข้อมูลของฉัน</Link>
                             <Link href="/service">งานบริการ</Link>
-                            <Link href={`/service/e-service/${mobileService}/history`}>ประวัติการยื่นคำขอ</Link>
+                            <Link href={mobileHistoryHref}>ประวัติการยื่นคำขอ</Link>
                             <button type="button" onClick={logout}>ออกจากระบบ</button>
                         </div>
                     </details>

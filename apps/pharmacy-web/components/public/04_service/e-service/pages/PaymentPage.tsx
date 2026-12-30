@@ -14,13 +14,11 @@ import { RequestItemLabel, RequestNumberHeading } from "../RequestSummaryCards";
 import EServiceShell from "../EServiceShell";
 import {
   COUNCIL_ADDRESS,
-  EMPTY_JURISTIC_RECEIPT,
-  EMPTY_PHARMACIST_RECEIPT,
-  MOCK_RENEWAL_RECEIPT,
-  MOCK_SAVED_ADDRESSES,
   type SavedAddress,
   paymentLines,
 } from "../mockData";
+import { initialPaymentForm, paymentKey, selectedPaymentAddress, type PaymentForm } from "../paymentForm";
+import { draftMessage, readDraft, useDraft, writeDraft } from "../requestDraft";
 import {
   buildSap33PaymentLines,
   loadSap33Selection,
@@ -38,11 +36,6 @@ import {
 import styles from "../EServiceShell.module.css";
 import summary from "./RequestSummary.module.css";
 import sap29Styles from "./sap-29/Sap29.module.css";
-import { saveDeliveryAddress } from "../deliveryAddress";
-
-type ShipMode = "council" | "mine";
-
-
 
 /**
  * Figma S2-1 → QR → loading → success → S3 detail
@@ -64,29 +57,23 @@ export default function PaymentPage({ module, replacement = false, pickup = fals
   const isSap29 = module.slug === "sap-29";
   const courseFlow = getCourseFlow(module.slug);
   const mobileReceipt = isSap12 || isSap22 || !!courseFlow;
-  const [shipMode, setShipMode] = useState<ShipMode>(isSap22 && !pickup ? "mine" : "council");
-  const [receiptMode, setReceiptMode] = useState<"pharmacist" | "juristic">(
-    "pharmacist"
-  );
+  const formKey = paymentKey(module.slug);
+  const form = useDraft<PaymentForm>(formKey) ?? initialPaymentForm(module.slug, pickup);
+  const { shipMode, receiptMode, addresses, selectedAddressId, pharmacistReceipt, juristicReceipt } = form;
+  const updateForm = (changes: Partial<PaymentForm>) => writeDraft(formKey, { ...form, ...changes });
   const [showSavedAddresses, setShowSavedAddresses] = useState(false);
   const [editingContact, setEditingContact] = useState<SavedAddress | null>(null);
   const [editingReceipt, setEditingReceipt] = useState(false);
   const [showReceipt, setShowReceipt] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
-  const [addresses, setAddresses] = useState<SavedAddress[]>(MOCK_SAVED_ADDRESSES);
-  const [selectedAddressId, setSelectedAddressId] = useState(
-    MOCK_SAVED_ADDRESSES.find((a) => a.isDefault)?.id ?? MOCK_SAVED_ADDRESSES[0].id
-  );
-  const [pharmacistReceipt, setPharmacistReceipt] = useState(
-    module.slug === "sap-17-1" ? MOCK_RENEWAL_RECEIPT : EMPTY_PHARMACIST_RECEIPT
-  );
-  const [juristicReceipt, setJuristicReceipt] = useState(EMPTY_JURISTIC_RECEIPT);
   const [sap33Lines, setSap33Lines] = useState<PaymentLine[] | null>(null);
   const shipToCouncil = (isSap19 || isSap21 || isSap22 || documentDelivery || isSap28 || isSap78) && shipMode === "council";
+  const selectedAddress = selectedPaymentAddress(form);
 
-  const selectedAddress =
-    addresses.find((a) => a.id === selectedAddressId) ?? addresses[0];
-
+  useEffect(() => {
+    // เก็บค่าตั้งต้นด้วย หน้าดำเนินการ/จัดส่งจึงตรงกับหน้านี้แม้ผู้ใช้ไม่ได้เปลี่ยนตัวเลือก
+    if (!readDraft(formKey)) writeDraft(formKey, initialPaymentForm(module.slug, pickup));
+  }, [formKey, module.slug, pickup]);
 
   useEffect(() => {
     if (!getCourseFlow(module.slug)) return;
@@ -98,7 +85,6 @@ export default function PaymentPage({ module, replacement = false, pickup = fals
 
   const { phase: payPhase, seconds: qrSeconds, start: startPayment } = usePromptPayFlow({
     onSuccess: () => {
-      if (documentDelivery) saveDeliveryAddress(module.slug, shipToCouncil ? undefined : selectedAddress);
       if (isSap29) {
         const plan = loadTransferPlan();
         if (plan && Object.keys(plan).length > 0) storeTransferPlan(plan, true);
@@ -166,14 +152,14 @@ export default function PaymentPage({ module, replacement = false, pickup = fals
           {
             label: "บันทึกแบบร่าง",
             variant: isSap12 || isIdCard || isSap19 || isSap21 || documentDelivery || isSap28 || isSap29 || isSap78 ? "outline" : "ghost",
-            onClick: () => setToast("บันทึกแบบร่างสำเร็จ"),
+            onClick: () => setToast(draftMessage(updateForm({}))),
             disabled: payPhase === "checking" || payPhase === "success",
           },
           {
             label: "ชำระเงิน",
             onClick: startPayment,
             variant: "primary",
-            disabled: payPhase !== "form" || (isSap28 && courseCount === 0),
+            disabled: payPhase !== "form" || (Boolean(courseFlow) && courseCount === 0),
           },
         ]}
       >
@@ -192,7 +178,7 @@ export default function PaymentPage({ module, replacement = false, pickup = fals
                   type="button"
                   className={`${styles.choice} ${shipMode === "council" ? styles.choiceActive : ""} ThaiFont`}
                   aria-pressed={shipMode === "council"}
-                  onClick={() => setShipMode("council")}
+                  onClick={() => updateForm({ shipMode: "council" })}
                 >
                   <Building2 size={16} /> รับเองที่สภา
                 </button>
@@ -200,7 +186,7 @@ export default function PaymentPage({ module, replacement = false, pickup = fals
                   type="button"
                   className={`${styles.choice} ${shipMode === "mine" ? styles.choiceActive : ""} ThaiFont`}
                   aria-pressed={shipMode === "mine"}
-                  onClick={() => setShipMode("mine")}
+                  onClick={() => updateForm({ shipMode: "mine" })}
                 >
                   <MapPin size={16} /> ที่อยู่ของฉัน
                 </button>
@@ -312,7 +298,7 @@ export default function PaymentPage({ module, replacement = false, pickup = fals
             </section>
 
             <PaymentMethodCard />
-            <ReceiptCard mode={receiptMode} onModeChange={setReceiptMode} pharmacist={pharmacistReceipt}
+            <ReceiptCard mode={receiptMode} onModeChange={(mode) => updateForm({ receiptMode: mode })} pharmacist={pharmacistReceipt}
               juristic={juristicReceipt} onEdit={() => setEditingReceipt(true)} mobileAddressTitle={isSap29} />
           </>
         )}
@@ -326,7 +312,7 @@ export default function PaymentPage({ module, replacement = false, pickup = fals
           selectedId={selectedAddressId}
           onClose={() => setShowSavedAddresses(false)}
           onSave={(addr) => {
-            setSelectedAddressId(addr.id);
+            updateForm({ selectedAddressId: addr.id });
             setShowSavedAddresses(false);
             setToast("บันทึกที่อยู่จัดส่งสำเร็จ");
           }}
@@ -342,8 +328,9 @@ export default function PaymentPage({ module, replacement = false, pickup = fals
             setShowSavedAddresses(true);
           }}
           onSave={(updated) => {
-            setAddresses((prev) =>
-              prev.map((a) => {
+            updateForm({
+              selectedAddressId: updated.id,
+              addresses: addresses.map((a) => {
                 if (a.id === updated.id) return updated;
                 if (updated.isDefault) {
                   return {
@@ -353,9 +340,8 @@ export default function PaymentPage({ module, replacement = false, pickup = fals
                   };
                 }
                 return a;
-              })
-            );
-            setSelectedAddressId(updated.id);
+              }),
+            });
             setEditingContact(null);
             setShowSavedAddresses(true);
             setToast("บันทึกการแก้ไขที่อยู่สำเร็จ");
@@ -370,12 +356,12 @@ export default function PaymentPage({ module, replacement = false, pickup = fals
           juristic={juristicReceipt}
           onClose={() => setEditingReceipt(false)}
           onSavePharmacist={(data) => {
-            setPharmacistReceipt(data);
+            updateForm({ pharmacistReceipt: data });
             setEditingReceipt(false);
             setToast("บันทึกการแก้ไขข้อมูลใบเสร็จสำเร็จ");
           }}
           onSaveJuristic={(data) => {
-            setJuristicReceipt(data);
+            updateForm({ juristicReceipt: data });
             setEditingReceipt(false);
             setToast("บันทึกการแก้ไขข้อมูลใบเสร็จสำเร็จ");
           }}

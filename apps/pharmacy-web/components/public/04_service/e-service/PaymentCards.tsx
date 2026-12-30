@@ -4,11 +4,11 @@ import Image from "next/image";
 import { Building2, CreditCard, Receipt, SquarePen, UserRound, Wallet } from "lucide-react";
 import shell from "./EServiceShell.module.css";
 import styles from "./PaymentCards.module.css";
-import { formatReceiptAddressLines, type JuristicReceiptInfo, type PharmacistReceiptInfo } from "./mockData";
+import { formatReceiptAddressLines, MOCK_PAID_AT, type JuristicReceiptInfo, type PharmacistReceiptInfo } from "./mockData";
 
 export const QR_PROMPTPAY_ICON = "/images/public/service/qr-promptpay.png";
 
-/** ไอคอน QR Prompt Pay ที่ผู้ใช้ให้มา ใช้ทุกจุดที่แสดงช่องทางชำระเงิน */
+/** ไอคอน QR PromptPay ที่ผู้ใช้ให้มา ใช้ทุกจุดที่แสดงช่องทางชำระเงิน */
 export function PromptPayIcon({ size = 32 }: { size?: number }) {
   return <Image className={styles.payIcon} src={QR_PROMPTPAY_ICON} alt="" width={size} height={size} />;
 }
@@ -16,7 +16,7 @@ export function PromptPayIcon({ size = 32 }: { size?: number }) {
 export function PaymentMethodCard() {
   return <section className={shell.card}>
     <h2 className={`${shell.cardTitle} ThaiFont`}><CreditCard size={18} color="var(--es-olive)" /> ช่องทางการชำระเงิน</h2>
-    <p className={`${styles.payMethod} ThaiFont`}><PromptPayIcon /> QR Prompt pay</p>
+    <p className={`${styles.payMethod} ThaiFont`}><PromptPayIcon /> QR PromptPay</p>
   </section>;
 }
 
@@ -77,7 +77,7 @@ export function ReceiptCard({ mode, onModeChange, pharmacist, juristic, onEdit, 
 
 export function PaymentInfoCard({
   total,
-  paidAt = "04-01-2026 16:00",
+  paidAt = MOCK_PAID_AT,
   refundStatus,
   alternateMobileTitle = true,
 }: {
@@ -107,7 +107,7 @@ export function PaymentInfoCard({
         <div className={shell.paymentFact}>
           <span>ช่องทางชำระเงิน : </span>
           <span className={shell.payWithIcon}>
-            <PromptPayIcon size={24} /> QR Prompt Pay
+            <PromptPayIcon size={24} /> QR PromptPay
           </span>
         </div>
         <div className={shell.paymentFact}>

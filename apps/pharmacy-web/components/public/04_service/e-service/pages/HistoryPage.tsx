@@ -3,10 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Filter, MoreHorizontal, Search } from "lucide-react";
-import { eServiceHref, type EServiceModule, type EServiceStepId } from "../eServiceConfig";
+import { eServiceHref, getEServiceModule, type EServiceModule, type EServiceStepId } from "../eServiceConfig";
 import EServiceShell from "../EServiceShell";
 import { ALL_HISTORY_ROWS, RENEWAL_HISTORY_ROWS, SAP23_HISTORY_ROWS, SAP29_HISTORY_ROWS, type HistoryRow } from "../mockData";
-import { FilterModal } from "../modals";
+import { FilterModal, NO_HISTORY_FILTERS } from "../modals";
 import styles from "../EServiceShell.module.css";
 
 const toneClass = {
@@ -16,6 +16,19 @@ const toneClass = {
   neutral: styles.badgeNeutral,
   action: styles.badgeAction,
 } as const;
+
+const thaiMonths = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
+
+/** "27 มีนาคม 2569 01:00" → "2026-03-27" สำหรับเทียบกับค่าจากปฏิทิน */
+function isoDate(thaiDate: string) {
+  const [day, month, year] = thaiDate.split(" ");
+  return `${Number(year) - 543}-${String(thaiMonths.indexOf(month) + 1).padStart(2, "0")}-${day.padStart(2, "0")}`;
+}
+
+function statusOptions(values: string[]) {
+  // "ชำระเงิน" ในตารางเป็นปุ่ม จึงแสดงเป็นสถานะในตัวกรอง
+  return [...new Set(values)].map((value) => ({ value, label: value === "ชำระเงิน" ? "รอชำระเงิน" : value }));
+}
 
 /**
  * Figma S5: ประวัติ + search/filter + action menus + pagination
@@ -31,20 +44,45 @@ export default function HistoryPage({ module, replacement = false, pickup = fals
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [showFilter, setShowFilter] = useState(false);
+  const [filters, setFilters] = useState(NO_HISTORY_FILTERS);
+  const filtering = Object.values(filters).some(Boolean);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const isSap12 = module.slug === "sap-12";
 
+  useEffect(() => {
+    if (!openMenu) return;
+    const closeOutside = (event: PointerEvent) => {
+      if (!(event.target instanceof Element && event.target.closest("[data-row-menu]"))) setOpenMenu(null);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      document.getElementById(`history-menu-${openMenu}`)?.focus();
+      setOpenMenu(null);
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [openMenu]);
+
+  const history = module.slug === "sap-17-1" ? RENEWAL_HISTORY_ROWS
+    : module.slug === "sap-23" ? SAP23_HISTORY_ROWS
+    : module.slug === "sap-29" ? SAP29_HISTORY_ROWS
+    : ALL_HISTORY_ROWS;
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const history = module.slug === "sap-17-1" ? RENEWAL_HISTORY_ROWS
-      : module.slug === "sap-23" ? SAP23_HISTORY_ROWS
-      : module.slug === "sap-29" ? SAP29_HISTORY_ROWS
-      : ALL_HISTORY_ROWS;
     return history.filter((row) => {
-      if (q && !`${row.requestNo} ${row.form}`.toLowerCase().includes(q)) return false;
-      return true;
+      // บางแบบฟอร์ม (เช่น สภ.12) ไม่มีรหัสในชื่อ จึงค้นจากรหัสของบริการด้วย
+      if (q && !`${row.requestNo} ${row.form} ${getEServiceModule(row.moduleSlug)?.formCode ?? ""}`.toLowerCase().includes(q)) return false;
+      const date = isoDate(row.date);
+      return (!filters.from || date >= filters.from)
+        && (!filters.to || date <= filters.to)
+        && (!filters.payment || row.paymentStatus === filters.payment)
+        && (!filters.process || row.processStatus === filters.process);
     });
-  }, [module.slug, query]);
+  }, [history, query, filters]);
   const [compactHistory, setCompactHistory] = useState(false);
   useEffect(() => {
     if (!isSap12 || !window.matchMedia) return;
@@ -76,7 +114,7 @@ export default function HistoryPage({ module, replacement = false, pickup = fals
         <div className={styles.historyTop}>
           <HistoryTitle className={`${styles.historyTitle} ThaiFont`}>ประวัติการยื่นคำขอ</HistoryTitle>
           <Link
-            href={`/service/e-service/${module.slug}/apply`}
+            href="/service"
             className={`${styles.btnPrimary} ThaiFont`}
           >
             ยื่นคำขอ
@@ -102,7 +140,8 @@ export default function HistoryPage({ module, replacement = false, pickup = fals
               <button
                 type="button"
                 className={styles.iconBtn}
-                aria-label="กรอง"
+                aria-label={filtering ? "กรอง (กำลังใช้ตัวกรอง)" : "กรอง"}
+                data-active={filtering || undefined}
                 onClick={() => setShowFilter(true)}
               >
                 <Filter size={16} />
@@ -135,7 +174,7 @@ export default function HistoryPage({ module, replacement = false, pickup = fals
                       </Link>
                     </td>
                     <td>{row.date}</td>
-                    <td>{row.form}</td>
+                    <td title={row.form}>{row.form}</td>
                     <td>
                       {row.paymentTone === "action" ? (
                         <Link
@@ -156,9 +195,11 @@ export default function HistoryPage({ module, replacement = false, pickup = fals
                       </span>
                     </td>
                     <td>
-                      <div className={styles.relative}>
+                      <div className={styles.relative} data-row-menu>
                         <button
                           type="button"
+                          id={`history-menu-${row.id}`}
+                          aria-expanded={openMenu === row.id}
                           className={styles.iconBtn}
                           aria-label="เมนู"
                           onClick={() =>
@@ -200,10 +241,14 @@ export default function HistoryPage({ module, replacement = false, pickup = fals
             </table>
           </div>
 
+          {rows.length === 0 && (
+            <p role="status" className={`${styles.emptyHistory} ThaiFont`}>ไม่พบคำขอที่ตรงกับการค้นหาหรือตัวกรอง</p>
+          )}
+
           {pageCount > 1 && <nav className={`${styles.pagination} ThaiFont`} aria-label="เลือกหน้า">
             <button type="button" className={`${styles.pageBtn} ${styles.pageNav}`} disabled={currentPage <= 1}
               onClick={() => setPage(currentPage - 1)}>
-              <ChevronLeft size={16} aria-hidden /> Back
+              <ChevronLeft size={16} aria-hidden /> ก่อนหน้า
             </button>
             {Array.from({ length: pageCount }, (_, index) => index + 1).map((n) => (
               <button key={n} type="button"
@@ -216,7 +261,7 @@ export default function HistoryPage({ module, replacement = false, pickup = fals
             ))}
             <button type="button" className={`${styles.pageBtn} ${styles.pageNav}`} disabled={currentPage >= pageCount}
               onClick={() => setPage(currentPage + 1)}>
-              Next <ChevronRight size={16} aria-hidden />
+              ถัดไป <ChevronRight size={16} aria-hidden />
             </button>
           </nav>}
         </section>
@@ -224,8 +269,15 @@ export default function HistoryPage({ module, replacement = false, pickup = fals
 
       {showFilter && (
         <FilterModal
+          initial={filters}
+          paymentOptions={statusOptions(history.map((row) => row.paymentStatus))}
+          processOptions={statusOptions(history.map((row) => row.processStatus))}
           onClose={() => setShowFilter(false)}
-          onApply={() => setShowFilter(false)}
+          onApply={(next) => {
+            setFilters(next);
+            setPage(1);
+            setShowFilter(false);
+          }}
         />
       )}
     </>

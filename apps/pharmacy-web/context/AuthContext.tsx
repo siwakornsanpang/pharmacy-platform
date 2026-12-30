@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { clearDrafts } from "@/components/public/04_service/e-service/requestDraft";
 import { shouldReloadForStaleSession } from "@/lib/conference/session-recovery";
 
 interface AuthContextType {
@@ -78,6 +79,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     await fetch("/api/auth/pharmacy/logout", { method: "POST", credentials: "include" }).catch(() => undefined);
+    clearDrafts();
     setUser(null);
     window.location.href = "/home";
   }, []);

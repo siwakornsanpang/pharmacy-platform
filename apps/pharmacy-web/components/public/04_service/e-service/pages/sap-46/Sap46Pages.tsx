@@ -82,7 +82,9 @@ function requestCrumbs(module: EServiceModule, requests: Sap46Request[] | null) 
 
 type Selection = Record<string, Sap46Row[]>;
 
-function UploadButton({ index, value, onChange, invalid }: { index: number; value: string; onChange: (name: string) => void; invalid: boolean }) {
+const FILE_RULE = "กรุณาเลือกไฟล์ PDF, JPG หรือ PNG ขนาดไม่เกิน 10 MB";
+
+function UploadButton({ index, value, onChange, onReject, invalid }: { index: number; value: string; onChange: (name: string) => void; onReject: () => void; invalid: boolean }) {
   const input = useRef<HTMLInputElement>(null);
   const clearFile = () => {
     if (input.current) input.current.value = "";
@@ -98,9 +100,11 @@ function UploadButton({ index, value, onChange, invalid }: { index: number; valu
         accept=".pdf,.jpg,.jpeg,.png"
         aria-invalid={invalid || undefined}
         onChange={(event) => {
-          const name = event.target.files?.[0]?.name;
+          const file = event.target.files?.[0];
           event.target.value = "";
-          if (name) onChange(name);
+          if (!file) return;
+          if (!/\.(pdf|jpe?g|png)$/i.test(file.name) || !file.size || file.size > 10 * 1024 * 1024) onReject();
+          else onChange(file.name);
         }}
       />
       {value ? (
@@ -146,11 +150,13 @@ function ActivityRows({
   rows,
   showErrors,
   onChange,
+  onRejectFile,
 }: {
   activity: Sap46Activity;
   rows: Sap46Row[];
   showErrors: boolean;
   onChange: (rows: Sap46Row[]) => void;
+  onRejectFile: () => void;
 }) {
   const update = (index: number, key: string, value: string) =>
     onChange(rows.map((row, i) => (i === index ? ({ ...row, [key]: value } as Sap46Row) : row)));
@@ -243,6 +249,7 @@ function ActivityRows({
               value={row.evidence}
               invalid={showErrors && activity.evidenceRequired && !row.evidence}
               onChange={(name) => update(index, "evidence", name)}
+              onReject={onRejectFile}
             />
           </div>
           <span className={styles.removeCell}>
@@ -332,7 +339,7 @@ export function Sap46ApplyPage({ module }: { module: EServiceModule }) {
         { label: "ต่อไป", variant: "primary", onClick: next, disabled: !chosen.length },
       ]}
     >
-      {toast && <ToastBanner mobileFlow message={toast} onDone={() => setToast(null)} />}
+      {toast && <ToastBanner mobileFlow message={toast} tone={toast === FILE_RULE ? "danger" : "success"} onDone={() => setToast(null)} />}
       <div className={`${styles.stack} ThaiFont`}>
         <section className={styles.panel} aria-labelledby="sap46-profile">
           <h2 id="sap46-profile">ข้อมูลส่วนตัว</h2>
@@ -395,6 +402,7 @@ export function Sap46ApplyPage({ module }: { module: EServiceModule }) {
                         rows={rows}
                         showErrors={showErrors}
                         onChange={(value) => setSelection((current) => ({ ...current, [activity.id]: value }))}
+                        onRejectFile={() => setToast(FILE_RULE)}
                       />
                     </>
                   )}
@@ -535,7 +543,7 @@ export function Sap46ResultPage({ module, state, requestNo }: { module: EService
   const requested = request?.credits ?? 0;
   const awarded = state === "partial" ? Math.max(0, Math.min(SAP46_RESULTS.partial.credits, requested - 1)) : requested;
   const remark = state === "rejected" ? {
-    title: "คำขอรับรองหน่วยของคุณไม่ผ่านการพิจารณา เนื่องจาก",
+    title: "คำขอรับรองหน่วยกิตของคุณไม่ผ่านการพิจารณา เนื่องจาก",
     text: SAP46_RESULTS.rejected.reason,
   } : state === "partial" ? {
     title: "ความเห็นคณะกรรมการ",

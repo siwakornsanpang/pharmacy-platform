@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import EServiceStepPage from "../../app/(public)/04_service/e-service/[slug]/[step]/page";
+import { clearDrafts } from "../../components/public/04_service/e-service/requestDraft";
 import { loadSap33Selection } from "../../components/public/04_service/e-service/selectionStorage";
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
@@ -8,6 +9,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
 afterEach(() => {
   cleanup();
+  clearDrafts();
   sessionStorage.clear();
   push.mockClear();
 });

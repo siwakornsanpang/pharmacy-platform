@@ -10,6 +10,7 @@ import { MemberProfileCard } from "../../MemberProfileFields";
 import PhotoCropEditor from "../../PhotoCropEditor";
 import RequestDialog from "../../RequestDialog";
 import { type EServiceModule } from "../../eServiceConfig";
+import { draftMessage, useDraftForm } from "../../requestDraft";
 import shell from "../../EServiceShell.module.css";
 import styles from "../Sap22ApplyPage.module.css";
 import local from "./Sap21.module.css";
@@ -19,7 +20,7 @@ const reasons = [
   ["lost", "สูญหาย"],
   ["damaged", "ชำรุด เสียหายในสาระสำคัญ"],
   ["laminated", "เคลือบใบอนุญาต กรณีไม่สามารถแก้ไขใบเดิมได้"],
-  ["other", "อื่นๆ"],
+  ["other", "อื่น ๆ"],
 ] as const;
 
 const photoRules = [
@@ -33,8 +34,7 @@ const photoRules = [
 
 type Reason = typeof reasons[number][0];
 type Application = { reason: Reason; otherReason: string; files: Record<string, File> };
-// เก็บไว้ระหว่างเปิดแท็บ เหมือนแบบร่างของ สภ.22
-let draft: Application = { reason: "lost", otherReason: "", files: {} };
+const emptyApplication: Application = { reason: "lost", otherReason: "", files: {} };
 
 function MailingInstructions() {
   return <div className={styles.mail}>
@@ -52,7 +52,7 @@ function MailingInstructions() {
 
 export default function Sap21ApplyPage({ module }: { module: EServiceModule }) {
   const router = useRouter();
-  const [application, setApplication] = useState(draft);
+  const [application, setApplication, saveDraft] = useDraftForm(module.slug, emptyApplication);
   const [pendingPhoto, setPendingPhoto] = useState<File | null>(null);
   const nameDialog = useRef<HTMLDialogElement>(null);
   const [message, setMessage] = useState("");
@@ -104,7 +104,7 @@ export default function Sap21ApplyPage({ module }: { module: EServiceModule }) {
     if (lost && !files.policeReport) return setMessage("กรุณาอัปโหลดหนังสือแจ้งความต่อพนักงานสอบสวน");
     if (!files.photo) return setMessage("กรุณาอัปโหลดไฟล์รูปถ่าย");
     if (lost && !files.identity) return setMessage("กรุณาแนบสำเนาบัตรประชาชน");
-    draft = application;
+    saveDraft();
     router.push("/service/e-service/sap-21/payment");
   }
 
@@ -113,8 +113,7 @@ export default function Sap21ApplyPage({ module }: { module: EServiceModule }) {
       footerMeta={{ title: module.title }}
       footerActions={[
         { label: "บันทึกแบบร่าง", variant: "outline", onClick: () => {
-          draft = application;
-          setMessage("เก็บแบบร่างไว้ระหว่างที่เปิดแท็บนี้");
+          setMessage(draftMessage(saveDraft(), files));
         } },
         { label: "ต่อไป", variant: "primary", onClick: goNext },
       ]}>
@@ -190,12 +189,12 @@ export default function Sap21ApplyPage({ module }: { module: EServiceModule }) {
               <Image src="/images/public/service/sap12-photo-example.png" alt="ตัวอย่างรูปถ่ายติดใบอนุญาต" width={144} height={180} />
             </div>
           </div>
-          <UploadSingle>{uploadField("photo", "อัปโหลดไฟล์รูปถ่าย")}</UploadSingle>
+          <UploadSingle>{uploadField("photo", "อัปโหลดไฟล์รูปถ่าย", true)}</UploadSingle>
         </section>
 
         {lost && <section className={`${styles.panel} ${styles.evidence} ${local.evidence}`}>
           <h2>แนบหลักฐาน</h2>
-          <UploadGrid>{uploadField("identity", "สำเนาบัตรประชาชน")}</UploadGrid>
+          <UploadGrid>{uploadField("identity", "สำเนาบัตรประชาชน", true)}</UploadGrid>
         </section>}
         {message && <p role="status" className={styles.notice}>{message}</p>}
       </div>
@@ -211,7 +210,7 @@ export default function Sap21ApplyPage({ module }: { module: EServiceModule }) {
           <p>หากต้องแก้ไข กรุณายื่น สภ.22 คำขอเปลี่ยนชื่อตัว ชื่อสกุล เพิ่มยศ หรือเพิ่มอภิไธย ให้เรียบร้อยก่อน</p>
           <div className={local.sheetActions}>
             <button type="button" className={`${shell.btnOutline} ${local.cancel}`} onClick={() => nameDialog.current?.close()}>ยกเลิก</button>
-            <Link className={shell.btnPrimary} href="/service/e-service/sap-22/apply">ยื่นคำขอสภ.22</Link>
+            <Link className={shell.btnPrimary} href="/service/e-service/sap-22/apply">ยื่นคำขอ สภ.22</Link>
           </div>
         </div>
       </dialog>

@@ -10,6 +10,7 @@ import EServiceShell from "../EServiceShell";
 import FileUploadField, { UploadGrid, UploadSingle } from "../FileUploadField";
 import { MemberProfileCard } from "../MemberProfileFields";
 import { eServiceHref, type EServiceModule } from "../eServiceConfig";
+import { DRAFT_FILES_NOTE, useDraftForm } from "../requestDraft";
 import styles from "./sap-12/Sap12.module.css";
 import shared from "./Sap22ApplyPage.module.css";
 
@@ -40,14 +41,13 @@ const photoRules = [
   "ไม่ใช้รูปสติ๊กเกอร์หรือโพลารอยด์",
 ];
 
-// Files stay in this tab's memory for the demo flow.
-const evidenceDrafts = new Map<string, Record<string, File>>();
+const noFiles: Record<string, File> = {};
 
 export default function LicenseEvidencePage({ module }: { module: EServiceModule }) {
   const router = useRouter();
   const renewal = module.slug === "sap-17-1";
   const documents = renewal ? renewalDocuments : registrationDocuments;
-  const [files, setFiles] = useState<Record<string, File>>(() => evidenceDrafts.get(module.slug) ?? {});
+  const [files, setFiles, saveFiles] = useDraftForm(`${module.slug}:evidence`, noFiles);
   const [message, setMessage] = useState("");
   const [pendingPhoto, setPendingPhoto] = useState<File | null>(null);
   const photo = files.photo;
@@ -65,9 +65,11 @@ export default function LicenseEvidencePage({ module }: { module: EServiceModule
   }
 
   function removeFile(id: string) {
-    const next = { ...files };
-    delete next[id];
-    setFiles(next);
+    setFiles((current) => {
+      const next = { ...current };
+      delete next[id];
+      return next;
+    });
   }
 
   function next() {
@@ -76,7 +78,7 @@ export default function LicenseEvidencePage({ module }: { module: EServiceModule
       setMessage(renewal ? `กรุณาแนบ${missing}` : "กรุณาแนบรูปถ่าย สำเนาบัตรประจำตัวประชาชน และสำเนาทะเบียนบ้าน");
       return;
     }
-    evidenceDrafts.set(module.slug, files);
+    saveFiles();
     router.push(eServiceHref(module.slug, "payment"));
   }
 
@@ -100,8 +102,8 @@ export default function LicenseEvidencePage({ module }: { module: EServiceModule
     <EServiceShell module={module} activeStep={renewal ? "apply" : "evidence"} requestNo={module.requestNo} footerMeta={{ title: module.title }}
       footerActions={[
         { label: "บันทึกแบบร่าง", variant: "outline", onClick: () => {
-          evidenceDrafts.set(module.slug, files);
-          setMessage("เก็บแบบร่างไว้ระหว่างที่เปิดแท็บนี้");
+          saveFiles();
+          setMessage(`เก็บไฟล์ไว้ชั่วคราวแล้ว ${DRAFT_FILES_NOTE}`);
         } },
         { label: "ต่อไป", variant: "primary", onClick: next },
       ]}>

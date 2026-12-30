@@ -18,9 +18,9 @@ const addressFields = [
   ["lane", "ตรอก/ซอย", "กรุณาระบุตรอก/ซอย"],
   ["road", "ถนน", "กรุณาระบุถนน"],
   ["subdistrict", "ตำบล/แขวง", "กรุณาระบุตำบล/แขวง"],
-  ["district", "อำเภอ/เขต", "กรุณาระอำเภอ/เขต"],
+  ["district", "อำเภอ/เขต", "กรุณาระบุอำเภอ/เขต"],
   ["province", "จังหวัด", "กรุณาระบุจังหวัด"],
-  ["postal", "รหัสไปรษณีย์", "กรุณารหัสไปรษณีย์"],
+  ["postal", "รหัสไปรษณีย์", "กรุณาระบุรหัสไปรษณีย์"],
 ] as const;
 
 function loadDraft(): Draft {
@@ -69,7 +69,7 @@ export default function VerifyMemberPage({ module }: { module: EServiceModule })
     router.push("/service/e-service/sap-12/evidence");
   }
 
-  function field(name: string, label: string, options: { required?: boolean; type?: string; wide?: boolean; source?: string; placeholder?: string; suggestions?: string[] } = {}) {
+  function field(name: string, label: string, options: { required?: boolean; type?: string; wide?: boolean; source?: string; placeholder?: string; suggestions?: string[]; pattern?: string; hint?: string } = {}) {
     return (
       <label key={name} className={options.wide ? styles.wide : undefined}>
         <span>{label}{options.required && <span className={styles.asterisk}>*</span>}</span>
@@ -80,6 +80,8 @@ export default function VerifyMemberPage({ module }: { module: EServiceModule })
           placeholder={options.type === "date" ? undefined : options.placeholder ?? label}
           onChange={(event) => setField(name, event.target.value)}
           required={options.required}
+          pattern={options.pattern}
+          title={options.hint}
           readOnly={Boolean(options.source || memberFields[name])}
           inputMode={name.endsWith(".postal") ? "numeric" : undefined}
         />
@@ -129,7 +131,7 @@ export default function VerifyMemberPage({ module }: { module: EServiceModule })
             </fieldset>
             {field("firstNameEn", "ชื่อภาษาอังกฤษ", { required: true, placeholder: mobile ? undefined : "กรุณาระบุชื่อภาษาอังกฤษ" })}
             {field("lastNameEn", "นามสกุลภาษาอังกฤษ", { required: true, placeholder: mobile ? undefined : "กรุณาระบุนามสกุลภาษาอังกฤษ" })}
-            {field("nationalId", "เลขประจำตัวประชาชน", { required: !draft.fields.passport })}
+            {field("nationalId", "เลขประจำตัวประชาชน", { required: !draft.fields.passport, pattern: "[0-9]{13}", hint: "ตัวเลข 13 หลัก" })}
             {field("passport", "เลขพาสปอร์ต", { required: !draft.fields.nationalId, placeholder: "กรอกเลขพาสปอร์ต" })}
             {field("birthDate", "วัน/เดือน/ปีเกิด (พ.ศ.)", { type: "date", required: true })}
             {field("nationality", "สัญชาติ", { placeholder: selectionHint, suggestions: ["ไทย"] })}
@@ -152,7 +154,7 @@ export default function VerifyMemberPage({ module }: { module: EServiceModule })
             </fieldset>
           </div>
           {draft.working ? <div className={styles.three}>
-            {field("workplace", "ชื่อหน่วยงาน", { wide: true, placeholder: "กรุณาระบชื่อหน่วยงาน" })}
+            {field("workplace", "ชื่อหน่วยงาน", { wide: true, placeholder: "กรุณาระบุชื่อหน่วยงาน" })}
             {field("workPhone", "เบอร์โทรศัพท์", { type: "tel", placeholder: "กรุณาระบุเบอร์โทรศัพท์สถานที่ปฏิบัติงาน" })}
             {address("work", true)}
           </div> : <p className={styles.emptyWork}>สามารถเพิ่มรายละเอียดสถานที่ทำงานภายหลังได้</p>}
