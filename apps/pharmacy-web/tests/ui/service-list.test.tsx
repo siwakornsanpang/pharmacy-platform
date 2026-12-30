@@ -18,7 +18,6 @@ function service(order: number, name: string, shortName: string | null = null): 
 it.each([
   { isLoggedIn: false, isLicensed: false },
   { isLoggedIn: true, isLicensed: false },
-  { isLoggedIn: true, isLicensed: true },
 ])("links to the password form and skips standalone สภ.17 for %o", (state) => {
   Object.assign(auth, state);
   render(<ServiceList services={[
@@ -44,6 +43,22 @@ it.each([
     expect(renewal.closest("a")).toHaveAttribute("href", "/service/e-service/sap-17-1/apply");
   }
   expect(screen.getByText(/สภ\.21/).parentElement).toHaveTextContent(/^4\./);
+});
+
+it("hides the สภ.12 membership request from licensed pharmacists and renumbers the list", () => {
+  Object.assign(auth, { isLoggedIn: true, isLicensed: true });
+  render(<ServiceList services={[
+    service(1, "คำขอสมาชิก"),
+    { ...service(2, "ชื่อใหม่จาก CMS"), linkUrl: "/service/e-service/sap-12" },
+    service(3, "คำขอรหัสผ่าน"),
+    service(4, "ต่อใบอนุญาต"),
+  ]} />);
+  expect(screen.queryByText("คำขอสมาชิก")).toBeNull();
+  expect(screen.queryByText("ชื่อใหม่จาก CMS")).toBeNull();
+  expect(screen.getByRole("link", { name: /^1\.\s*คำขอรหัสผ่าน/ })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: /^2\.\s*ต่อใบอนุญาต/ })).toHaveAttribute(
+    "href", "/service/e-service/sap-17-1/apply",
+  );
 });
 
 it("distinguishes renewal สภ.17/1 from standalone registration สภ.17", () => {

@@ -23,6 +23,14 @@ export function middleware(request: NextRequest) {
         blocked.headers.set('Cache-Control', 'private, no-store');
         return blocked;
       }
+      // Licensed pharmacists are already members. Status, delivery and history of an old request stay open.
+      const isMembershipForm =
+        /^\/(?:service|04_service)\/e-service\/sap-12(?:\/(?:apply|evidence|payment))?\/?$/.test(pathname);
+      if (hasLicense && isMembershipForm) {
+        const blocked = NextResponse.redirect(new URL('/service', request.url));
+        blocked.headers.set('Cache-Control', 'private, no-store');
+        return blocked;
+      }
       const response = NextResponse.next();
       response.headers.set('Cache-Control', 'private, no-store');
       return response;

@@ -20,6 +20,12 @@ function isStandaloneSap17({ name, shortName }: ServiceItem) {
   return /สภ\.\s*17\b(?!\s*\/)/.test(labels) && !/สภ\.\s*12\b/.test(labels);
 }
 
+// สภ.12 is the new-member application. Match its target because the CMS can rename or reorder it.
+function isMembershipApplication({ name, shortName, linkUrl }: ServiceItem) {
+  const href = resolveEServiceHref(name, shortName) || linkUrl || "";
+  return /^\/service\/e-service\/sap-12(?:\/|$|\?)/.test(href);
+}
+
 export default function ServiceList({
   services,
   title = "E-Service",
@@ -31,6 +37,7 @@ export default function ServiceList({
 
   const orderedServices = [...services]
     .filter((item) => !item.isPopular && !isStandaloneSap17(item))
+    .filter((item) => !isLicensed || !isMembershipApplication(item))
     .sort((a, b) => a.order - b.order);
 
   if (orderedServices.length === 0) return null;

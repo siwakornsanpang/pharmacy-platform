@@ -151,4 +151,28 @@ describe("Unlicensed new-graduate account restrictions", () => {
     });
     expect(middleware(sap22AllowedReq).status).toBe(200);
   });
+
+  describe("สภ.12 for licensed pharmacists", () => {
+    const visit = (path: string, pharmacistLicense: string) => {
+      const session = createSession({
+        provider: "pharmacy-council", subject: "sap12-access", pharmacistLicense,
+        firstName: "สมชาย", lastName: "รักชาติ", email: null, phone: null,
+      }, 300);
+      return middleware(new NextRequest(`http://localhost:3000${path}`, {
+        headers: { cookie: `${PHARMACY_SESSION_COOKIE}=${session}` },
+      }));
+    };
+
+    it.each(["", "/apply", "/evidence", "/payment"])("sends members away from sap-12%s but lets new graduates in", (step) => {
+      for (const base of ["/service", "/04_service"]) {
+        const path = `${base}/e-service/sap-12${step}`;
+        expect(visit(path, "ภ12345").headers.get("location")).toBe("http://localhost:3000/service");
+        expect(visit(path, "").headers.get("x-middleware-next")).toBe("1");
+      }
+    });
+
+    it.each(["detail", "delivery", "history"])("keeps sap-12/%s open to members", (step) => {
+      expect(visit(`/service/e-service/sap-12/${step}`, "ภ12345").headers.get("x-middleware-next")).toBe("1");
+    });
+  });
 });
